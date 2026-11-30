@@ -22,6 +22,7 @@ import {
   type FactuurInfo,
 } from "./abonnement-regels";
 import { btwUitInclusief, PRIJZEN } from "./prijzen";
+import { voegFactuurIn } from "./factuurnummer";
 import { kiesBetaalProvider } from "./provider";
 import { verwerkEvent } from "./statusmachine";
 import { TestBetaalProvider } from "./test-provider";
@@ -70,12 +71,6 @@ function bewaak() {
 
 function plusDagen(dagen: number) {
   return plusDagenIso(new Date(), dagen);
-}
-
-/** Volgend testfactuurnummer (TEST-2026-0001). */
-async function volgendNummer(db: LosseDb): Promise<string> {
-  const { count } = await db.from("facturen").select("id", { count: "exact", head: true });
-  return `TEST-${new Date().getFullYear()}-${String((count ?? 0) + 1).padStart(4, "0")}`;
 }
 
 function btwVelden(bedragCent: number) {
@@ -171,10 +166,9 @@ async function verwerk(
     event.soort === "betaling_mislukt"
   ) {
     const bedrag = event.soort === "proef_gestart" ? 0 : plan.prijsCent;
-    await db.from("facturen").insert({
+    await voegFactuurIn(db, {
       ...wie,
       abonnement_id: (abo as Abonnement).id,
-      nummer: await volgendNummer(db),
       omschrijving:
         event.soort === "proef_gestart"
           ? `${plan.naam}: proefperiode (${plan.proefDagen} dagen)`
@@ -427,10 +421,9 @@ export const wijzigTestPlan = createServerFn({ method: "POST" })
       .update({ geldig_tot: einde })
       .eq("user_id", ctx.userId)
       .eq("bron", "abonnement");
-    await db.from("facturen").insert({
+    await voegFactuurIn(db, {
       ...wie,
       abonnement_id: abo.id,
-      nummer: await volgendNummer(db),
       omschrijving: `${naar.naam}: overstap, 1 jaar min ${(w.tegoedCent / 100).toFixed(2).replace(".", ",")} euro tegoed`,
       bedrag_cent: w.teBetalenCent,
       ...btwVelden(w.teBetalenCent),
@@ -480,10 +473,9 @@ export const vraagTestTerugbetaling = createServerFn({ method: "POST" })
       bedragCent: t.bedragCent,
       reden: "herroeping binnen de termijn",
     });
-    await db.from("facturen").insert({
+    await voegFactuurIn(db, {
       ...wie,
       abonnement_id: abo.id,
-      nummer: await volgendNummer(db),
       omschrijving: `Terugbetaling ${t.factuur.nummer} (binnen ${PRIJZEN.herroepingDagen} dagen)`,
       bedrag_cent: terug.bedragCent,
       ...btwVelden(terug.bedragCent),

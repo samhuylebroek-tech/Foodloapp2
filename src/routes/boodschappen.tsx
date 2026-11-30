@@ -1613,8 +1613,9 @@ function BoodschappenPage() {
         <div className="mb-5">
           {/* Titel = de volledige naam van de menuplek "Lijst" (zie NAV.lang in AppShell). Niet
               "Boodschappenlijst": dat brak bij grote tekst over drie regels (review punt 7). */}
-          <div className="flex items-start gap-2">
-            <h1 className="min-w-0 flex-1 text-paginatitel">Boodschappen</h1>
+          {/* Mag omslaan: bij grote tekst staan de twee knoppen onder de titel (BUG-197). */}
+          <div className="flex flex-wrap items-start justify-end gap-2">
+            <h1 className="min-w-0 flex-1 basis-[10ch] text-paginatitel">Boodschappen</h1>
             <Button
               variant="zacht"
               size="icon"
@@ -1780,17 +1781,17 @@ function BoodschappenPage() {
                     onFocus={() => setInvoerFocus(true)}
                     onBlur={() => window.setTimeout(() => setInvoerFocus(false), 150)}
                     placeholder="Wat koop je?"
-                    className="rounded-full bg-card px-5"
+                    className="min-w-0 rounded-full bg-card px-[min(1.25rem,20px)]"
                     autoComplete="off"
                     enterKeyHint="done"
                   />
                   <Button
                     onClick={() => void voegToe()}
                     size="icon"
-                    className="size-14 shrink-0"
+                    className="size-14 max-h-[64px] max-w-[64px] shrink-0"
                     aria-label="Voeg toe"
                   >
-                    <Plus className="size-7" />
+                    <Plus className="size-7 max-h-[28px] max-w-[28px]" />
                   </Button>
                 </div>
               </div>
@@ -3123,7 +3124,8 @@ function ItemRij({
         item.checked && "bg-muted/40",
       )}
     >
-      <span className="flex size-14 shrink-0 items-center justify-center">
+      {/* Grote tekst: het vinkvak groeit niet mee voorbij 72 px, zodat de naam ruimte houdt. */}
+      <span className="flex size-14 max-h-[72px] max-w-[72px] shrink-0 items-center justify-center">
         {kiesModus ? (
           <Checkbox
             id={vinkId}
@@ -3146,99 +3148,108 @@ function ItemRij({
           />
         )}
       </span>
-      {/* De hele rij is tikbaar om af te vinken: makkelijk met één hand in de winkel. */}
-      <label
-        htmlFor={vinkId}
-        className="flex min-h-14 min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 py-2 text-left"
-      >
-        {/* Grote tekst: de naam breekt af in plaats van "run…", en de hoeveelheid schuift eronder. */}
-        <span className="min-w-0 flex-1 basis-24">
-          <ItemNaam
-            naam={item.name}
-            className={cn(
-              "block hyphens-auto break-words text-lg leading-snug",
-              item.checked && "text-muted-foreground line-through",
-            )}
-          />
-          {item.note ? (
-            <span className="block truncate text-[0.95rem] text-muted-foreground">{item.note}</span>
-          ) : null}
-          {door ? (
-            <span className="block truncate text-[0.95rem] text-muted-foreground">
-              toegevoegd door {door}
+      {/* Naam en potlood in één omhulsel dat mag omslaan: bij 200 % tekst schuift het potlood
+          onder de naam in plaats van de naam tot een paar letters per regel te knijpen. */}
+      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end">
+        {/* De hele rij is tikbaar om af te vinken: makkelijk met één hand in de winkel. */}
+        <label
+          htmlFor={vinkId}
+          className="flex min-h-14 min-w-0 flex-1 basis-40 cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 py-2 text-left"
+        >
+          {/* Grote tekst: de naam breekt af in plaats van "run…", en de hoeveelheid schuift eronder. */}
+          <span className="min-w-0 flex-1 basis-24">
+            <ItemNaam
+              naam={item.name}
+              className={cn(
+                "block hyphens-auto break-words text-lg leading-snug",
+                item.checked && "text-muted-foreground line-through",
+              )}
+            />
+            {item.note ? (
+              <span className="block truncate text-[0.95rem] text-muted-foreground">
+                {item.note}
+              </span>
+            ) : null}
+            {door ? (
+              <span className="block truncate text-[0.95rem] text-muted-foreground">
+                toegevoegd door {door}
+              </span>
+            ) : null}
+            {haalt ? (
+              <span
+                className="block break-words text-[0.95rem] font-semibold text-primary"
+                data-testid="wie-haalt"
+              >
+                {haalt}
+              </span>
+            ) : null}
+            {item.recept && onWaarom ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onWaarom();
+                }}
+                aria-label={`Waarom staat ${item.name} op je lijst? Voor ${item.recept}`}
+                className="block min-h-6 max-w-full truncate text-left text-[0.95rem] text-muted-foreground underline decoration-dotted underline-offset-4 hover:text-foreground"
+              >
+                voor {item.recept}
+              </button>
+            ) : item.recept ? (
+              <span className="block truncate text-[0.95rem] text-muted-foreground">
+                voor {item.recept}
+              </span>
+            ) : null}
+            {!item.checked && (behoefteTekst || behoefte?.verpakking) ? (
+              <span
+                className="block break-words text-[0.95rem] text-muted-foreground"
+                data-testid="lijst-behoefte"
+              >
+                {[
+                  behoefteTekst,
+                  behoefte?.verpakking ? `gangbaar: ${behoefte.verpakking.kort}` : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            ) : null}
+            {onVervanger ? (
+              <LijstBotsingLabel naam={item.name} botsing={botsing} onVervanger={onVervanger} />
+            ) : null}
+          </span>
+          {maatTekst(item) ? (
+            <span className="shrink-0 rounded-full bg-muted px-2.5 py-0.5 text-[0.95rem] font-semibold tabular-nums text-muted-foreground">
+              {maatTekst(item)}
             </span>
           ) : null}
-          {haalt ? (
-            <span
-              className="block break-words text-[0.95rem] font-semibold text-primary"
-              data-testid="wie-haalt"
-            >
-              {haalt}
-            </span>
-          ) : null}
-          {item.recept && onWaarom ? (
+          {onHebIkAl && !item.checked && !kiesModus ? (
             <button
               type="button"
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                onWaarom();
+                onHebIkAl();
               }}
-              aria-label={`Waarom staat ${item.name} op je lijst? Voor ${item.recept}`}
-              className="block min-h-6 max-w-full truncate text-left text-[0.95rem] text-muted-foreground underline decoration-dotted underline-offset-4 hover:text-foreground"
+              aria-label={`${item.name}: heb ik al`}
+              className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-border px-3 text-[0.95rem] font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
             >
-              voor {item.recept}
+              Heb ik al
             </button>
-          ) : item.recept ? (
-            <span className="block truncate text-[0.95rem] text-muted-foreground">
-              voor {item.recept}
-            </span>
           ) : null}
-          {!item.checked && (behoefteTekst || behoefte?.verpakking) ? (
-            <span
-              className="block break-words text-[0.95rem] text-muted-foreground"
-              data-testid="lijst-behoefte"
-            >
-              {[behoefteTekst, behoefte?.verpakking ? `gangbaar: ${behoefte.verpakking.kort}` : ""]
-                .filter(Boolean)
-                .join(" · ")}
-            </span>
-          ) : null}
-          {onVervanger ? (
-            <LijstBotsingLabel naam={item.name} botsing={botsing} onVervanger={onVervanger} />
-          ) : null}
-        </span>
-        {maatTekst(item) ? (
-          <span className="shrink-0 rounded-full bg-muted px-2.5 py-0.5 text-[0.95rem] font-semibold tabular-nums text-muted-foreground">
-            {maatTekst(item)}
-          </span>
-        ) : null}
-        {onHebIkAl && !item.checked && !kiesModus ? (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              onHebIkAl();
-            }}
-            aria-label={`${item.name}: heb ik al`}
-            className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-border px-3 text-[0.95rem] font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
+        </label>
+        {!kiesModus ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="shrink-0 text-muted-foreground"
+            aria-label={`${item.name} aanpassen`}
+            onClick={onBewerk}
           >
-            Heb ik al
-          </button>
+            <Pencil />
+          </Button>
         ) : null}
-      </label>
-      {!kiesModus ? (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="shrink-0 text-muted-foreground"
-          aria-label={`${item.name} aanpassen`}
-          onClick={onBewerk}
-        >
-          <Pencil />
-        </Button>
-      ) : null}
+      </div>
     </div>
   );
 }

@@ -267,7 +267,9 @@ export const mijnMakerAbonnees = createServerFn({ method: "POST" })
         schattingMakerCent: 0,
       };
     const creatorId = (maker as { id: string }).id;
-    const [{ data: rijen }, plan] = await Promise.all([
+    // De lijst toont de 200 nieuwste; het aantal actieve abonnees telt de databank zelf
+    // (S-10: vroeger stopte de telling en de schatting bij 200).
+    const [{ data: rijen }, plan, { count: actiefAantal, error: telFout }] = await Promise.all([
       db
         .from("maker_abonnementen")
         .select("fan_id, status, start_op, periode_einde")
@@ -275,6 +277,12 @@ export const mijnMakerAbonnees = createServerFn({ method: "POST" })
         .order("start_op", { ascending: false })
         .limit(200),
       haalPlan(db, creatorId),
+      db
+        .from("maker_abonnementen")
+        .select("id", { count: "exact", head: true })
+        .eq("creator_id", creatorId)
+        .eq("status", "actief")
+        .gte("periode_einde", new Date().toISOString()),
     ]);
     const abos = (rijen ?? []) as Pick<
       MakerAbonnement,
@@ -290,9 +298,12 @@ export const mijnMakerAbonnees = createServerFn({ method: "POST" })
         voornaamVan(p.display_name),
       ]),
     );
-    const actief = rechtenUitMakerAbonnementen(
+    const actiefInLijst = rechtenUitMakerAbonnementen(
       abos.map((a) => ({ ...a, creator_id: creatorId })),
     ).length;
+    // Telling mislukt: val terug op de lijst (nooit minder dan wat je ziet).
+    const actief =
+      telFout || actiefAantal == null ? actiefInLijst : Math.max(actiefAantal, actiefInLijst);
     return {
       beschikbaar: true,
       abonnees: abos.map((a) => ({

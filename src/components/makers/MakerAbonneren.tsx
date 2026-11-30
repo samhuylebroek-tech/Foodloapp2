@@ -33,6 +33,37 @@ import type { Maker } from "@/lib/makers";
 const datum = (iso: string) =>
   new Date(iso).toLocaleDateString("nl-BE", { day: "numeric", month: "long", year: "numeric" });
 
+/**
+ * Knop naast Volgen/Delen: brengt je naar het abonnement (niet zichtbaar zonder scrollen op een
+ * telefoon). Alleen als de maker een actief plan heeft, of je al abonnee bent. Deelt de query met
+ * `MakerAbonneren`, dus geen extra serveraanroep.
+ */
+export function MakerAbonnementKnop({ maker }: { maker: Maker }) {
+  const haal = useServerFn(makerAbonnementStaat);
+  const q = useQuery({
+    queryKey: ["maker-abonnement", maker.id],
+    queryFn: () => haal({ data: { creatorId: maker.id } }),
+  });
+  const s = q.data;
+  if (!s?.beschikbaar) return null;
+  if (!s.plan?.actief && !s.recht) return null;
+  const abonnee = !!s.recht;
+  return (
+    <Button
+      variant="outline"
+      className="h-auto min-h-14 px-5 text-base"
+      onClick={() => {
+        const doel = document.getElementById("maker-abonnement");
+        doel?.scrollIntoView({ behavior: "smooth", block: "start" });
+        doel?.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+      }}
+    >
+      <Lock aria-hidden />
+      {abonnee ? "Jouw abonnement" : "Abonnement"}
+    </Button>
+  );
+}
+
 export function MakerAbonneren({
   maker,
   aantalExclusief,
@@ -100,11 +131,12 @@ export function MakerAbonneren({
 
   return (
     <section
+      id="maker-abonnement"
       aria-labelledby="abonnement-titel"
-      className="paneel space-y-4 p-4"
+      className="paneel scroll-mt-24 space-y-4 p-4"
       data-testid="maker-abonneren"
     >
-      <h2 id="abonnement-titel" className="text-sectietitel">
+      <h2 id="abonnement-titel" tabIndex={-1} className="text-sectietitel outline-none">
         Abonnement bij {maker.naam}
       </h2>
       <TestmodusBand>

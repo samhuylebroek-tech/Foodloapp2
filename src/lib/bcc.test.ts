@@ -42,11 +42,14 @@ const betaling = (
 });
 
 describe("rollen en rechten per scherm", () => {
-  it("moderator ziet geen omzet of uitbetalingen, wel partners en moderatie", () => {
+  it("moderator ziet geen omzet of uitbetalingen; partners bekijken, niet goedkeuren (S-11)", () => {
     const m = profiel("content_manager");
     expect(heeftRecht(m, "finance.view")).toBe(false);
     expect(heeftRecht(m, "finance.manage")).toBe(false);
-    expect(heeftRecht(m, "partners.manage")).toBe(true);
+    expect(heeftRecht(m, "partners.view")).toBe(true);
+    expect(heeftRecht(m, "partners.manage")).toBe(false);
+    for (const r of ["super_admin", "admin"] as const)
+      expect(heeftRecht(profiel(r), "partners.manage")).toBe(true);
     expect(heeftRecht(m, "content.manage")).toBe(true);
   });
   it("analist kijkt alleen: campagnes zien, niets beslissen, geen omzet", () => {

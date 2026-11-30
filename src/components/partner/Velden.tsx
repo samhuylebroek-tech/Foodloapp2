@@ -35,7 +35,9 @@ export function Veld({
     required: verplicht,
     "aria-invalid": fout ? true : undefined,
     "aria-describedby": beschreven || undefined,
-    className: "min-h-14 text-base",
+    // min-w-0 + max-w-full: een datumveld heeft een vaste minimumbreedte en liep bij 200 % tekst
+    // buiten het kader (BUG-183); zo krimpt het mee met de kolom.
+    className: `min-h-14 min-w-0 max-w-full text-base${type === "date" ? " px-3" : ""}`,
   };
   return (
     <div className="space-y-1.5">

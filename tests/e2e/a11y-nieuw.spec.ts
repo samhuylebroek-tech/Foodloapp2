@@ -259,3 +259,43 @@ test("offline-melding wordt voorgelezen (aria-live + role=status) en verdwijnt n
   await expect(band).not.toContainText("offline");
   void extern;
 });
+
+// Fase 9: de schermen uit fase 3–8 (keuken, makers, premium, AI, privacy, partner), in het
+// gewone thema en in "Extra duidelijk".
+const FASE_3_8: [string, string][] = [
+  ["voorraad", "/voorraad"],
+  ["mijn-voeding", "/mijn-voeding"],
+  ["ontdek (Volgend)", "/inspiratie"],
+  ["makers", "/makers"],
+  ["makerpagina (abonnement)", "/makers/chef-ahmed"],
+  ["abonnement", "/abonnement"],
+  ["premium", "/premium"],
+  ["mandje (testmodus)", "/mandje"],
+  ["AI-gebruik", "/instellingen/ai-gebruik"],
+  ["privacy en toestemmingen", "/instellingen/privacy"],
+  ["aanmelden en beveiliging", "/instellingen/beveiliging"],
+  ["instellingen (export, verwijderen)", "/instellingen"],
+];
+for (const thema of ["licht", "contrast"] as const)
+  test(`schermen fase 3–8 (${thema}): geen ernstige axe-meldingen`, async ({ page, extern }) => {
+    await resetDemo();
+    await zetKlok(page, 14);
+    if (thema === "contrast")
+      await page.addInitScript(() => window.localStorage.setItem("thema", "contrast"));
+    await meldAan(page);
+    const fouten: string[] = [];
+    for (const [naam, pad] of FASE_3_8) {
+      await page.goto(pad);
+      await expect(page.locator("#inhoud h1").first()).toBeVisible({ timeout: 60_000 });
+      await wacht(page);
+      for (const a of await axeErnstig(page)) fouten.push(`${naam}: ${a}`);
+    }
+    // Partnerportaal (Els, eigenaar van een demopartner): nieuwe campagne.
+    await meldAan(page, "5a5a5a5a-0000-4000-8000-000000000001");
+    await page.goto("/partner/campagnes");
+    await page.getByRole("button", { name: "Nieuwe campagne" }).click();
+    await wacht(page);
+    for (const a of await axeErnstig(page)) fouten.push(`partner › nieuwe campagne: ${a}`);
+    expect(fouten).toEqual([]);
+    expect(extern).toEqual([]);
+  });

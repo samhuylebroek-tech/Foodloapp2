@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/useAuth";
 import { videoBron } from "@/lib/makers";
-import { MakerAbonneren } from "@/components/makers/MakerAbonneren";
+import { MakerAbonnementKnop, MakerAbonneren } from "@/components/makers/MakerAbonneren";
 import { useMakerRechten } from "@/lib/betalen/useMakerRechten";
 import {
   haalGevolgd,
@@ -184,6 +184,7 @@ function MakerPagina() {
                 <Share2 aria-hidden />
                 Delen
               </Button>
+              {!eigen ? <MakerAbonnementKnop maker={maker} /> : null}
               {!eigen ? <MeldKnop soort="maker" doelId={maker.id} /> : null}
             </div>
           </div>

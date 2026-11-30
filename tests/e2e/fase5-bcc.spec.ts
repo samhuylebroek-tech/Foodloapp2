@@ -337,13 +337,12 @@ test("moderator ziet geen omzet of uitbetalingen, ook niet via de server; analis
   await expect(
     page.locator('a[href="/beheer/omzet"], a[href="/beheer/uitbetalingen"]'),
   ).toHaveCount(0);
-  // Wel: partneraanvragen beoordelen.
+  // Partneraanvragen: bekijken wel, goedkeuren niet (S-11: alleen admin en super_admin).
   await page.goto("/beheer/partners");
-  await expect(
-    page
-      .getByRole("article", { name: "Aanvraag Bakkerij De Korenaar" })
-      .getByRole("button", { name: "Aanvraag goedkeuren" }),
-  ).toBeVisible();
+  const aanvraag = page.getByRole("article", { name: "Aanvraag Bakkerij De Korenaar" });
+  await expect(aanvraag).toBeVisible();
+  await expect(aanvraag.getByRole("button", { name: "Aanvraag goedkeuren" })).toHaveCount(0);
+  await expect(page.getByText("Je rol kan deze aanvraag bekijken, niet beslissen.")).toBeVisible();
 
   // Analist: campagnes bekijken, niets beslissen of beëindigen.
   await resetDemo();

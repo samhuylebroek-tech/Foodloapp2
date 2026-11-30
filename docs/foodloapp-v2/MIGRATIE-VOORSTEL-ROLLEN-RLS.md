@@ -87,6 +87,8 @@ Teamleden toelaten vraagt een **aparte** migratie (0004) **na** 0002 en **na** d
 | system.view | ✓ | ✓ | – | ✓ | – | ✓ |
 | audit.view | ✓ | ✓ | ✓ | – | – | – |
 | settings.manage, admins.manage | ✓ | – | – | – | – | – |
+| partners.view (partners, aanvragen en campagnes bekijken) | ✓ | ✓ | – | – | ✓ | ✓ |
+| partners.manage (aanvraag goedkeuren = geverifieerde partner, campagne met testfactuur) | ✓ | ✓ | – | – | – (S-11, fase 9) | – |
 | private.view | alleen met de vlag `can_view_private_content`, altijd gelogd |  |  |  |  |  |
 
 **Gegevens per rol:**

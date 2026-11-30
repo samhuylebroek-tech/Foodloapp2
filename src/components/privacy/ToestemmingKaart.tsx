@@ -58,9 +58,17 @@ export function ToestemmingKaart({
   }
 
   return (
-    <section aria-labelledby={`${id}-titel`} className="paneel space-y-3 p-4" data-testid={testId}>
+    <section
+      aria-labelledby={`${id}-titel`}
+      className="paneel space-y-3 p-[min(1rem,16px)]"
+      data-testid={testId}
+    >
+      {/* basis-[12rem]: bij grote tekst schuift de stand onder de titel i.p.v. die te knijpen. */}
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-        <h2 id={`${id}-titel`} className="min-w-0 flex-1 text-lg font-semibold leading-snug">
+        <h2
+          id={`${id}-titel`}
+          className="min-w-0 flex-1 basis-[12rem] hyphens-auto text-lg font-semibold leading-snug"
+        >
           {titel}
         </h2>
         <span

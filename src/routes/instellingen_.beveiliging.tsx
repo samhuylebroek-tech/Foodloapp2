@@ -210,9 +210,10 @@ function BeveiligingPagina() {
         </section>
 
         <section aria-labelledby="tweestap-titel" className="paneel space-y-3 p-4">
-          <h2 id="tweestap-titel" className="flex items-center gap-2 text-lg font-semibold">
-            <ShieldCheck className="size-6 shrink-0 text-primary" aria-hidden />
-            Tweestapsverificatie (2FA)
+          <h2 id="tweestap-titel" className="flex items-start gap-2 text-lg font-semibold">
+            <ShieldCheck className="mt-0.5 size-6 shrink-0 text-primary" aria-hidden />
+            {/* Lang woord: mag met een koppelteken afbreken bij grote tekst (anders buiten het kader). */}
+            <span className="min-w-0 hyphens-auto break-words">Tweestapsverificatie (2FA)</span>
           </h2>
           <p className="text-base">
             Voor gewone accounts is tweestapsverificatie nog niet beschikbaar. Je account is

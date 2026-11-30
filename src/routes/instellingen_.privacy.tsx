@@ -195,7 +195,7 @@ function PrivacyPagina() {
                 : "Niets bewaard"
           }
           wat="Je allergieën, intoleranties en dieet (gezondheidsgegevens)."
-          waarom="Zodat Foodlo je waarschuwt bij recepten en voorstellen, ook op je andere toestellen. Ze gaan nooit naar de AI en nooit naar je gezin of makers."
+          waarom="Zodat Foodlo je waarschuwt bij recepten en voorstellen, ook op je andere toestellen. Ze gaan nooit naar de AI en nooit naar makers. Je gezin ziet alleen dat een gerecht niet past voor jou, niet waarom, tenzij je dat zelf deelt."
           sinds={account ? datum(account.toestemming_op) : null}
           gevolgen={
             <ul className="list-disc space-y-1 pl-5">
@@ -231,7 +231,7 @@ function PrivacyPagina() {
           stand={gezin.data ? "aan" : "geen"}
           standTekst={gezin.data ? `Lid van ${gezin.data.naam}` : "Geen gezin"}
           wat="Je gezin ziet de gezinslijst, het gezinsmenu, de gedeelde voorraad en wie wat haalt."
-          waarom="Samen plannen en boodschappen doen. Je eigen recepten en je allergieën deel je niet automatisch."
+          waarom="Samen plannen en boodschappen doen. Je eigen recepten deel je niet automatisch. Van je allergieën en dieet ziet je gezin alleen dat een gerecht niet past voor jou, tenzij je de reden zelf deelt."
           sinds={gezin.data ? datum(gezin.data.created_at) : null}
           gevolgen={
             <ul className="list-disc space-y-1 pl-5">
@@ -293,7 +293,7 @@ function PrivacyPagina() {
 
         <ToestemmingKaart
           testId="toestemming-meldingen"
-          titel="Meldingen"
+          titel="Herinneringen en meldingen"
           stand={keuzes.meldingen.aan ? "aan" : "uit"}
           standTekst={
             !keuzes.meldingen.aan

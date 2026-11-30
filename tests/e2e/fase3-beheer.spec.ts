@@ -80,6 +80,13 @@ test("Klaar met winkelen met 'eerst vragen': alleen het aangevinkte gaat naar de
 
 test("Voorraad › Na het winkelen: de keuze wordt onthouden", async ({ page, extern }) => {
   await page.goto("/voorraad");
+  // Wie de voorraad niet bijhoudt, krijgt de keuze niet te zien (geen tegenstrijdige uitleg).
+  // (In de demo is "voorraad bijhouden" nog niet gekozen.)
+  const aanzetten = page.getByRole("button", { name: "Ik houd mijn voorraad bij" });
+  await expect(aanzetten).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Niet in de voorraad zetten" })).toHaveCount(0);
+  await expect(page.getByText(/blijft bewaard\. Foodlo houdt er pas rekening mee/)).toBeVisible();
+  await aanzetten.click();
   await page.getByRole("radio", { name: "Niet in de voorraad zetten" }).check();
   await page.reload();
   await expect(page.getByRole("radio", { name: "Niet in de voorraad zetten" })).toBeChecked();

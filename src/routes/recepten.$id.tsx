@@ -1859,7 +1859,7 @@ function PlanKiezer({
         value={datum}
         onChange={(e) => setDatum(e.target.value)}
         aria-label="Datum"
-        className="h-14 w-full rounded-xl border border-input bg-background px-3 text-base"
+        className="h-14 w-full min-w-0 max-w-full rounded-xl border border-input bg-background px-3 text-base"
       />
       <select
         value={moment}

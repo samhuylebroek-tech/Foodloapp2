@@ -494,6 +494,13 @@ function VoorraadPage() {
                     "Je voorraad bijhouden is niet nodig. Foodlo gebruikt ze nu niet voor voorstellen, en gaat er niet van uit dat iets nog in huis is.",
                   )}
             </p>
+            {!bijgehouden && items.length ? (
+              <p className="mt-1 text-muted-foreground">
+                {t(
+                  "Wat hieronder staat, blijft bewaard. Foodlo houdt er pas rekening mee als je je voorraad bijhoudt.",
+                )}
+              </p>
+            ) : null}
             <button
               type="button"
               onClick={() => zetBijgehouden(!bijgehouden)}
@@ -501,24 +508,28 @@ function VoorraadPage() {
             >
               {bijgehouden ? t("Ik houd mijn voorraad niet bij") : t("Ik houd mijn voorraad bij")}
             </button>
-            <fieldset className="mt-2">
-              <legend className="font-semibold">{t("Na het winkelen")}</legend>
-              <div className="mt-1 flex flex-col gap-1">
-                {(["altijd", "vragen", "nooit"] as const).map((k) => (
-                  <label key={k} className="flex min-h-12 cursor-pointer items-center gap-3">
-                    <input
-                      type="radio"
-                      name="na-winkelen"
-                      value={k}
-                      checked={naWinkelenKeuze === k}
-                      onChange={() => zetNaWinkelenKeuze(k)}
-                      className="size-6 accent-[var(--primary)]"
-                    />
-                    <span>{t(NA_WINKELEN_LABEL[k])}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            {/* "Na het winkelen" is alleen zinvol als je je voorraad bijhoudt;
+                anders spreekt de keuze de uitleg hierboven tegen. */}
+            {bijgehouden ? (
+              <fieldset className="mt-2">
+                <legend className="font-semibold">{t("Na het winkelen")}</legend>
+                <div className="mt-1 flex flex-col gap-1">
+                  {(["altijd", "vragen", "nooit"] as const).map((k) => (
+                    <label key={k} className="flex min-h-12 cursor-pointer items-center gap-3">
+                      <input
+                        type="radio"
+                        name="na-winkelen"
+                        value={k}
+                        checked={naWinkelenKeuze === k}
+                        onChange={() => zetNaWinkelenKeuze(k)}
+                        className="size-6 accent-[var(--primary)]"
+                      />
+                      <span>{t(NA_WINKELEN_LABEL[k])}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            ) : null}
           </div>
 
           <form
@@ -536,7 +547,10 @@ function VoorraadPage() {
               placeholder={t("Wat heb je?")}
               className="h-14 text-lg"
             />
-            <Button type="submit" className="size-14 shrink-0 px-0 text-lg sm:w-auto sm:px-5">
+            <Button
+              type="submit"
+              className="size-14 max-h-[64px] max-w-[64px] shrink-0 px-0 text-lg sm:w-auto sm:max-w-none sm:px-5"
+            >
               <Plus className="size-6" aria-hidden />
               {/* Op de telefoon alleen het plusteken; de naam blijft voor schermlezers. */}
               <span className="sr-only sm:not-sr-only">{t("Toevoegen")}</span>
@@ -791,18 +805,24 @@ function VoorraadPage() {
                         path={recept?.image_url ?? null}
                         alt=""
                         recept={recept ?? { title: m.title }}
-                        className="size-16 shrink-0 rounded-xl"
+                        className="size-16 max-h-[72px] max-w-[72px] shrink-0 rounded-xl"
                         icoonClassName="size-8"
                       />
+                      {/* Grote tekst: foto en icoon begrensd in px, de titel krijgt de ruimte. */}
                       <span className="min-w-0 flex-1">
-                        <span className="block text-kaarttitel">{t(m.title)}</span>
+                        <span className="block hyphens-auto break-words text-kaarttitel">
+                          {t(m.title)}
+                        </span>
                         <span className="mt-0.5 block text-base font-medium text-primary">
                           {m.ontbreekt.length === 0
                             ? t("Je hebt alles in huis")
                             : `${t("Je hebt")} ${m.aanwezig.length} ${t("van de")} ${m.totaal}`}
                         </span>
                       </span>
-                      <ChefHat className="size-6 shrink-0 text-muted-foreground" aria-hidden />
+                      <ChefHat
+                        className="size-6 max-h-[24px] max-w-[24px] shrink-0 text-muted-foreground"
+                        aria-hidden
+                      />
                     </Link>
                     {m.ontbreekt.length ? (
                       <div className="border-t border-border/70 px-3 py-3">

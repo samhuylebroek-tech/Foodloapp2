@@ -94,8 +94,10 @@ const MATRIX: Record<AdminRol, Rechten[]> = {
     "recipes.manage",
     "content.manage",
     "ai.view",
+    // S-11: partners.manage (partneraanvragen goedkeuren = geverifieerde partner, campagnes met
+    // testfactuur) alleen voor admin en super_admin. Gesponsorde inhoud nakijken blijft via
+    // Moderatie (content.manage).
     "partners.view",
-    "partners.manage",
   ],
   analyst: ["dashboard.view", "system.view", "ai.view", "partners.view"],
 };

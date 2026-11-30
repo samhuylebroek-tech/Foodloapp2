@@ -34,12 +34,18 @@ export function Icoon({
   return (
     <span
       className={cn(
+        // Grote tekst: het icoon groeit niet mee voorbij 48 px, zodat de tekst ruimte houdt.
         "flex shrink-0 items-center justify-center rounded-xl",
-        groot ? "size-12" : "size-10",
+        groot ? "size-12 max-h-[56px] max-w-[56px]" : "size-10 max-h-[48px] max-w-[48px]",
         TINT[tint],
       )}
     >
-      <I className={groot ? "size-6" : "size-[1.35rem]"} aria-hidden />
+      <I
+        className={
+          groot ? "size-6 max-h-[28px] max-w-[28px]" : "size-[1.35rem] max-h-[24px] max-w-[24px]"
+        }
+        aria-hidden
+      />
     </span>
   );
 }
@@ -117,12 +123,19 @@ function RijInhoud({
         ) : null}
       </span>
       {rechts ? <span className="flex shrink-0 items-center gap-2">{rechts}</span> : null}
-      {pijl ? <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden /> : null}
+      {pijl ? (
+        <ChevronRight
+          className="size-5 max-h-[24px] max-w-[24px] shrink-0 text-muted-foreground"
+          aria-hidden
+        />
+      ) : null}
     </>
   );
 }
 
-const rijKlasse = "flex min-h-16 w-full items-center gap-3.5 px-4 py-3 text-left transition-colors";
+// Opvulling en tussenruimte in px begrensd: bij 200 % tekst gaat de ruimte naar de woorden.
+const rijKlasse =
+  "flex min-h-16 w-full items-center gap-[min(0.875rem,14px)] px-[min(1rem,16px)] py-3 text-left transition-colors";
 const tikbaar = "cursor-pointer hover:bg-muted/70 active:bg-muted focus-visible:-outline-offset-4";
 
 /** Rij die naar een ander scherm gaat. */

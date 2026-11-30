@@ -56,7 +56,7 @@ export function VerplaatsSheet({
             type="date"
             value={datum}
             onChange={(e) => setDatum(e.target.value)}
-            className="mt-2 h-14 text-base"
+            className="mt-2 h-14 min-w-0 max-w-full text-base"
           />
           <p className="mt-1 text-base capitalize text-muted-foreground">
             {datum ? labelVoor(datum) : ""}

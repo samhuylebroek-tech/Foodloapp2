@@ -544,7 +544,7 @@ export const ARTIKELS: Artikel[] = [
     samenvatting:
       "Je kan bij de kennismaking allergieën aanduiden. Foodlo waarschuwt dan bij een recept als een ingrediënt mogelijk een allergeen bevat. Dat is een hulp, geen garantie.",
     stappen: [
-      "Je allergieën blijven alleen op dit toestel. Ze gaan niet naar je gezin of naar Foodlo, en worden gewist als je je afmeldt.",
+      "Je allergieën staan op dit toestel, en alleen op je account als je daar zelf toestemming voor geeft. Ze gaan nooit naar de AI of naar makers. Je gezin ziet alleen dat een gerecht niet past voor jou, niet waarom, tenzij je dat zelf deelt.",
       "Op een recept zie je een waarschuwing als een ingrediënt mogelijk een allergeen bevat.",
       'Foodlo stelt nooit vanzelf een gerecht voor met een allergeen dat je koos: niet op Vandaag, niet in je weekmenu, niet bij "Wat kan ik koken?" en niet bij "Verras mij".',
       'Staan er geen ingrediënten bij een gerecht, dan kan Foodlo het niet nakijken. Je ziet dan "Niet gecontroleerd op allergieën", en Foodlo stelt het niet vanzelf voor.',

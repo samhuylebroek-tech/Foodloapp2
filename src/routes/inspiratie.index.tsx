@@ -279,6 +279,9 @@ function InspiratiePage() {
           </p>
         ) : null}
 
+        {/* Fase 9: wie makers volgt, ziet "Volgend" meteen (boven de thema's). */}
+        {!thema && !actieveFilters && !filters.zoek ? <VolgendFeed plaats="boven" /> : null}
+
         {thema ? (
           <div className="flex items-center gap-3">
             <div className="min-w-0 flex-1">
@@ -294,7 +297,7 @@ function InspiratiePage() {
         ) : null}
 
         {/* Fase 4: nieuw van makers die je volgt (chronologisch), pas na de migratie. */}
-        {!thema && !actieveFilters && !filters.zoek ? <VolgendFeed /> : null}
+        {!thema && !actieveFilters && !filters.zoek ? <VolgendFeed plaats="onder" /> : null}
         {/* Makers (module B): alleen zonder zoekopdracht of filter, en pas na de migratie. */}
         {!thema && !actieveFilters && !filters.zoek ? <MakersRij /> : null}
         {/* Partners (voorstel 0011): één vaste, gelabelde plek; nooit tussen de ideeën. */}

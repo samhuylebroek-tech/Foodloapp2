@@ -15,6 +15,7 @@ import { bewaker, logboek } from "@/lib/admin.functions";
 import { testBetalingGeweigerd } from "@/lib/betaalpoort";
 import { isOntbrekendeTabel } from "@/lib/module-beschikbaar";
 import { FEE_VOORSTEL } from "@/lib/betalen/fee";
+import { voegFactuurIn } from "@/lib/betalen/factuurnummer";
 import {
   aanvraagBesluitFout,
   klikratio,
@@ -319,14 +320,12 @@ export const bccCampagneBeslissen = createServerFn({ method: "POST" })
     let factuur: string | null = null;
     const budget = Math.max(0, Number(camp.testbudget_cent) || 0);
     if (data.besluit === "goedgekeurd" && budget > 0 && !testBetalingGeweigerd("test")) {
-      const { count } = await db.from("facturen").select("id", { count: "exact", head: true });
-      factuur = `TEST-${new Date().getFullYear()}-${String((count ?? 0) + 1).padStart(4, "0")}`;
-      await db.from("facturen").insert({
+      // S-09: volgend vrij nummer, opnieuw bij een botsing (zie factuurnummer.ts).
+      factuur = await voegFactuurIn(db, {
         user_id: null,
         partner_id: camp.partner_id,
         abonnement_id: null,
         campagne_id: camp.id,
-        nummer: factuur,
         omschrijving: `Campagne «${String(camp.naam)}»: testbudget`,
         bedrag_cent: budget,
         status: "open",

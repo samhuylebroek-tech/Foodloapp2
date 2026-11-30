@@ -117,6 +117,69 @@ for (const schaal of [150, 200]) {
   });
 }
 
+// Fase 9: de nieuwe schermen (fase 3–8) op alle gevraagde breedtes, en bij 200 % tekst.
+const NIEUW = [
+  "/week-samenstellen",
+  "/mijn-keuken",
+  "/assistent",
+  "/mijn-voeding",
+  "/makers",
+  "/makers/chef-ahmed",
+  "/abonnement",
+  "/premium",
+  "/mandje",
+  "/instellingen/privacy",
+  "/instellingen/beveiliging",
+  "/instellingen/ai-gebruik",
+];
+for (const breedte of [320, 360, 390, 768, 1024, 1440]) {
+  test(`${breedte} px: nieuwe schermen (fase 3–8) zonder horizontaal scrollen`, async ({
+    page,
+    extern,
+  }) => {
+    await page.setViewportSize({ width: breedte, height: breedte < 700 ? 740 : 900 });
+    const fouten: string[] = [];
+    for (const pad of NIEUW) {
+      await laad(page, pad);
+      if (await heeftHorizontaleScroll(page)) fouten.push(`${pad}: horizontaal scrollen`);
+      for (const el of await buitenBeeld(page)) fouten.push(`${pad}: ${el} buiten beeld`);
+    }
+    expect(fouten).toEqual([]);
+    void extern;
+  });
+}
+
+test("200 % tekst + Extra duidelijk: nieuwe schermen en partnercampagne op 390 px", async ({
+  page,
+  extern,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    window.localStorage.setItem("thema", "contrast");
+    document.addEventListener("DOMContentLoaded", () => {
+      document.documentElement.style.fontSize = "200%";
+    });
+  });
+  const fouten: string[] = [];
+  for (const pad of [...NIEUW, "/boodschappen", "/voorraad", "/inspiratie"]) {
+    await laad(page, pad);
+    if (await heeftHorizontaleScroll(page)) fouten.push(`${pad}: horizontaal scrollen`);
+    for (const el of await buitenBeeld(page)) fouten.push(`${pad}: ${el} buiten beeld`);
+  }
+  // BUG-183: de datumvelden van een nieuwe campagne blijven binnen het kader.
+  await meldAan(page, "5a5a5a5a-0000-4000-8000-000000000001");
+  await laad(page, "/partner/campagnes");
+  await page.getByRole("button", { name: "Nieuwe campagne" }).click();
+  const begin = page.getByLabel("Begint op");
+  await expect(begin).toBeVisible();
+  const kader = await page.getByRole("form", { name: "Nieuwe campagne" }).boundingBox();
+  const veld = await begin.boundingBox();
+  expect(veld!.x + veld!.width).toBeLessThanOrEqual(kader!.x + kader!.width + 1);
+  if (await heeftHorizontaleScroll(page)) fouten.push("/partner/campagnes: horizontaal scrollen");
+  expect(fouten).toEqual([]);
+  void extern;
+});
+
 test("toetsenbord: elke focusstap is zichtbaar op Vandaag", async ({
   page,
   extern,

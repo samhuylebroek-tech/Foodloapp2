@@ -17,7 +17,11 @@ import { VolgKnop } from "./MakerOnderdelen";
 
 const EERST = 4;
 
-export function VolgendFeed() {
+/**
+ * `plaats`: wie makers volgt, ziet de feed bovenaan Ontdek (boven de thema's, op 390 px boven de
+ * vouw); wie nog niemand volgt, ziet de uitleg lager, na de thema's. Beide plaatsen delen één query.
+ */
+export function VolgendFeed({ plaats }: { plaats?: "boven" | "onder" } = {}) {
   const { beschikbaar } = useModuleBeschikbaar("follows");
   const { user } = useAuth();
   const [alles, setAlles] = useState(false);
@@ -28,6 +32,12 @@ export function VolgendFeed() {
     staleTime: 60 * 1000,
   });
   if (!beschikbaar || !user) return null;
+  if (plaats) {
+    const volgtIemand = !!q.data?.volgt.length;
+    // Tijdens het laden alleen bovenaan een plaatshouder; bij een fout de melding bovenaan.
+    if (plaats === "boven" && q.data && !volgtIemand) return null;
+    if (plaats === "onder" && (!q.data || volgtIemand)) return null;
+  }
 
   const feed = q.data?.feed ?? [];
   const makers = [...new Map(feed.map((f) => [f.maker.id, f.maker] as const)).values()].sort(
