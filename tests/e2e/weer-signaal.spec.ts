@@ -40,7 +40,10 @@ test("warm testweer: signaal op Vandaag, gelabeld als testgegevens; uitzetten in
 
   // Weer aan: het signaal komt terug.
   await page.goto("/instellingen");
-  await page.getByRole("switch", { name: /Weer gebruiken in voorstellen/ }).click();
+  const weerAan = page.getByRole("switch", { name: /Weer gebruiken in voorstellen/ });
+  await expect(weerAan).not.toBeChecked();
+  await weerAan.click();
+  await expect(weerAan).toBeChecked();
   await page.goto("/");
   await expect(page.getByRole("region", { name: "Weer vandaag" })).toBeVisible();
   // Geen enkele weerdienst of andere externe host aangesproken.

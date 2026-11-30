@@ -48,7 +48,9 @@ export function useWeerAan(): [boolean, (aan: boolean) => void] {
     (w: boolean) => {
       if (!id) return;
       zetWeer(id, w);
-      if (isAan(sug.inst, "weer") !== w) void sug.zet("weer", w).catch(() => undefined);
+      // Altijd beide zetten: zolang de suggestie-instellingen nog laden, lijkt "weer" aan
+      // (standaard), en dan bleef een tik op "aan" zonder effect zodra ze binnen waren (BUG-203).
+      void sug.zet("weer", w).catch(() => undefined);
     },
   ];
 }
