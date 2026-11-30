@@ -41,7 +41,7 @@ export function isUniekeBotsing(
 }
 
 /** Hoogste testfactuurnummer van dit jaar (de 20 nieuwste volstaan: nummers stijgen met de tijd). */
-async function hoogsteNummer(db: SupabaseClient<any>, jaar: number): Promise<string | null> {
+async function hoogsteNummer(db: SupabaseClient, jaar: number): Promise<string | null> {
   const { data } = await db
     .from("facturen")
     .select("nummer")
@@ -60,7 +60,7 @@ async function hoogsteNummer(db: SupabaseClient<any>, jaar: number): Promise<str
  * een volgend nummer (max. 5 keer). Zo gaat er geen factuur verloren.
  */
 export async function voegFactuurIn(
-  db: SupabaseClient<any>,
+  db: SupabaseClient,
   rij: Record<string, unknown>,
 ): Promise<string | null> {
   const jaar = new Date().getFullYear();

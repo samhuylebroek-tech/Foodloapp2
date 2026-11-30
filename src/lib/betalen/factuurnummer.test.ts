@@ -36,7 +36,7 @@ function nepDb(start: string[], vertraag = false) {
       },
     }),
   };
-  return { db: db as unknown as SupabaseClient<any>, nummers };
+  return { db: db as unknown as SupabaseClient, nummers };
 }
 
 describe("testfactuurnummers (S-09)", () => {
