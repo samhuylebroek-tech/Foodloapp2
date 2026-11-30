@@ -3154,7 +3154,7 @@ function ItemRij({
         {/* De hele rij is tikbaar om af te vinken: makkelijk met één hand in de winkel. */}
         <label
           htmlFor={vinkId}
-          className="flex min-h-14 min-w-0 flex-1 basis-40 cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 py-2 text-left"
+          className="flex min-h-14 min-w-0 flex-1 basis-28 cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 py-2 text-left"
         >
           {/* Grote tekst: de naam breekt af in plaats van "run…", en de hoeveelheid schuift eronder. */}
           <span className="min-w-0 flex-1 basis-24">
