@@ -66,7 +66,14 @@ Volgorde = de volgorde waarin ze uitgevoerd moeten worden (eerst staging, met ba
 Supermarkt/mandje (`TestSupermarktProvider`), weer (`TestWeerAdapter`), betalingen (`TestBetaalProvider`), echte prijzen. AI draait via de bestaande infrastructuur met credits en daglimiet.
 
 ## 5. Kwaliteit fase 9 (wat echt getest is)
-Zie de commit- en PR-beschrijving voor de exacte aantallen. Toegevoegd:
+Gemeten op 2026-11-30 (echte exitcodes, één Playwright-run tegelijk, `--trace off`):
+- tsc 0 fouten; vitest 104 bestanden / 1272 tests groen; PGlite `tests/rls/alles.mjs` 38/38; lint-ratchet 0 ✗.
+- Volledige E2E telefoon + desktop: 615 geslaagd, 12 mislukt, 74 overgeslagen (53,9 min). Daarvan 8 door fase 9 veroorzaakt en opgelost (paginamarge, "ontbijt/middag/avond") en hergedraaid: 20/20 groen; 1 echte bug gevonden en opgelost (BUG-203, weer); `budget.spec` bleek flaky (apart groen). Rest: BUG-204 (weekvoorstel met mee-eters op maandag, faalt ook op fe9c5c7).
+- kwaliteit-20 op 5 projecten: 98/100; de 2 rode (groot-duidelijk, test 1 en 18) falen ook op fe9c5c7 (BUG-205).
+- mobiel-390 (mobiel-kwaliteit, a11y-nieuw, mobiel-breedtes, lijst, vandaag): 60/60.
+- Rondgang `npm run schermen` voor (21f974b) en na: 2/2.
+
+Toegevoegd:
 - `a11y-nieuw.spec.ts`: axe op 12 schermen uit fase 3–8 + partnercampagne, licht en "Extra duidelijk".
 - `mobiel-kwaliteit.spec.ts`: 12 nieuwe schermen op 320, 360, 390, 768, 1024 en 1440 px; 200 % + "Extra duidelijk" op 390 px inclusief de datumvelden van een nieuwe campagne (BUG-183).
 - Rondgang (`npm run schermen`) uitgebreid met week samenstellen, mijn keuken, assistent, abonnement, makerpagina en privacy.
@@ -75,5 +82,6 @@ Zie de commit- en PR-beschrijving voor de exacte aantallen. Toegevoegd:
 - Alles is getest in Chromium-emulatie tegen een nep-databank; geen echte toestellen (VoiceOver/TalkBack), geen WebKit op deze machine (BUG-117), geen echte RLS op productie.
 - Zolang de migraties niet uitgevoerd zijn, bewaren meerdere modules op het toestel (verdwijnt bij wissen van browsergegevens).
 - RLS gebruikt nog `is_admin` (BUG-097): de rollenmatrix in de app is strenger dan de databank.
-- Flaky test: `winkelmodus.spec` (BUG-149), apart herdraaien.
+- Flaky tests: `winkelmodus.spec` (BUG-149), `budget.spec` (fase 9: één keer rood in de volle run, apart groen).
+- Datumafhankelijke rode tests op maandag: BUG-204 en BUG-205 (ook op de code van vóór fase 9).
 - Lint-baseline (BUG-013) en zod 3 (BUG-035) staan nog open.
