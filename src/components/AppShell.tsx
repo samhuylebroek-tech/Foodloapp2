@@ -350,7 +350,7 @@ export function AppShell({
       <main
         id="inhoud"
         className={cn(
-          "mx-auto w-full overflow-x-clip px-[min(1rem,16px)] pb-36 pt-6 sm:px-6 md:pb-16 md:pl-32 md:pr-8 lg:px-6 lg:pb-16 lg:pt-10",
+          "mx-auto w-full overflow-x-clip px-4 pb-36 pt-6 sm:px-6 md:pb-16 md:pl-32 md:pr-8 lg:px-6 lg:pb-16 lg:pt-10",
           vasteInvoer && "pb-[calc(9rem+5.75rem)]",
           breedte,
         )}

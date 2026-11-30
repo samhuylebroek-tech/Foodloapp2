@@ -319,7 +319,7 @@ function InstellingenPage() {
           <Groep titel={t("Weekmenu")} voet={t("Kies welke momenten je per dag wil inplannen.")}>
             <label className="flex min-h-16 cursor-pointer items-center gap-3.5 px-4 py-3">
               <span className="min-w-0 flex-1 text-[1.05rem] font-semibold leading-snug">
-                {t("Alles in 1 blok (geen ontbijt/middag/avond)")}
+                {t("Alles in 1 blok (geen ontbijt, middag en avond)")}
               </span>
               <Switch
                 checked={eenBlok}
