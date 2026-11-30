@@ -290,12 +290,21 @@ for (const thema of ["licht", "contrast"] as const)
       await wacht(page);
       for (const a of await axeErnstig(page)) fouten.push(`${naam}: ${a}`);
     }
-    // Partnerportaal (Els, eigenaar van een demopartner): nieuwe campagne.
-    await meldAan(page, "5a5a5a5a-0000-4000-8000-000000000001");
-    await page.goto("/partner/campagnes");
-    await page.getByRole("button", { name: "Nieuwe campagne" }).click();
-    await wacht(page);
-    for (const a of await axeErnstig(page)) fouten.push(`partner › nieuwe campagne: ${a}`);
+    // Partnerportaal (Els, eigenaar van een demopartner): nieuwe campagne, in een eigen context
+    // (de nepsessie wordt maar één keer per tabblad gezet).
+    const ctx = await page
+      .context()
+      .browser()!
+      .newContext({ baseURL: "http://127.0.0.1:4339", viewport: page.viewportSize()! });
+    const p = await ctx.newPage();
+    if (thema === "contrast")
+      await p.addInitScript(() => window.localStorage.setItem("thema", "contrast"));
+    await meldAan(p, "5a5a5a5a-0000-4000-8000-000000000001");
+    await p.goto("/partner/campagnes");
+    await p.getByRole("button", { name: "Nieuwe campagne" }).click();
+    await wacht(p);
+    for (const a of await axeErnstig(p)) fouten.push(`partner › nieuwe campagne: ${a}`);
+    await ctx.close();
     expect(fouten).toEqual([]);
     expect(extern).toEqual([]);
   });

@@ -135,7 +135,8 @@ export function VoedingKeuze({
             ))}
           </ul>
         ) : null}
-        <div className="mt-3 flex gap-2">
+        {/* Mag omslaan: bij 200 % tekst staat "Toevoegen" onder het veld i.p.v. buiten beeld. */}
+        <div className="mt-3 flex flex-wrap gap-2">
           <label htmlFor={`${id}-term`} className="sr-only">
             Iets dat {wie === "je" ? "je" : wie} liever niet eet
           </label>
@@ -152,7 +153,7 @@ export function VoedingKeuze({
               }
             }}
             placeholder={vol ? "Maximaal 20 woorden" : "bv. bloemkool"}
-            className="min-w-0 flex-1"
+            className="min-w-0 flex-1 basis-40"
           />
           <Button
             type="button"

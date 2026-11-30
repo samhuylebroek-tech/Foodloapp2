@@ -166,16 +166,35 @@ test("200 % tekst + Extra duidelijk: nieuwe schermen en partnercampagne op 390 p
     if (await heeftHorizontaleScroll(page)) fouten.push(`${pad}: horizontaal scrollen`);
     for (const el of await buitenBeeld(page)) fouten.push(`${pad}: ${el} buiten beeld`);
   }
-  // BUG-183: de datumvelden van een nieuwe campagne blijven binnen het kader.
-  await meldAan(page, "5a5a5a5a-0000-4000-8000-000000000001");
-  await laad(page, "/partner/campagnes");
-  await page.getByRole("button", { name: "Nieuwe campagne" }).click();
-  const begin = page.getByLabel("Begint op");
+  // BUG-183: de datumvelden van een nieuwe campagne blijven binnen het kader. Eigen context:
+  // de nepsessie wordt maar één keer per tabblad gezet (zie meldAan).
+  const ctx = await page
+    .context()
+    .browser()!
+    .newContext({
+      baseURL: "http://127.0.0.1:4339",
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      locale: "nl-BE",
+    });
+  const p = await ctx.newPage();
+  await p.addInitScript(() => {
+    window.localStorage.setItem("thema", "contrast");
+    document.addEventListener("DOMContentLoaded", () => {
+      document.documentElement.style.fontSize = "200%";
+    });
+  });
+  await meldAan(p, "5a5a5a5a-0000-4000-8000-000000000001");
+  await laad(p, "/partner/campagnes");
+  await p.getByRole("button", { name: "Nieuwe campagne" }).click();
+  const begin = p.getByLabel("Begint op");
   await expect(begin).toBeVisible();
-  const kader = await page.getByRole("form", { name: "Nieuwe campagne" }).boundingBox();
+  const kader = await p.getByRole("form", { name: "Nieuwe campagne" }).boundingBox();
   const veld = await begin.boundingBox();
   expect(veld!.x + veld!.width).toBeLessThanOrEqual(kader!.x + kader!.width + 1);
-  if (await heeftHorizontaleScroll(page)) fouten.push("/partner/campagnes: horizontaal scrollen");
+  if (await heeftHorizontaleScroll(p)) fouten.push("/partner/campagnes: horizontaal scrollen");
+  await ctx.close();
   expect(fouten).toEqual([]);
   void extern;
 });

@@ -312,3 +312,21 @@ Beslissingen "#n" verwijzen naar `BESLISSINGEN-EIGENAAR.md`.
    - **#24/#25** ontwikkelaarsaccounts;
    - **#26** testtoestellen;
    - **#27** jurist.
+
+## Eindstand fase 9 (2026-11-21)
+Per module de stand zoals in `docs/foodlo/EINDSTAND-V2.md` (**werkt** = ook met de bestaande backend; **demo → 00xx** = gebouwd en getest, live na die migratie; **extern** = testadapter; **beslissing** = wacht op de eigenaar).
+
+| Module | Eindstand |
+|---|---|
+| Vandaag, Week, slimme planner, alternatieven | Werkt (profiel/budget op het account: demo → 0013/0014) |
+| Lijst, winkelmodus, slimme lijst, boodschappen-agent | Werkt; gezinslijst "wie haalt wat" demo → 0017; kijkersrecht in de databank demo → 0018 (RLS, beslissing) |
+| Keuken: voorraad, plek, "Heb ik al", restjes | Werkt (plek demo → 0020, restjes demo → 0019); standaard "Na het winkelen": beslissing |
+| Recepten, import alle bronnen, versies, kookstand, na het koken | Werkt (kookmomenten demo → 0015) |
+| Veiligheid, persoonlijke voeding, gezinsleden | Werkt op het toestel; op het account demo → 0009/0010 |
+| Ontdek, makers, Volgend, community, collecties openbaar | Demo → 0008 (+ 0021 community/abonnement) |
+| Maker-abonnement, premium, facturen | Demo → 0012/0021/0023, testmodus; echte betalingen: extern + beslissing (provider) |
+| Partnerportaal, Business Control Center | Demo → 0011/0022; teamleden en 2FA op de server: beslissing (BUG-095/096) |
+| Assistent, AI-gebruik, weer, supermarkt | Werkt (AI-gebruik op het account demo → 0024); weer en supermarkt extern (testadapter) |
+| Meldingen in de app, herinneringen | Herinneringen werken; bel demo → 0017 |
+| Privacy, toestemmingen, export, verwijderen, sessies | Werkt; toestemmingen op het account demo → 0025 (RLS, beslissing) |
+| Grote tekst, Extra duidelijk, 320–1440 px, axe | Werkt: getest in fase 9 (mobiel-kwaliteit, a11y-nieuw, kwaliteit-20) |
