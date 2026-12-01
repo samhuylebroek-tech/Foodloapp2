@@ -172,3 +172,41 @@ test("A-037: handmatig inplannen met een mogelijk allergeen voor wie meeëet vra
   await kiezer.getByTestId("plan-bevestig").getByRole("button", { name: "Toch inplannen" }).click();
   await expect.poll(async () => ((await nepDb())["meal_plan"] ?? []).length).toBe(voor + 1);
 });
+
+test("A-015: recept toevoegen toont eerst de keuze; het lange formulier pas na 'Zelf typen'", async ({
+  page,
+}) => {
+  await page.goto("/recepten/nieuw");
+  await expect(
+    page.getByRole("heading", { name: "Hoe wil je je recept toevoegen?" }),
+  ).toBeVisible();
+  await expect(page.getByTestId("formulier-later")).toBeVisible();
+  await expect(page.getByText("Foto van het gerecht")).toBeHidden();
+  // De naam blijft altijd te typen.
+  await expect(page.getByLabel("Naam van het gerecht")).toBeVisible();
+  await page.getByRole("button", { name: /Zelf typen/ }).click();
+  await expect(page.getByTestId("formulier-later")).toHaveCount(0);
+  await expect(page.getByText("Foto van het gerecht")).toBeVisible();
+});
+
+test("A-011: foto van een recept werkt in de demo als gelabelde testmodus", async ({ page }) => {
+  const voor = ((await nepDb())["recipes"] ?? []).length;
+  await page.goto("/recepten/nieuw");
+  await page.getByRole("button", { name: /Foto van recept/ }).click();
+  await expect(page.getByTestId("foto-testmodus")).toContainText("Testmodus");
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  await page
+    .locator("label", { hasText: "Kies een foto" })
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "recept.png", mimeType: "image/png", buffer: png });
+  await expect(page.getByText(/niet echt gelezen/).first()).toBeVisible({ timeout: 20_000 });
+  const nakijken = page.getByRole("dialog", { name: "Kijk je recept na" });
+  await expect(nakijken.getByRole("textbox", { name: "Naam" })).toHaveValue(
+    "Pompoensoep (testvoorbeeld)",
+  );
+  // Niets bewaard zonder nakijken.
+  expect(((await nepDb())["recipes"] ?? []).length).toBe(voor);
+});

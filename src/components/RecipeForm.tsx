@@ -17,6 +17,8 @@ import {
   Video,
 } from "lucide-react";
 import { toast } from "sonner";
+import { isDemoOmgeving } from "@/lib/assistent/adapter";
+import { TESTMODUS_FOTO_MELDING, testFotoRecept } from "@/lib/recept-foto-test";
 import { supabase } from "@/integrations/supabase/client";
 import { eigenId } from "@/lib/zichtbare-eigenaren";
 import { useAuth } from "@/hooks/useAuth";
@@ -229,7 +231,10 @@ export function RecipeForm({
   useEffect(() => {
     if (!recipe) setStapsgewijs(leesStappenKeuze());
   }, [recipe]);
-  const toon = (blok: ReceptStap) => toonInStap(stapsgewijs, stap, blok);
+  // A-015: eerst de keuze; ingrediënten, bereiding, foto en details pas na een keuze, na een
+  // naam of bij een bestaand recept. De naam staat er altijd (snel zelf beginnen).
+  const toon = (blok: ReceptStap) =>
+    toonInStap(stapsgewijs, stap, blok) && (blok === 1 || formulierZichtbaar());
   // Spelling en grammatica van de stappen laten nakijken
   const [taalBezig, setTaalBezig] = useState(false);
   const [taalVoorstel, setTaalVoorstel] = useState<string[] | null>(null);
@@ -563,7 +568,17 @@ export function RecipeForm({
     setIngevuld(true);
   }
 
+  const fotoTestmodus = isDemoOmgeving(
+    import.meta.env as unknown as Record<string, string | undefined>,
+  );
+
   async function handleFotoSuggestie(file: File) {
+    // A-011: in de demo een vast, gelabeld voorbeeld (geen AI, geen credits).
+    if (fotoTestmodus) {
+      toast.message(TESTMODUS_FOTO_MELDING);
+      toonVoorbeeld(testFotoRecept("gerecht"), { soort: "gerecht" });
+      return;
+    }
     if (!magStarten("gerecht_foto")) return;
     setSuggereren(true);
     try {
@@ -595,6 +610,11 @@ export function RecipeForm({
   }
 
   async function handleScreenshot(file: File) {
+    if (fotoTestmodus) {
+      toast.message(TESTMODUS_FOTO_MELDING);
+      toonVoorbeeld(testFotoRecept("foto"), { soort: "foto" });
+      return;
+    }
     if (!magStarten("import_foto")) return;
     setScreenshotBezig(true);
     try {
@@ -1249,6 +1269,20 @@ export function RecipeForm({
             ? "We zoeken de ingrediënten op de foto…"
             : null;
 
+  // Bij "Zelf typen" meteen het hele formulier; bij link, tekst of foto pas als er iets is
+  // ingelezen (of als je zelf al iets typte).
+  function formulierZichtbaar() {
+    return (
+      Boolean(recipe) ||
+      stapsgewijs ||
+      ingevuld ||
+      (bronGekozen && (manier === "zelf" || manier === "zoek")) ||
+      Boolean(title.trim()) ||
+      formIngredienten.length > 0 ||
+      stappen.length > 0
+    );
+  }
+
   const toonBewaren =
     Boolean(recipe) ||
     bronGekozen ||
@@ -1660,6 +1694,15 @@ export function RecipeForm({
 
           {manier === "foto" && (
             <div className="mt-4 space-y-4">
+              {fotoTestmodus ? (
+                <p
+                  data-testid="foto-testmodus"
+                  className="rounded-2xl border-2 border-dashed border-honing bg-honing-zacht px-4 py-3 text-base"
+                >
+                  <strong>Testmodus (demo):</strong> je ziet een vast voorbeeld. De foto wordt niet
+                  echt gelezen; in de echte app doet de foto-herkenning dat (kost credits).
+                </p>
+              ) : null}
               <div>
                 <p className="text-base font-semibold">Een recept op papier of scherm</p>
                 <p className="text-base text-muted-foreground">
@@ -1754,6 +1797,12 @@ export function RecipeForm({
       )}
       {stapsgewijs && <StappenKop stap={stap} />}
 
+      {!recipe && !formulierZichtbaar() ? (
+        <p className="text-base text-muted-foreground" data-testid="formulier-later">
+          Kies hierboven hoe je begint. Weet je de naam al? Typ hem hieronder: daarna verschijnen
+          ingrediënten, bereiding en foto.
+        </p>
+      ) : null}
       <section className="space-y-4">
         <div className={toon(1) ? "" : "hidden"}>
           <Label htmlFor="title" className="text-base">
@@ -1953,7 +2002,7 @@ export function RecipeForm({
         )}
 
 
-        <div className={toon(1) ? "" : "hidden"}>
+        <div className={toon(1) && formulierZichtbaar() ? "" : "hidden"}>
           <Label className="text-base">Foto van het gerecht</Label>
           <div className="mt-2 flex items-center gap-4">
             <div className="relative shrink-0">

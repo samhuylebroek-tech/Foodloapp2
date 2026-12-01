@@ -234,6 +234,8 @@ test.describe("Recept toevoegen — fouten en randgevallen", () => {
   test("zonder naam: duidelijke melding, niets bewaard", async ({ page, extern }) => {
     await page.goto("/recepten/nieuw");
     await expect(page.getByLabel("Naam van het gerecht")).toBeEditable();
+    // A-015: zonder naam verschijnt de rest van het formulier pas na "Zelf typen".
+    await page.getByRole("button", { name: /Zelf typen/ }).click();
     await page.getByLabel(/Ingrediënten — één per regel/).fill("2 eieren");
     await page.getByRole("button", { name: "Klaar", exact: true }).click();
     await expect(page.getByText("Geef het gerecht een naam")).toBeVisible();
