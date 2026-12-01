@@ -429,3 +429,79 @@ export function NieuwReceptControle({
     </OordeelMelding>
   );
 }
+
+/**
+ * A-019 — een recept uit Ontdek (nog niet in je kookboek): dezelfde controle als op het
+ * receptdetail, voor iedereen in je huishouden. Wie Foodlo niet kon nakijken (geen ingrediënten,
+ * of gegevens die jij niet mag zien) wordt bij naam genoemd: geen stilte die als "veilig" leest.
+ * Je eigen allergieën staan al in `AllergieWaarschuwing` erboven.
+ */
+export function OntdekReceptControle({
+  titel,
+  tags,
+  ingredienten,
+  geladen,
+  className,
+}: {
+  titel: string;
+  tags?: string[];
+  ingredienten: readonly string[];
+  geladen: boolean;
+  className?: string | undefined;
+}) {
+  const mee = useMaaltijdEters([]);
+  const anderen = mee.leden.filter((l) => l.user_id !== mee.kijkerId);
+  const oordelen = useEtersOordelen(
+    geladen && anderen.length
+      ? [
+          {
+            sleutel: "ontdek",
+            recept: { id: "ontdek", title: titel, tags: tags ?? [] },
+            eters: anderen,
+            ingredienten,
+          },
+        ]
+      : [],
+    { ...mee, metMijzelf: false },
+  );
+  if (!geladen || !anderen.length) return null;
+  const oordeel = oordelen["ontdek"];
+  const nietTeZien = anderen.filter((l) => !mee.voeding.get(l.id)).map((l) => l.naam);
+  const onbekend = [...new Set([...(oordeel?.onbekend.map((o) => o.naam) ?? []), ...nietTeZien])];
+  return (
+    <div className={cn("space-y-2", className)} data-testid="ontdek-controle">
+      <OordeelMelding oordeel={oordeel}>
+        <p className="mt-1 pl-7 text-[0.95rem] leading-snug">
+          Je kan het recept toch bewaren. Bij het inplannen kies je wie meeëet.
+        </p>
+      </OordeelMelding>
+      {onbekend.length ? (
+        <p
+          role="note"
+          data-testid="ontdek-niet-gecontroleerd"
+          className="flex items-start gap-2 rounded-2xl border-l-4 border-dashed border-honing bg-honing-zacht px-3 py-2.5 text-[0.95rem] leading-snug"
+        >
+          <Info className="mt-0.5 size-5 shrink-0" aria-hidden />
+          <span className="min-w-0 break-words">
+            Niet nagekeken voor {namenLijst(onbekend)}:{" "}
+            {ingredienten.length
+              ? "hun allergieën en dieet zijn niet met jou gedeeld."
+              : "er staan geen ingrediënten bij dit recept."}{" "}
+            Kijk het zelf na.
+          </span>
+        </p>
+      ) : oordeel && oordeel.niveau === "ok" ? (
+        <p
+          data-testid="ontdek-past"
+          className="flex items-start gap-2 text-[0.95rem] leading-snug text-muted-foreground"
+        >
+          <Check className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span className="min-w-0 break-words">
+            Nagekeken voor {namenLijst(anderen.map((l) => l.naam))}: niets gevonden. Lees altijd het
+            etiket.
+          </span>
+        </p>
+      ) : null}
+    </div>
+  );
+}

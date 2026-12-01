@@ -156,3 +156,16 @@ describe("dieet zonder ingrediënten en het label 'vlees'", () => {
     expect(ideeTitelToegelaten("Ovenschotel met groenten", { dieet: "vegetarisch" })).toBe(true);
   });
 });
+
+describe("verborgen noten blokkeren een voorstel (A-019)", () => {
+  it("pesto, praliné en marsepein worden nooit voorgesteld bij een notenallergie", () => {
+    for (const ingr of ["groene pesto", "praliné", "marsepein", "frangipane"]) {
+      const g = { title: "Iets lekkers", ingredienten: ["suiker", ingr] };
+      expect(magVoorstellen(g, { allergieen: ["noten"] }), ingr).toBe(false);
+      expect(allergieOordeel(g, ["noten"]).status).toBe("allergeen");
+    }
+  });
+  it("een AI-idee 'Pasta pesto' valt af op de titel", () => {
+    expect(ideeTitelToegelaten("Pasta pesto", { allergieen: ["noten"] })).toBe(false);
+  });
+});

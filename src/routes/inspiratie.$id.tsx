@@ -18,6 +18,7 @@ import {
 } from "@/lib/inspiratie";
 import { toonBelgischeMaat } from "@/lib/ingredienten";
 import { AllergieWaarschuwing } from "@/components/AllergieWaarschuwing";
+import { OntdekReceptControle } from "@/components/veiligheid/EtersOordeel";
 import { useAuth } from "@/hooks/useAuth";
 import { RecipePhoto } from "@/components/RecipePhoto";
 import { BewaarIn } from "@/components/makers/BewaarIn";
@@ -181,6 +182,12 @@ function InspiratieDetailPage() {
         <AllergieWaarschuwing
           ingredienten={ingredienten.map((i) => i.name)}
           titel={recept.title}
+          geladen={ingredientenGeladen}
+        />
+        <OntdekReceptControle
+          titel={recept.title}
+          tags={recept.tags ?? []}
+          ingredienten={ingredienten.map((i) => i.name)}
           geladen={ingredientenGeladen}
         />
         {ingredienten.length ? (

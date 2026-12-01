@@ -209,6 +209,12 @@ const gevallen = [
     "voorstel 0025 (BUG-164): kijker schrijft niet meer bij een ander, toestemmingen en sessies alleen eigen, heen+terug",
   ],
   [
+    "allergeen-woorden-0026.mjs",
+    null,
+    0,
+    "voorstel 0026 (A-019): verborgen allergenen (pesto, praliné, satésaus …) ook in maaltijd_veilig_voor, geen vals alarm, heen+terug",
+  ],
+  [
     "account-verwijderen.mjs",
     null,
     0,

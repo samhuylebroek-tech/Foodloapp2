@@ -125,7 +125,8 @@ describe("veiligheid per lid", () => {
   it("allergie en strikt dieet zijn hard, met de ingrediënten die botsen", () => {
     const a = oordeelVoorLid(pesto, { ...LEGE_VOEDING, allergieen: ["noten"] });
     expect(a).toMatchObject({ veilig: false, ernst: "hard", soort: "allergie" });
-    expect(a.ingredienten).toEqual(["hazelnoten"]);
+    // A-019: pijnboompitten (geen EU-noot, maar vaak samen gemeden) tellen voortaan ook mee.
+    expect(a.ingredienten).toEqual(["pijnboompitten", "hazelnoten"]);
     const d = oordeelVoorLid(stoof, { ...LEGE_VOEDING, dieet: "vegetarisch" });
     expect(d).toMatchObject({ veilig: false, ernst: "hard", soort: "dieet" });
     expect(d.ingredienten).toEqual(["rundvlees"]);
