@@ -63,6 +63,7 @@ export const AVG_SECTIES = [
   "mijn_voeding",
   "huishouden_leden",
   "huishouden_voeding",
+  "gezinsprofiel_koppelingen",
   "makerprofiel",
   "maker_publicaties",
   "volgt",
@@ -318,9 +319,12 @@ async function nieuweModules(db: Db, userId: string) {
     optioneel((d) => perBlok(d, "samenwerkingen", "*", "creator_id", makerIds), db),
     eigen("toestemmingen", "id, soort, aan, niveau, sinds"),
   ]);
-  const [betaalEvents, berichten] = await Promise.all([
+  const [betaalEvents, berichten, koppelingenAan, koppelingenDoor] = await Promise.all([
     eigen("betaal_events", "id, provider, soort, verwerkt, ontvangen_op, created_at"),
     eigen("admin_message_recipients", "id, message_id, kanaal, status, created_at"),
+    // Voorstel 0027 (A-036): koppelingen van een gezinsprofiel aan een account.
+    eigen("lid_koppelingen", "id, lid_id, status, created_at, beslist_op", "account_id"),
+    eigen("lid_koppelingen", "id, lid_id, status, created_at, beslist_op", "voorgesteld_door"),
   ]);
   const [makerAbos, makerBetalingen, makerPlan, blokkades] = await Promise.all([
     eigen("maker_abonnementen", "*", "fan_id"),
@@ -367,6 +371,7 @@ async function nieuweModules(db: Db, userId: string) {
     toestemmingen,
     betaalgebeurtenissen: betaalEvents,
     berichten_van_foodlo: berichten,
+    gezinsprofiel_koppelingen: { aan_jou: koppelingenAan, door_jou: koppelingenDoor },
   };
 }
 
