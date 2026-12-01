@@ -27,6 +27,7 @@ test("weekbudget instellen; Week waarschuwt erboven en zegt dat het een schattin
   await veld.fill("10");
   await page.getByRole("button", { name: "Bewaar budget" }).click();
   await expect(page.getByText("Weekbudget bewaard: € 10,00")).toBeVisible();
+  await page.waitForLoadState("networkidle").catch(() => undefined);
 
   await page.goto("/planner");
   await expect(budget).toContainText("van € 10,00");
@@ -37,6 +38,9 @@ test("weekbudget instellen; Week waarschuwt erboven en zegt dat het een schattin
   await page.goto("/instellingen");
   await veld.fill("500");
   await page.getByRole("button", { name: "Bewaar budget" }).click();
+  // BUG-210: wachten tot het bewaren op het account klaar is (anders breekt goto het af).
+  await expect(page.getByText("Weekbudget bewaard: € 500,00")).toBeVisible();
+  await page.waitForLoadState("networkidle").catch(() => undefined);
   await page.goto("/planner");
   await expect(budget).toContainText("Nog ongeveer");
   await expect(budget.getByRole("status")).toHaveCount(0);

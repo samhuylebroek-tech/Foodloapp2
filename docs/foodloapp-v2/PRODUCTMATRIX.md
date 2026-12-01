@@ -330,3 +330,17 @@ Per module de stand zoals in `docs/foodlo/EINDSTAND-V2.md` (**werkt** = ook met 
 | Meldingen in de app, herinneringen | Herinneringen werken; bel demo → 0017 |
 | Privacy, toestemmingen, export, verwijderen, sessies | Werkt; toestemmingen op het account demo → 0025 (RLS, beslissing) |
 | Grote tekst, Extra duidelijk, 320–1440 px, axe | Werkt: getest in fase 9 (mobiel-kwaliteit, a11y-nieuw, kwaliteit-20) |
+
+## Productaudit V2 — herstelronde (2026-12-01)
+| Onderdeel | Status | Test |
+|---|---|---|
+| Verborgen allergenen + controle op Ontdek-detail (A-019) | Gebouwd, getest; serverkant actief na migratie 0010 + 0026 | allergenen.test, veiligheid.test, PGlite allergeen-woorden-0026, verbeteringen-v2 |
+| Lege dagen in "Stel je week samen": waarom + uitwegen (A-003/A-002) | Gebouwd, getest; geen migratie | planner.test, verbeteringen-planner |
+| Leeg kookboek + registratie in de demo (A-040/A-039) | Gebouwd, getest | verbeteringen-start |
+| Assistent: wat eten we, past dit voor X, maak … glutenvrij, kookvragen (A-032/A-033) | Gebouwd, getest; geen migratie | opdrachten.test, acties.test, verbeteringen-v2 |
+| Week: gerecht boven de vouw, ingangen met uitleg (A-005/A-006/A-008) | Gebouwd, getest | mobiel-390 kernflow/personas/navigatie |
+| Lijst volgt weekmenu (kaart bovenaan) + "Nu al op je lijst?" (A-027/A-004) | Gebouwd, getest | verbeteringen-v2, verbeteringen-planner, kringloop |
+| Gesponsord label op recept en kookstand (A-020) | Gebouwd, getest; actief na 0011 | verbeteringen-v2 |
+| Inplannen met dagknoppen + bevestiging bij allergeen (A-022/A-037) | Gebouwd, getest | verbeteringen-v2, personas |
+| Recept toevoegen: eerst de keuze (A-015); foto-testmodus demo (A-011) | Gebouwd, getest; echte foto-herkenning vraagt AI-sleutel + credits | verbeteringen-v2, receptinvoer, kernflow |
+| Planner vult aan uit Ontdek (A-001) | Niet gebouwd: beslissing eigenaar + catalogus zonder hoeveelheden (A-018) | — |

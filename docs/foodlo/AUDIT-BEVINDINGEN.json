@@ -22,7 +22,9 @@
       "prioriteit": "P0",
       "status": "ROOD",
       "veiligInAppCode": true,
-      "screenshot": "docs/foodlo/audit-schermen/07-week-samenstellen-5-dagen-leeg.jpg"
+      "screenshot": "docs/foodlo/audit-schermen/07-week-samenstellen-5-dagen-leeg.jpg",
+      "opgelost": false,
+      "herstel": "Niet gebouwd: hangt af van A-018 (catalogus zonder hoeveelheden) en beslissing 1 van de eigenaar. Tussenstap: lege-dagen-uitweg (A-003/A-040)."
     },
     {
       "id": "A-002",
@@ -37,7 +39,10 @@
       "prioriteit": "P1",
       "status": "ORANJE",
       "veiligInAppCode": true,
-      "screenshot": "docs/foodlo/audit-schermen/06-week-samenstellen-voorstel.jpg"
+      "screenshot": "docs/foodlo/audit-schermen/06-week-samenstellen-voorstel.jpg",
+      "opgelost": true,
+      "commit": "0421f9d",
+      "herstel": "'Dit menu ≈ € … voor 2 van 7 dagen'."
     },
     {
       "id": "A-003",
@@ -51,7 +56,10 @@
       "afhankelijkheden": "",
       "prioriteit": "P1",
       "status": "ORANJE",
-      "veiligInAppCode": true
+      "veiligInAppCode": true,
+      "opgelost": true,
+      "commit": "0421f9d",
+      "herstel": "Per lege dag 'Voor Gust passen 3 van je 9 recepten'; bovenaan samenvatting met drie uitwegen."
     },
     {
       "id": "A-004",
@@ -66,7 +74,10 @@
       "prioriteit": "P1",
       "status": "ORANJE",
       "veiligInAppCode": true,
-      "screenshot": "docs/foodlo/audit-schermen/08-week-bewaard-lijst-niets-nieuw.jpg"
+      "screenshot": "docs/foodlo/audit-schermen/08-week-bewaard-lijst-niets-nieuw.jpg",
+      "opgelost": true,
+      "commit": "e82f484",
+      "herstel": "Na bewaren voorbij 7 dagen: 'Nu al op je lijst zetten?' met ongedaan maken."
     },
     {
       "id": "A-005",
@@ -81,7 +92,10 @@
       "prioriteit": "P1",
       "status": "ROOD",
       "veiligInAppCode": true,
-      "screenshot": "docs/foodlo/audit-schermen/02-week-390-geen-gerecht-boven-vouw.jpg"
+      "screenshot": "docs/foodlo/audit-schermen/02-week-390-geen-gerecht-boven-vouw.jpg",
+      "opgelost": true,
+      "commit": "e82f484",
+      "herstel": "Eerste gerecht boven de vouw op 390 px (licht); kostkaart onder de dag, weekband in één rij."
     },
     {
       "id": "A-006",
@@ -95,7 +109,10 @@
       "afhankelijkheden": "",
       "prioriteit": "P1",
       "status": "ORANJE",
-      "veiligInAppCode": true
+      "veiligInAppCode": true,
+      "opgelost": true,
+      "commit": "e82f484",
+      "herstel": "Elke ingang zegt wat ze doet; 'Slim aanvullen' heet op Week 'Zet wat je nodig hebt op je lijst'. Niets verwijderd."
     },
     {
       "id": "A-007",
@@ -125,7 +142,10 @@
       "prioriteit": "P2",
       "status": "ORANJE",
       "veiligInAppCode": true,
-      "screenshot": "docs/foodlo/audit-schermen/04-week-desktop-1280.jpg"
+      "screenshot": "docs/foodlo/audit-schermen/04-week-desktop-1280.jpg",
+      "opgelost": true,
+      "commit": "e82f484",
+      "herstel": "Lege ontbijt/middag-vakken als kleine knoppen 'Nog vrij' onder het gerecht."
     },
     {
       "id": "A-009",
@@ -167,7 +187,10 @@
       "afhankelijkheden": "AI-sleutel en credits in productie",
       "prioriteit": "P1",
       "status": "ORANJE",
-      "veiligInAppCode": true
+      "veiligInAppCode": true,
+      "opgelost": true,
+      "commit": "0c4ca45",
+      "herstel": "Demo: gelabelde testmodus met vast voorbeeld. OCR-terugval op het toestel blijft open."
     },
     {
       "id": "A-012",
@@ -211,7 +234,10 @@
       "prioriteit": "P2",
       "status": "ORANJE",
       "veiligInAppCode": true,
-      "screenshot": "docs/foodlo/audit-schermen/12-tekst-plakken-nakijken.jpg"
+      "screenshot": "docs/foodlo/audit-schermen/12-tekst-plakken-nakijken.jpg",
+      "opgelost": true,
+      "commit": "e013f83",
+      "herstel": "Tijd op de regel met personen; soort geraden uit de naam."
     },
     {
       "id": "A-015",
@@ -226,7 +252,10 @@
       "prioriteit": "P1",
       "status": "ORANJE",
       "veiligInAppCode": true,
-      "screenshot": "docs/foodlo/audit-schermen/11-recept-toevoegen-bronnen.jpg"
+      "screenshot": "docs/foodlo/audit-schermen/11-recept-toevoegen-bronnen.jpg",
+      "opgelost": true,
+      "commit": "0c4ca45",
+      "herstel": "Eerst de keuze + naam; het lange formulier na 'Zelf typen', een naam of inlezen."
     },
     {
       "id": "A-016",
@@ -285,7 +314,10 @@
       "prioriteit": "P0",
       "status": "ROOD",
       "veiligInAppCode": true,
-      "screenshot": "docs/foodlo/audit-schermen/30-ontdek-recept-zonder-hoeveelheden.jpg"
+      "screenshot": "docs/foodlo/audit-schermen/30-ontdek-recept-zonder-hoeveelheden.jpg",
+      "opgelost": true,
+      "commit": "8cb5009",
+      "herstel": "Pesto, praliné, marsepein, satésaus, hummus, worcestersaus, surimi … herkend ('kan noten bevatten'); Ontdek-detail toont dezelfde controle voor wie meeëet; voorstel 0026 voor de serverlijst."
     },
     {
       "id": "A-020",
@@ -300,7 +332,10 @@
       "prioriteit": "P1",
       "status": "ROOD",
       "veiligInAppCode": true,
-      "screenshot": "docs/foodlo/audit-schermen/31-gesponsord-label-weg-op-detail.jpg"
+      "screenshot": "docs/foodlo/audit-schermen/31-gesponsord-label-weg-op-detail.jpg",
+      "opgelost": true,
+      "commit": "e82f484",
+      "herstel": "Label 'Gesponsord · In samenwerking met …' ook op receptdetail en kookstand."
     },
     {
       "id": "A-021",
@@ -330,7 +365,10 @@
       "prioriteit": "P1",
       "status": "ORANJE",
       "veiligInAppCode": true,
-      "screenshot": "docs/foodlo/audit-schermen/16-inplannen-vanaf-recept.jpg"
+      "screenshot": "docs/foodlo/audit-schermen/16-inplannen-vanaf-recept.jpg",
+      "opgelost": true,
+      "commit": "e82f484",
+      "herstel": "Dagknoppen voor 14 dagen, eerste vrije dag standaard, 'Vervang / Zet het erbij' bij een bezette dag."
     },
     {
       "id": "A-023",
@@ -404,7 +442,10 @@
       "prioriteit": "P1",
       "status": "ORANJE",
       "veiligInAppCode": true,
-      "screenshot": "docs/foodlo/audit-schermen/19-slim-aanvullen-24-ontbrekend.jpg"
+      "screenshot": "docs/foodlo/audit-schermen/19-slim-aanvullen-24-ontbrekend.jpg",
+      "opgelost": true,
+      "commit": "e82f484",
+      "herstel": "Bovenaan de lijst (telefoon): 'Je weekmenu vraagt nog N dingen — Zet ze op mijn lijst'."
     },
     {
       "id": "A-028",
@@ -477,7 +518,10 @@
       "prioriteit": "P1",
       "status": "ROOD",
       "veiligInAppCode": true,
-      "screenshot": "docs/foodlo/audit-schermen/26-assistent-wat-eten-we-vandaag.jpg"
+      "screenshot": "docs/foodlo/audit-schermen/26-assistent-wat-eten-we-vandaag.jpg",
+      "opgelost": true,
+      "commit": "ba7bace",
+      "herstel": "'Wat eten we vandaag?' toont het geplande gerecht; testmodus maakt er geen vervanging meer van."
     },
     {
       "id": "A-033",
@@ -492,7 +536,10 @@
       "prioriteit": "P1",
       "status": "ORANJE",
       "veiligInAppCode": true,
-      "screenshot": "docs/foodlo/audit-schermen/27-assistent-begrijpt-niet.jpg"
+      "screenshot": "docs/foodlo/audit-schermen/27-assistent-begrijpt-niet.jpg",
+      "opgelost": true,
+      "commit": "ba7bace",
+      "herstel": "'Past … voor X?', 'maak … glutenvrij/vegetarisch' (opent Pas aan op het recept), kookvragen met vast antwoord."
     },
     {
       "id": "A-034",
@@ -550,7 +597,10 @@
       "afhankelijkheden": "BUG-204 (parallel)",
       "prioriteit": "P1",
       "status": "ORANJE",
-      "veiligInAppCode": true
+      "veiligInAppCode": true,
+      "opgelost": true,
+      "commit": "e82f484",
+      "herstel": "Bij een mogelijk allergeen voor wie meeëet: 'Toch inplannen?' (niet bij alleen dieet). Eigenaar kan dit terugdraaien (beslissing 4)."
     },
     {
       "id": "A-038",
@@ -564,7 +614,10 @@
       "afhankelijkheden": "andere agent",
       "prioriteit": "P1",
       "status": "ORANJE",
-      "veiligInAppCode": true
+      "veiligInAppCode": true,
+      "opgelost": true,
+      "commit": "a722d3e",
+      "herstel": "BUG-204/205, opgelost vóór deze herstelronde (andere agent)."
     },
     {
       "id": "A-039",
@@ -579,7 +632,10 @@
       "prioriteit": "P1",
       "status": "ROOD",
       "veiligInAppCode": true,
-      "screenshot": "docs/foodlo/audit-schermen/37-registratie-demo-geweigerd.jpg"
+      "screenshot": "docs/foodlo/audit-schermen/37-registratie-demo-geweigerd.jpg",
+      "opgelost": true,
+      "commit": "0421f9d",
+      "herstel": "Nep-databank maakt een nieuwe, lege gebruiker; E2E eerste keer."
     },
     {
       "id": "A-040",
@@ -594,7 +650,10 @@
       "prioriteit": "P1",
       "status": "ROOD",
       "veiligInAppCode": true,
-      "screenshot": "docs/foodlo/audit-schermen/10-lege-bibliotheek-verkeerde-lege-toestand.jpg"
+      "screenshot": "docs/foodlo/audit-schermen/10-lege-bibliotheek-verkeerde-lege-toestand.jpg",
+      "opgelost": true,
+      "commit": "0421f9d",
+      "herstel": "'Je kookboek is nog leeg' met Ontdek / link of tekst / zelf typen; ook in Stel je week samen."
     },
     {
       "id": "A-041",
@@ -608,7 +667,10 @@
       "afhankelijkheden": "",
       "prioriteit": "P2",
       "status": "ORANJE",
-      "veiligInAppCode": true
+      "veiligInAppCode": true,
+      "opgelost": true,
+      "commit": "e013f83",
+      "herstel": "Tagline 'Je persoonlijke kookassistent: plannen, boodschappen, koken'; overal 'Aanmelden'."
     },
     {
       "id": "A-042",
@@ -638,7 +700,10 @@
       "prioriteit": "P2",
       "status": "ORANJE",
       "veiligInAppCode": true,
-      "screenshot": "docs/foodlo/audit-schermen/03-week-200pct-extra-duidelijk.jpg"
+      "screenshot": "docs/foodlo/audit-schermen/03-week-200pct-extra-duidelijk.jpg",
+      "opgelost": "deels",
+      "commit": "e82f484",
+      "herstel": "'Mijn planning' niet meer afgekapt; 'Ter…' in de receptkop (A-021) nog niet."
     },
     {
       "id": "A-044",

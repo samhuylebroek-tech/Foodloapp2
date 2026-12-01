@@ -66,11 +66,11 @@ Het is **nog geen persoonlijke kookassistent die je week voor je regelt**. Drie 
 | Module | Groep | Status | Motivatie |
 |---|---|---|---|
 | Vandaag | Dagelijks | 🟢 GROEN | Gerecht, beginuur ("Begin om 15:40 · aan tafel om 18:30"), "Zet op mijn lijst", "Start koken", mee-eters, weer (testgegevens). Te veel knoppen onder de kaart. |
-| Week (weekmenu) | Dagelijks | 🟠 ORANJE | Werkt. Op 390 px en bij 200 % tekst staat er geen gerecht boven de vouw. Vijf ingangen om te vullen. |
+| Week (weekmenu) | Dagelijks | 🟠 ORANJE | Werkt. Na herstel: op 390 px het gerecht boven de vouw en ingangen met uitleg (A-005/A-006). Bij 200 % tekst nog niet. |
 | Maaltijd toevoegen/wijzigen/verwijderen | Dagelijks | 🟢 GROEN | Menu, lijst en kost veranderen samen. Melding met "Ongedaan maken". |
 | Eetmomenten | Dagelijks | 🟢 GROEN | Ontbijt, middag en avond instelbaar. Geen tussendoortjes. |
 | Personen per maaltijd / mee-eters | Dagelijks | 🟠 ORANJE | Werkt in de demo. Op het account pas na 0010. Veel rode waarschuwingen. |
-| Stel je week samen (slimme planner) | Planner | 🔴 ROOD | Alleen eigen recepten: 2 van 7 dagen gevuld. Bij een leeg kookboek: geen voorstel. |
+| Stel je week samen (slimme planner) | Planner | 🟠 ORANJE | Nog altijd alleen eigen recepten (A-001, beslissing), maar lege dagen zeggen nu waarom en bieden drie uitwegen (A-003/A-002). |
 | Alternatieven goedkoper/sneller/past beter | Planner | 🟠 ORANJE | Werkt, maar vindt weinig ("Geen goedkoper gerecht dat voor iedereen past"). |
 | Budget | Planner | 🟠 ORANJE | Eerlijke schatting met richtprijzen. Geen echte prijzen. Op het account na 0014. |
 | "Waarom"-uitleg | Planner | 🟢 GROEN | Eén reden per dag ("Pompoen is nu in het seizoen"). |
@@ -83,7 +83,7 @@ Het is **nog geen persoonlijke kookassistent die je week voor je regelt**. Drie 
 | Capture: handmatig | Capture | 🟢 GROEN | Alles samen of stap voor stap. |
 | Capture: websites | Capture | ⚪ GRIJS | Code leest receptgegevens van de pagina zonder AI, daarna AI. Niet te testen in de cloud. |
 | Capture: Instagram, TikTok, Facebook, Pinterest, YouTube | Capture | ⚪ GRIJS | Bijschrift/metadata + AI. Afgeschermd → nette uitweg. Video-link bewaren werkt. |
-| Capture: foto, screenshot, kookboek, handgeschreven | Capture | 🟠 ORANJE | Alleen met AI, zonder OCR-terugval. In de demo nooit gelukt. |
+| Capture: foto, screenshot, kookboek, handgeschreven | Capture | 🟠 ORANJE | Alleen met AI, zonder OCR-terugval. In de demo nu een gelabelde testmodus (A-011). |
 | Capture: meerdere foto's, PDF, Word, spraak | Capture | ⚪ GRIJS | Ontbreekt. |
 | Capture: deelmenu | Capture | ⚪ GRIJS | In het manifest. Alleen Android-PWA, niet getest op een toestel. |
 | Kookstand | Koken | 🟢 GROEN | Klaarzetten, stappen, timer, scherm blijft aan, waarschuwingen. |
@@ -97,15 +97,15 @@ Het is **nog geen persoonlijke kookassistent die je week voor je regelt**. Drie 
 | Assistent (week) | Assistent | 🟠 ORANJE | Vaste regels, "Doe maar", ongedaan maken. Begrijpt veel gewone vragen niet. Geen echte AI. |
 | Kookhulp op recept ("Vraag het Foodlo") | Assistent | 🟠 ORANJE | Veilige vaste vervangers. Een tweede, losse assistent. |
 | Gezin en delen | Gezin | 🟠 ORANJE | Gezinsmenu, gezinslijst, rechten. Lotte staat er dubbel. Databankrechten na 0018/0025. |
-| Allergie/dieet persoonlijk | Gezin | 🔴 ROOD | Alleen op het toestel tot 0009. Pesto niet herkend. |
+| Allergie/dieet persoonlijk | Gezin | 🔴 ROOD | Alleen op het toestel tot 0009 (blijft ROOD). Verborgen allergenen (pesto …) nu wel herkend, ook op Ontdek (A-019). |
 | Instellingen | Account | 🟢 GROEN | Volledig. Lang scherm. |
 | Privacy, export, verwijderen | Account | 🟢 GROEN | Werkt. Toestemmingen op het account na 0025. |
-| Eerste keer / registratie / kennismaking | Account | 🔴 ROOD | Registreren kan niet in de demo. Lege toestanden zwak. Planner geeft niets. |
+| Eerste keer / registratie / kennismaking | Account | 🟠 ORANJE | Registreren werkt in de demo; leeg kookboek met drie manieren (A-039/A-040). Planner vult nog niet uit Ontdek. |
 | Makers, volgen, community | Creators | 🟠 ORANJE | Werkt in de demo. Productie na 0008/0021. |
 | Makerabonnement | Creators | ⚪ GRIJS | Testmodus. |
 | Premium | Commercieel | ⚪ GRIJS | Testmodus. Weinig meerwaarde. |
 | Partnerportaal | Commercieel | ⚪ GRIJS | Testmodus, verzonnen cijfers (gelabeld). |
-| Gesponsorde inhoud | Commercieel | 🟠 ORANJE | Gelabeld op Ontdek, niet op het recept zelf. |
+| Gesponsorde inhoud | Commercieel | 🟢 GROEN | Gelabeld op Ontdek, op het receptdetail en in de kookstand (A-020). |
 | Business Control Center | Commercieel | ⚪ GRIJS | Testmodus. Omzet en uitbetalingen "zou". |
 | Weer | Extern | ⚪ GRIJS | Testadapter, gelabeld. |
 | Echte prijzen / supermarkt | Extern | ⚪ GRIJS | Richtprijzen, testprovider. |
@@ -331,7 +331,39 @@ Vandaag lukt stap 1 alleen met plakken, stap 2 niet bij een klein kookboek, en s
 - demodata (A-045).
 
 ## 10. Verbeterd tijdens de audit
-TODO (wordt ingevuld in deel 2: bouwen).
+Deel 2 (herstel), branch `claude/sleepy-euler-eghoc3`. Beelden: `docs/foodlo/audit-schermen/<id>-voor.jpg` en `<id>-na.jpg` (390 px, licht).
+
+| Bevinding | Prio | Wat de gebruiker merkt | Test | Commit | Beeld |
+|---|---|---|---|---|---|
+| A-019 | P0 | Pesto, praliné, marsepein, frangipane, nougat, granola, satésaus/kipsaté, hummus/tahin, worcestersaus, surimi, sojasaus (gluten), aioli, bouillon (selder) … tellen als mogelijk allergeen, met "pesto (kan noten bevatten)". Een idee in Ontdek toont nu "Niet geschikt voor Lotte" zoals het recept; wie Foodlo niet kon nakijken wordt bij naam genoemd. Voorstel 0026 (niet uitgevoerd) zet dezelfde woorden in de serverlijst. | unit (30+ gevallen, geen vals alarm bij banaan/paneermeel/havermout/tamarinde), PGlite 0026 25/25, E2E verbeteringen-v2 | `8cb5009` | A-019-voor/na |
+| A-003 · A-002 | P1 | Bovenaan "Voor 5 dagen vond Foodlo niets" met drie uitwegen (gerecht mag twee keer · Ideeën uit Ontdek · Recept toevoegen); per dag "Voor Gust passen 3 van je 9 recepten" (naam en aantal, nooit de reden); kost "voor 2 van 7 dagen". | unit legeDagUitleg, E2E verbeteringen-planner | `0421f9d` | A-003-voor/na |
+| A-040 · A-039 | P1 | Demo-registratie werkt (nieuwe, lege gebruiker). Een leeg kookboek zegt "Je kookboek is nog leeg" met drie manieren, ook in Stel je week samen. | E2E verbeteringen-start (account maken → leeg kookboek → week) | `0421f9d` | A-039/A-040-voor/na |
+| A-032 · A-033 | P1 | "Wat eten we vandaag?" toont het geplande gerecht en verandert niets. "Past stoofvlees voor Gust?", "Maak de bolognese vegetarisch" (opent Pas aan op het recept met het voorstel) en kookvragen krijgen een antwoord. | unit opdrachten/acties (+14), E2E verbeteringen-v2, week-assistent | `ba7bace` | A-032/A-033-voor/na |
+| A-005 · A-008 · A-043 | P1 | Op 390 px staat het eerste gerecht boven de vouw: weekband in één rij, "Hele week" naast "Vandaag", kostkaart onder de dag, lege momenten als kleine knoppen "Nog vrij". "Mijn planning" wordt niet meer afgekapt. Bij 200 % tekst past het gerecht nog altijd niet boven de vouw. | visuele controle 390 px licht + Extra duidelijk 200 %, E2E mobiel-390 kernflow/personas/navigatie | `e82f484` | A-005-voor/na |
+| A-006 | P1 | Elke ingang zegt wat ze doet ("Laat Foodlo kiezen — één gerecht voor één dag", "Stel mijn week samen — alle lege dagen in één keer" …); "Slim aanvullen" heet op Week "Zet wat je nodig hebt op je lijst". Niets verwijderd. | E2E kringloop, week-voorstel, week-assistent | `e82f484` | — |
+| A-027 | P1 | Bovenaan de lijst (telefoon): "Je weekmenu vraagt nog N dingen … Zet ze op mijn lijst". | E2E verbeteringen-v2, kringloop | `e82f484` | A-027-voor/na |
+| A-004 | P1 | Na het bewaren van een menu verder dan 7 dagen vooruit: "Nu al op je lijst zetten?" (Ja / Later), met ongedaan maken. | E2E verbeteringen-planner | `e82f484` | — |
+| A-020 | P1 | "Gesponsord · In samenwerking met …" staat ook op het receptdetail en in de kookstand zolang de campagne loopt. | E2E verbeteringen-v2 | `e82f484` | A-020-voor/na |
+| A-022 · A-037 | P1 | Inplannen vanaf een recept met dagknoppen (14 dagen, "Nog vrij"/"x gepland", standaard de eerste vrije dag); bij een bezette dag "Vervang … / Zet het erbij". Kan er een allergeen in zitten voor wie meeëet, dan eerst "Toch inplannen?" (niet bij alleen dieet). | E2E verbeteringen-v2, personas | `e82f484` | A-022-voor/na |
+| A-015 | P1 | "Nieuw recept" toont eerst de keuze en het naamveld; ingrediënten, bereiding en foto pas na "Zelf typen", een naam of inlezen. | E2E verbeteringen-v2, kernflow, receptinvoer | `0c4ca45` | A-015-voor/na |
+| A-011 | P1 | In de demo werkt "Foto van recept" als gelabelde testmodus (vast voorbeeld, "de foto werd niet echt gelezen"). Echte herkenning blijft AI met credits; OCR op het toestel is nog open. | unit, E2E verbeteringen-v2, receptinvoer | `0c4ca45` | — |
+| A-041 · A-014 | P2 | Aanmeldscherm: "Je persoonlijke kookassistent: plannen, boodschappen, koken", overal "Aanmelden". Tekst plakken leest de tijd op de regel met personen en raadt soep/salade/nagerecht. | unit recept-tekst, E2E aanmelden, recepten-bronnen | `e013f83` | A-041-voor/na |
+
+**Niet opgelost, en waarom**
+- **A-001** (planner kiest ook uit Ontdek): niet gebouwd. De catalogus heeft geen hoeveelheden (A-018), dus lijst en kost zouden niet kloppen; en het is beslissing 1. Tussenstap: de lege-dagen-uitweg hierboven.
+- **A-021 / rest van A-043**: "Ter…" in de receptkop bij 200 % nog niet aangepakt.
+- **A-045** (demodata stoofvlees zonder frietjes): niet aangepast, omdat veel bestaande tests op de huidige demohoeveelheden rekenen.
+- **A-030, A-028, A-007, A-009, A-025, A-029, A-042**: niet aangepakt in deze ronde (P2/P3).
+- **A-037** is gebouwd als korte bevestiging; dat was ook beslissing 4. Wil de eigenaar het niet, dan is het één prop (`waarschuwing`) in `PlanKiezer`.
+- Server: zonder migratie 0010 + 0026 controleert alleen het toestel; leden die hun gegevens niet delen, worden op Ontdek eerlijk "niet nagekeken" genoemd.
+
+**Testen (echte uitkomsten, 1 december 2026)**
+- `tsc --noEmit`: 0 fouten. Vitest: 107 bestanden, 1333/1333 groen. Lint-ratchet t.o.v. `origin/v2/dev`: 0 ✗.
+- PGlite `tests/rls/alles.mjs`: 39/39 zoals verwacht (nieuw: `allergeen-woorden-0026.mjs`, 25/25).
+- Volledige E2E telefoon + desktop (één run, `--trace off`): 654 geslaagd, 1 mislukt, 78 overgeslagen (opzettelijk, bv. SCHERMEN/HERSTEL-specs). De ene mislukking (`budget.spec` op telefoon) bleek een echte fout: bewaren tijdens het laden van je profiel landde alleen op het toestel (BUG-210). Opgelost; daarna `budget.spec` 12/12 (3× herhaald, telefoon + desktop).
+- kwaliteit-20 op alle 5 geconfigureerde projecten (telefoon, desktop, mobiel-360, tablet-768, groot-duidelijk): 100/100. Een 6e project (iPhone/WebKit) is in deze omgeving niet ingesteld.
+- Flaky gezien: `kringloop.spec` (desktop) en `navigatie` rondleiding stap 9 elk één keer tijdens een run waarin de code wijzigde; kringloop had een race in de test zelf (BUG-209, gedicht), de rondleiding slaagde daarna in elke run.
+- Schermen: `npm run schermen` voor en na; galerij in `docs/foodloapp-v2/schermen/actueel/README.md`.
 
 ## 11. Beslissingen voor de eigenaar
 1. **Mag de planner uit de Foodlo-catalogus en gevolgde makers kiezen** (en dat recept bij bewaren naar je kookboek kopiëren)? Aanbevolen: ja, gelabeld "nieuw voor jou".
