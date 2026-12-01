@@ -131,6 +131,32 @@ function heeftWoord(tekst: string, woorden: string[]) {
   return woorden.find((w) => new RegExp(`(^|[^a-z])${normaliseerTekst(w)}`).test(tekst)) ?? null;
 }
 
+const SEIZOEN_LABEL: Record<string, string> = {
+  winter: "winter",
+  lente: "lente",
+  zomer: "zomer",
+  herfst: "herfst",
+};
+/** Koude maanden: november tot en met februari (zelfde als het seizoensthema "Soep en stoofpot"). */
+const KOUDE_MAANDEN = new Set([10, 11, 0, 1]);
+
+/**
+ * A-009 — een koud of licht gerecht (salade, gazpacho, wrap) op een koude dag: in de koude maanden
+ * zonder weerbericht, of bij een weerbericht van hooguit 10 °C. Een warm weerbericht in de winter
+ * (zeldzaam) wint.
+ */
+export function koudInDeKou(
+  k: Pick<Kandidaat, "title" | "category" | "tags">,
+  c: Context,
+): boolean {
+  const tekst = normaliseerTekst([k.title, k.category ?? "", ...k.tags].join(" "));
+  const koudeSoep = !!heeftWoord(tekst, ["gazpacho", "koude soep"]);
+  if (!koudeSoep && !heeftWoord(tekst, FRIS)) return false;
+  if (!koudeSoep && heeftWoord(tekst, WARM)) return false;
+  if (c.weer) return c.weer.temp <= 10;
+  return KOUDE_MAANDEN.has(Number(c.datum.slice(5, 7)) - 1);
+}
+
 /** Mag dit recept volgens de harde regels voorgesteld worden? */
 export function toegelaten(
   k: Kandidaat,
@@ -222,6 +248,14 @@ export function beoordeel(k: Kandidaat, i: Invoer): Aanbeveling {
     if (c.weer.regen && c.weer.temp > 8 && c.weer.temp < WARME_DAG && heeftWoord(tekst, WARM))
       plus("weer", 3, "Iets warms voor een regendag");
   }
+
+  // A-009: in de koude maanden (of bij ≤ 10 °C) zakt een koud gerecht (salade, gazpacho) duidelijk,
+  // zodat "goedkoper" of het weekvoorstel geen Griekse salade kiest in december.
+  if (koudInDeKou(k, c)) score -= 6;
+  // Het seizoen van het recept zelf (startcatalogus-labels "winter", "zomer" …).
+  const seizoenLabel = SEIZOEN_LABEL[c.seizoen.id];
+  if (seizoenLabel && k.tags.some((t) => normaliseerTekst(t) === seizoenLabel))
+    plus("seizoen", 2, `Past bij de ${seizoenLabel}`);
 
   // Seizoen en feestdag.
   // Eerst concreet (usecase 16): seizoensproducten van eigen bodem; anders het seizoensthema.

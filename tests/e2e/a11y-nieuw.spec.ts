@@ -68,7 +68,7 @@ test("nieuwe schermen P1–P5: geen ernstige axe-meldingen", async ({ page, exte
   });
   await meet("week-samenstellen (voorstel)");
   await page.goto("/mijn-keuken");
-  await expect(page.getByRole("button", { name: "Bewaar mijn keuken" })).toBeVisible({
+  await expect(page.getByRole("button", { name: "Bewaar mijn kookprofiel" })).toBeVisible({
     timeout: 30_000,
   });
   await meet("mijn-keuken");

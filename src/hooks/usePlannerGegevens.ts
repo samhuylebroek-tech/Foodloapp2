@@ -10,6 +10,9 @@ import { useAuth } from "@/hooks/useAuth";
 import { useVoorstelBronnen } from "@/hooks/useVoorstelBronnen";
 import { alleRijen } from "@/lib/pagineer";
 import { moeilijkheidVan } from "@/lib/planner/apparatuur";
+import { aanvulKandidaten, startNaarBron } from "@/lib/planner/bronnen";
+import { haalMakerRecepten } from "@/lib/planner/bronnen-db";
+import { STARTCATALOGUS } from "@/lib/startcatalogus";
 import type { PlanKandidaat } from "@/lib/planner/engine";
 import type { Recipe } from "@/lib/types";
 import { minutenVan } from "@/lib/weekmenu-voorstel";
@@ -87,4 +90,43 @@ export function useKandidaten(g: ReturnType<typeof usePlannerGegevens>): PlanKan
       })),
     [g.recepten, g.regels, g.bronnen],
   );
+}
+
+const CATALOGUS_BRON = STARTCATALOGUS.map(startNaarBron);
+
+/**
+ * A-001 — extra kandidaten naast je kookboek: de Foodlo-startcatalogus (altijd beschikbaar) en
+ * openbare recepten van makers die je volgt (alleen na migratie 0008; anders geen). Recepten die
+ * al in je kookboek staan (zelfde titel), komen niet dubbel.
+ */
+export function useAanvulKandidaten(
+  eigenTitels: readonly string[],
+  aan: boolean,
+): { kandidaten: PlanKandidaat[]; klaar: boolean } {
+  const { user } = useAuth();
+  const {
+    data: makers,
+    isSuccess,
+    isError,
+  } = useQuery({
+    queryKey: ["planner-makers", user?.id],
+    enabled: !!user && aan,
+    staleTime: 5 * 60_000,
+    retry: 1,
+    queryFn: () => haalMakerRecepten(user!.id),
+  });
+  const titels = eigenTitels.join("|");
+  const kandidaten = useMemo(
+    () =>
+      aan
+        ? aanvulKandidaten({
+            eigenTitels: titels ? titels.split("|") : [],
+            catalogus: CATALOGUS_BRON,
+            makers: makers ?? [],
+          })
+        : [],
+    [aan, titels, makers],
+  );
+  // Lukt het ophalen van makers niet, dan gaat het verder met de catalogus alleen.
+  return { kandidaten, klaar: !aan || isSuccess || isError };
 }

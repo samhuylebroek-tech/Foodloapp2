@@ -96,7 +96,7 @@ function VerzamelingPagina() {
         <ModuleNietBeschikbaar
           naam="Verzamelingen"
           terugNaar="/gerechten"
-          terugLabel="Terug naar Keuken"
+          terugLabel="Terug naar Recepten"
         />
       </AppShell>
     );
@@ -129,7 +129,7 @@ function VerzamelingPagina() {
           description="Ze is misschien verwijderd of niet meer gedeeld."
           action={
             <Button asChild variant="outline" className="h-14 w-full text-base">
-              <Link to="/gerechten">Naar je Keuken</Link>
+              <Link to="/gerechten">Naar je recepten</Link>
             </Button>
           }
         />

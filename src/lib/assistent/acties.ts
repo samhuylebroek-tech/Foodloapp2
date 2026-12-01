@@ -822,7 +822,7 @@ function restjesVoorstel(ctx: AssistentContext): Voorstel {
     return leegVoorstel(titel, "Geen restje dat Foodlo nu kan voorstellen.", { waarschuwingen });
   return leegVoorstel(
     titel,
-    'Eet de oudste eerst. Op Vandaag plan je ze met "Eet vanavond restjes"; in Week met "Plan restjes". Daarna tik je in Keuken op "Opgegeten".',
+    'Eet de oudste eerst. Op Vandaag plan je ze met "Eet vanavond restjes"; in Week met "Plan restjes". Daarna tik je bij Recepten op "Opgegeten".',
     { ideeen, waarschuwingen },
   );
 }

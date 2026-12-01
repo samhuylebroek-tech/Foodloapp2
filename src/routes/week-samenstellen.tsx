@@ -31,7 +31,11 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useWeerFactor } from "@/hooks/useWeer";
-import { useKandidaten, usePlannerGegevens } from "@/hooks/usePlannerGegevens";
+import { useAanvulKandidaten, useKandidaten, usePlannerGegevens } from "@/hooks/usePlannerGegevens";
+import { leesAanvullen, zetAanvullen } from "@/lib/planner/aanvullen";
+import { telNieuw } from "@/lib/planner/bronnen";
+import { bewaarInKookboek } from "@/lib/planner/bronnen-db";
+import { Switch } from "@/components/ui/switch";
 import { useMaaltijdEters } from "@/hooks/useMaaltijdEters";
 import { usePlanProfiel } from "@/hooks/usePlanProfiel";
 import { useVoorstelEters } from "@/hooks/useVoorstelEters";
@@ -183,7 +187,21 @@ function Samenstellen({ week }: { week: string | undefined }) {
   const [budget] = useWeekbudget();
   const g = usePlannerGegevens();
   const alleRestjes = useRestjes();
-  const kandidaten = useKandidaten(g);
+  const eigenKandidaten = useKandidaten(g);
+  // A-001: je kookboek eerst; de Foodlo-keuken en makers die je volgt vullen aan.
+  const [aanvullen, setAanvullenStaat] = useState(() => leesAanvullen(user?.id));
+  const setAanvullen = (aan: boolean) => {
+    setAanvullenStaat(aan);
+    if (user) zetAanvullen(user.id, aan);
+  };
+  const extra = useAanvulKandidaten(
+    useMemo(() => g.recepten.map((r) => r.title), [g.recepten]),
+    aanvullen,
+  );
+  const kandidaten = useMemo(
+    () => [...eigenKandidaten, ...extra.kandidaten],
+    [eigenKandidaten, extra.kandidaten],
+  );
   const huis = useVoorstelEters({});
   const mee = useMaaltijdEters([]);
   const vandaag = lokaleDatum();
@@ -379,16 +397,19 @@ function Samenstellen({ week }: { week: string | undefined }) {
   const idSleutel = ids.join(",");
   useEffect(() => setGekozenIds(idSleutel ? idSleutel.split(",") : []), [idSleutel]);
 
-  if (!g.klaar || plan.laden) return <PageSkeleton />;
-  if (!g.recepten.length)
+  if (!g.klaar || plan.laden || !extra.klaar) return <PageSkeleton />;
+  if (!kandidaten.length)
     return (
       <EmptyState
         icon={<CalendarRange className="size-8" aria-hidden />}
         title="Je kookboek is nog leeg"
-        description="Foodlo stelt je week samen uit je eigen recepten. Kies een paar ideeën uit Ontdek of voeg een recept toe dat je al graag maakt."
+        description="Foodlo stelt je week samen uit je eigen recepten, aangevuld met recepten uit de Foodlo-keuken. Dat aanvullen staat nu uit."
         action={
           <div className="grid gap-2" data-testid="leeg-kookboek-week">
-            <Button asChild className="h-14 text-base">
+            <Button className="h-14 text-base" onClick={() => setAanvullen(true)}>
+              Vul aan uit de Foodlo-keuken
+            </Button>
+            <Button asChild variant="outline" className="h-14 text-base">
               <Link to="/inspiratie">Kies ideeën uit Ontdek</Link>
             </Button>
             <Button asChild variant="outline" className="h-14 text-base">
@@ -433,13 +454,27 @@ function Samenstellen({ week }: { week: string | undefined }) {
     const rijen = menu.dagen
       .map((d, i) => ({ d, dag: ctx.dagen[i]! }))
       .filter((x) => x.d.keuze && (vervangOk || !bestaandOp(x.d.datum, x.d.moment ?? hoofd)));
+    // A-001: recepten uit de Foodlo-keuken of van een maker eerst in je kookboek bewaren, zodat
+    // lijst, kost, kookstand en feedback met je eigen kopie werken.
+    let kopie: Awaited<ReturnType<typeof bewaarInKookboek>>;
+    try {
+      kopie = await bewaarInKookboek(
+        user.id,
+        rijen.map(({ d }) => d.keuze!.kandidaat),
+      );
+    } catch {
+      setBezig(false);
+      toast.error("Bewaren lukte niet. Er is niets veranderd. Probeer opnieuw.");
+      return;
+    }
+    const receptVan = (id: string) => kopie.ids.get(id) ?? id;
     const acties: (() => Promise<PlanUitvoering>)[] = rijen.map(({ d }) => {
       const b = bestaandOp(d.datum, d.moment ?? hoofd);
       return b
-        ? planVervang(b.id, d.keuze!.id)
+        ? planVervang(b.id, receptVan(d.keuze!.id))
         : planErbij({
             userId: user.id,
-            recipeId: d.keuze!.id,
+            recipeId: receptVan(d.keuze!.id),
             datum: d.datum,
             moment: d.moment ?? hoofd,
             personen: d.keuze!.personen,
@@ -447,7 +482,13 @@ function Samenstellen({ week }: { week: string | undefined }) {
     });
     try {
       const planIds: (string | undefined)[] = [];
-      const r = await wijzigMenu(user.id, planSamen(acties, planIds));
+      let r: Awaited<ReturnType<typeof wijzigMenu>>;
+      try {
+        r = await wijzigMenu(user.id, planSamen(acties, planIds));
+      } catch (fout) {
+        await kopie.herstel().catch(() => undefined);
+        throw fout;
+      }
       // Wie meeëet (alleen als het niet het hele huishouden is).
       await Promise.all(
         rijen.map(async ({ dag }, i) => {
@@ -460,8 +501,15 @@ function Samenstellen({ week }: { week: string | undefined }) {
       void qc.invalidateQueries({ queryKey: ["planner-bestaand"] });
       void qc.invalidateQueries({ queryKey: ["shopping"] });
       void qc.invalidateQueries({ queryKey: ["meal_plan"] });
+      if (kopie.nieuw) {
+        void qc.invalidateQueries({ queryKey: ["planner-recepten"] });
+        void qc.invalidateQueries({ queryKey: ["recipes"] });
+      }
       const lijst = lijstUitleg(r.effect) || "lijst: niets nieuw";
-      const tekst = `Menu bewaard · ${lijst} · ≈ ${euro(menu.kost.totaal)} (schatting)`;
+      const nieuwTekst = kopie.nieuw
+        ? ` · ${kopie.nieuw} ${kopie.nieuw === 1 ? "nieuw recept" : "nieuwe recepten"} in je kookboek`
+        : "";
+      const tekst = `Menu bewaard · ${lijst}${nieuwTekst} · ≈ ${euro(menu.kost.totaal)} (schatting)`;
       setResultaat(tekst);
       const grens = lokaleDatum(new Date(Date.now() + 6 * 86400000));
       setLater(
@@ -478,6 +526,7 @@ function Samenstellen({ week }: { week: string | undefined }) {
           onClick: () => {
             void r
               .herstel()
+              .then(() => kopie.herstel())
               .then(() => {
                 void qc.invalidateQueries();
                 setResultaat("Menu teruggezet: je week en je lijst staan weer zoals ervoor.");
@@ -590,6 +639,16 @@ function Samenstellen({ week }: { week: string | undefined }) {
           onTweeKeer={() => setVersoepel((v) => [...new Set([...v, "herhaling" as const])])}
         />
         <MenuSamenvatting menu={menu} />
+        {(() => {
+          const n = telNieuw(menu.dagen.flatMap((d) => (d.keuze ? [d.keuze] : [])));
+          return n ? (
+            <p className="text-[0.95rem] text-muted-foreground" data-testid="nieuw-voor-jou">
+              {n === 1 ? "1 gerecht is" : `${n} gerechten zijn`} nieuw voor jou. Als je het menu
+              bewaart, komen ze in je kookboek, zodat je lijst, de kostprijs en de kookstand meteen
+              werken.
+            </p>
+          ) : null;
+        })()}
         {controle.bezig ? (
           <p role="status" className="flex items-center gap-2 text-base text-muted-foreground">
             <Loader2 className="size-5 animate-spin" aria-hidden />
@@ -745,9 +804,17 @@ function Samenstellen({ week }: { week: string | undefined }) {
             to="/mijn-keuken"
             className="inline-flex min-h-11 items-center underline underline-offset-4"
           >
-            Mijn keuken aanpassen
+            Mijn kookprofiel aanpassen
           </Link>
         </p>
+        <div className="paneel flex items-start justify-between gap-3 px-4 py-3">
+          <label htmlFor="aanvullen" className="min-w-0 flex-1 text-[0.95rem]">
+            <span className="block text-base font-semibold">Vul aan met nieuwe recepten</span>
+            Uit de Foodlo-keuken en van makers die je volgt, als je eigen recepten niet volstaan. Je
+            eigen recepten gaan altijd voor. Met dezelfde controle op allergieën en dieet.
+          </label>
+          <Switch id="aanvullen" checked={aanvullen} onCheckedChange={(v) => setAanvullen(v)} />
+        </div>
         <div
           className="paneel flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3"
           data-testid="weer-seizoen"

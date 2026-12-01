@@ -36,7 +36,7 @@ test.describe("Persona A — moeder van 70, telefoon", () => {
     const s = teller(page);
     await page.goto("/");
     // V2: recepten zitten in "Keuken" (onderbalk).
-    await s.tik(page.getByRole("link", { name: /^Keuken/ }));
+    await s.tik(page.getByRole("link", { name: /^Recepten \(/ }));
     await s.typ(page.getByLabel("Zoeken"), "zalm");
     await s.tik(page.getByRole("link", { name: /Zalm met citroen en dille/ }).first());
     await expect(
@@ -146,7 +146,7 @@ test.describe("Persona B — foodcreator van 20, desktop", () => {
   test("B2: collecties gebruiken om recepten te ordenen", async ({ page, extern }) => {
     const s = teller(page);
     await page.goto("/");
-    await s.tik(page.getByRole("link", { name: /^Keuken/ }).first());
+    await s.tik(page.getByRole("link", { name: /^Recepten \(/ }).first());
     await s.tik(page.getByRole("button", { name: /^Snel klaar/ }));
     await expect(page.getByRole("button", { name: /^Snel klaar/ })).toHaveAttribute(
       "aria-pressed",

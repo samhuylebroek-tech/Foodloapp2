@@ -27,7 +27,7 @@ export function RestjeVraag({ titel, receptId }: { titel: string; receptId: stri
     setGekozen(porties);
     void meet("restjes.bewaard", undefined, { porties });
     toast.success(`Restje bewaard: ${porties} ${porties === 1 ? "portie" : "porties"}`, {
-      description: "Je ziet het de komende dagen op Vandaag, in Week en in Keuken.",
+      description: "Je ziet het de komende dagen op Vandaag, in Week en bij Recepten.",
       action: {
         label: "Ongedaan maken",
         onClick: () => {

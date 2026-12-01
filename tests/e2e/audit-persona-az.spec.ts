@@ -159,7 +159,7 @@ test("persona A — jongvolwassene 18–25 (390 px)", async ({ page }) => {
     return await knop.innerText().catch(() => "");
   });
   await r.stap(page, "Keuken: collecties", async () => {
-    await naar(page, "Keuken");
+    await naar(page, "Recepten");
     await expect(page.getByRole("heading", { name: "Collecties" })).toBeVisible();
   });
   await r.stap(page, "Eigen collectie maken", async () => {
@@ -211,7 +211,7 @@ test("persona B — 70 jaar, weinig digitale ervaring (375 px, tekst 130 % en 20
     await page.waitForTimeout(300);
   });
   await r.stap(page, "Recept zoeken: 'stoofvlees'", async () => {
-    await naar(page, "Keuken");
+    await naar(page, "Recepten");
     await groot(130);
     await page.getByLabel("Zoeken").fill("stoofvlees");
     await expect(page.getByText(/Stoofvlees/).first()).toBeVisible();

@@ -107,11 +107,11 @@ test("Vandaag ververst na een voorraadwijziging in de app", async ({ page, exter
   const nu = page.locator("[data-nu]");
   await expect(nu.getByText(/^Nog nodig: /)).toHaveText(VANDAAG_NOG_NODIG);
   await page
-    .getByRole("link", { name: /Keuken/ })
+    .getByRole("link", { name: /^Recepten \(/ })
     .first()
     .click();
   await page
-    .getByRole("navigation", { name: "Keuken" })
+    .getByRole("navigation", { name: "Recepten en voorraad" })
     .getByRole("link", { name: /^Voorraad/ })
     .click();
   await page.getByLabel("Nieuw product").fill("boter");

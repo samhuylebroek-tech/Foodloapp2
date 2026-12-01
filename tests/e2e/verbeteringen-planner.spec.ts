@@ -18,7 +18,8 @@ test.beforeEach(async ({ page }) => {
 test("A-002/A-003: lege dagen bovenaan samengevat, per dag waarom, en een uitweg", async ({
   page,
 }) => {
-  await naarSamenstellen(page);
+  // Alleen je eigen 3 recepten (A-001: aanvullen uit), anders zijn er geen lege dagen meer.
+  await naarSamenstellen(page, { alleenEigen: true });
   await page.getByRole("button", { name: /^Stel mijn menu samen/ }).click();
   const samenvatting = page.getByTestId("lege-dagen");
   await expect(samenvatting).toBeVisible({ timeout: 30_000 });

@@ -30,7 +30,7 @@ export const STAPPEN: Stap[] = [
   {
     route: "/gerechten",
     doel: nav("/gerechten"),
-    titel: "Keuken",
+    titel: "Recepten",
     tekst: "Je recepten en je voorraad. Gekocht en gekookt wordt vanzelf bijgewerkt.",
     kort: true,
   },

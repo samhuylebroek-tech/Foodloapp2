@@ -24,6 +24,7 @@ import type { HuishoudenLid } from "@/lib/gezin-veiligheid";
 import {
   ALTERNATIEF_LABEL,
   bekendeKost,
+  bronLabel,
   CHIPS,
   FILTER_TEKST,
   VERSOEPELBAAR,
@@ -375,6 +376,15 @@ export function DagVoorstelKaart({
           <h3 className="text-kaarttitel" data-titel>
             {k.title}
           </h3>
+          {bronLabel(k.kandidaat.bron) ? (
+            <p
+              className="inline-flex min-h-8 items-center rounded-full bg-honing-zacht px-3 text-[0.95rem] font-semibold text-[var(--honing-foreground)]"
+              data-bron={k.kandidaat.bron?.soort}
+            >
+              {bronLabel(k.kandidaat.bron)}
+              {k.kandidaat.bron?.soort === "catalogus" ? " · Foodlo-keuken" : ""}
+            </p>
+          ) : null}
           <p className="flex flex-wrap gap-x-4 gap-y-1 text-base text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
               <Users className="size-4" aria-hidden />

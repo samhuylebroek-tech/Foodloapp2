@@ -75,11 +75,11 @@ test("vanaf Vandaag in twee tikken bij je voorraad (Keuken → Voorraad)", async
 }) => {
   await page.goto("/");
   await page
-    .getByRole("link", { name: /^Keuken/ })
+    .getByRole("link", { name: /^Recepten \(/ })
     .first()
     .click();
   await page
-    .getByRole("navigation", { name: "Keuken" })
+    .getByRole("navigation", { name: "Recepten en voorraad" })
     .getByRole("link", { name: /Voorraad/ })
     .click();
   await expect(page).toHaveURL(/\/voorraad$/);

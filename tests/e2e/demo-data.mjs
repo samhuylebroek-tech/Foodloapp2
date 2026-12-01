@@ -246,7 +246,64 @@ const RECEPTEN = [
   },
 ];
 
-/** Ontdek-catalogus voor de demo (verzonnen, geen productiedata). Foto's: alleen de twee CC0-demofoto's. */
+/**
+ * Ontdek-ideeën uit de tabel `inspiration_recipes` (verzonnen, geen productiedata). Foto's: alleen
+ * de twee CC0-demofoto's. Naast deze rijen toont de app de statische Foodlo-startcatalogus
+ * (`src/lib/startcatalogus-data.ts`, A-018). Sinds M1 hebben de ideeën volledige hoeveelheden en
+ * stappen; alleen "Konijn met pruimen" blijft bewust zonder ingrediëntenlijst, om de toestand
+ * "Niet gecontroleerd op allergieën" te kunnen tonen en testen (zo'n rij kan in de tabel bestaan).
+ */
+const INSPIRATIE_STAPPEN = [
+  [
+    "Bak het vlees bruin in boter.",
+    "Stoof de uien glazig en blus met bier.",
+    "Leg er boterhammen met mosterd op en stoof 2,5 uur.",
+    "Bak de frietjes en serveer.",
+  ],
+  [
+    "Fruit ui en gember.",
+    "Voeg pompoen en bouillon toe en kook 20 minuten.",
+    "Mix glad en roer de room erdoor.",
+  ],
+  [
+    "Kook de aardappelen gaar.",
+    "Bak de spekjes krokant en laat de spinazie slinken.",
+    "Stamp alles samen met boter.",
+  ],
+  [
+    "Kook het witloof en laat uitlekken.",
+    "Rol elk witloofje in hesp.",
+    "Maak een kaassaus en giet ze erover.",
+    "Gratineer 25 minuten op 200 graden.",
+  ],
+  [
+    "Rooster de groenten 20 minuten.",
+    "Kook de pasta beetgaar.",
+    "Meng met pesto en werk af met parmezaan.",
+  ],
+  [
+    "Fruit ui en komijn.",
+    "Voeg linzen, wortel en bouillon toe.",
+    "Kook 25 minuten en mix half fijn.",
+  ],
+  [
+    "Leg de zalm met citroen op een bakplaat.",
+    "Bak 15 minuten op 200 graden.",
+    "Serveer met krieltjes.",
+  ],
+  [
+    "Stoof paprika en tomaten met komijn.",
+    "Breek de eieren erin en laat garen onder een deksel.",
+    "Verbrokkel de feta erover.",
+  ],
+  ["Zie het volledige recept."],
+  [
+    "Maak het deeg en bekleed de vorm.",
+    "Leg er appelschijfjes op.",
+    "Bak 50 minuten op 180 graden.",
+  ],
+];
+
 const INSPIRATIE = [
   [
     "Vlaamse stoverij met frietjes",
@@ -290,25 +347,109 @@ const INSPIRATIE = [
   difficulty: "makkelijk",
   category,
   tags,
-  instructions: ["Zie het volledige recept."],
+  instructions: INSPIRATIE_STAPPEN[i],
   created_at: `2026-10-${String(10 + i).padStart(2, "0")}T10:00:00Z`,
 }));
 
-// Ingrediënten bij een deel van de ideeën: zo zijn in Ontdek zowel "mogelijk allergeen" als
-// "niet gecontroleerd" (geen ingrediënten) te zien en te testen.
+// Ingrediënten met hoeveelheden (M1). Idee 8 (konijn) bewust zonder: zie hierboven.
 const IDEE = (i) => `eeeeeeee-0000-4000-8000-0000000000${String(i + 10)}`;
 const INSPIRATIE_INGREDIENTEN = [
-  [1, ["pompoen", "ui", "gember", "room", "groentebouillon"]],
-  [4, ["pasta", "pesto", "courgette", "paprika", "parmezaan"]],
-  [5, ["rode linzen", "ui", "komijn", "wortel", "groentebouillon"]],
-  [7, ["eieren", "tomaten", "paprika", "feta", "komijn"]],
-].flatMap(([i, namen]) =>
-  namen.map((name, position) => ({
+  [
+    0,
+    [
+      ["rundvlees (stoofvlees)", 1, "kg"],
+      ["uien", 3, ""],
+      ["donker bier", 50, "cl"],
+      ["peperkoek", 2, "snee"],
+      ["mosterd", 2, "el"],
+      ["frieten", 1, "kg"],
+    ],
+  ],
+  [
+    1,
+    [
+      ["pompoen", 1, "kg"],
+      ["ui", 1, ""],
+      ["gember", 1, "tl"],
+      ["room", 20, "cl"],
+      ["groentebouillon", 1, "l"],
+    ],
+  ],
+  [
+    2,
+    [
+      ["aardappelen", 1, "kg"],
+      ["spinazie", 300, "g"],
+      ["spekjes", 150, "g"],
+      ["boter", 30, "g"],
+    ],
+  ],
+  [
+    3,
+    [
+      ["witloof", 8, ""],
+      ["hesp", 8, "snee"],
+      ["melk", 50, "cl"],
+      ["gemalen kaas", 150, "g"],
+      ["boter", 40, "g"],
+    ],
+  ],
+  [
+    4,
+    [
+      ["pasta", 400, "g"],
+      ["pesto", 150, "g"],
+      ["courgette", 1, ""],
+      ["paprika", 2, ""],
+      ["parmezaan", 40, "g"],
+    ],
+  ],
+  [
+    5,
+    [
+      ["rode linzen", 250, "g"],
+      ["ui", 1, ""],
+      ["komijn", 1, "tl"],
+      ["wortel", 2, ""],
+      ["groentebouillon", 1, "l"],
+    ],
+  ],
+  [
+    6,
+    [
+      ["zalmfilet", 4, "stuk(s)"],
+      ["citroen", 1, ""],
+      ["krieltjes", 800, "g"],
+      ["olijfolie", 2, "el"],
+    ],
+  ],
+  [
+    7,
+    [
+      ["eieren", 4, ""],
+      ["tomaten", 4, ""],
+      ["paprika", 2, ""],
+      ["feta", 100, "g"],
+      ["komijn", 1, "tl"],
+    ],
+  ],
+  [
+    9,
+    [
+      ["appels", 1, "kg"],
+      ["bloem", 250, "g"],
+      ["boter", 125, "g"],
+      ["suiker", 100, "g"],
+      ["eieren", 1, ""],
+    ],
+  ],
+].flatMap(([i, regels]) =>
+  regels.map(([name, quantity, unit], position) => ({
     id: `efefefef-00${String(i).padStart(2, "0")}-4000-8000-0000000000${String(position).padStart(2, "0")}`,
     inspiration_id: IDEE(i),
     name,
-    quantity: null,
-    unit: "",
+    quantity,
+    unit,
     position,
   })),
 );

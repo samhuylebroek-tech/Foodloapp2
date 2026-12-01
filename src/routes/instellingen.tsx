@@ -283,7 +283,7 @@ function InstellingenPage() {
               to="/mijn-keuken"
               icoon={ChefHat}
               tint="honing"
-              titel={t("Mijn keuken")}
+              titel={t("Mijn kookprofiel")}
               uitleg={t("Toestellen, kookervaring, voorraad en weekbudget")}
             />
             <LinkRij to="/hulp" icoon={Compass} tint="groen" titel={t("Help Center")} />

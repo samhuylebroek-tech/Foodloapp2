@@ -38,12 +38,22 @@ test.describe("eerste keer en lege dagen", () => {
     );
     await expect(leeg.getByRole("link", { name: /Plak een link of tekst/ })).toBeVisible();
 
+    // A-001 (M1): met een leeg kookboek vult de Foodlo-keuken de week aan. Zet je dat uit, dan
+    // zegt het scherm hoe je begint, met één knop om het weer aan te zetten.
     await page.goto("/week-samenstellen");
+    const schakelaar = page.getByRole("switch", { name: /Vul aan met nieuwe recepten/ });
+    await expect(schakelaar).toHaveAttribute("aria-checked", "true", { timeout: 30_000 });
+    await schakelaar.click();
     await expect(page.getByRole("heading", { name: "Je kookboek is nog leeg" })).toBeVisible({
       timeout: 30_000,
     });
     await expect(
       page.getByTestId("leeg-kookboek-week").getByRole("link", { name: "Kies ideeën uit Ontdek" }),
     ).toBeVisible();
+    await page
+      .getByTestId("leeg-kookboek-week")
+      .getByRole("button", { name: "Vul aan uit de Foodlo-keuken" })
+      .click();
+    await expect(schakelaar).toHaveAttribute("aria-checked", "true");
   });
 });

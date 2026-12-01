@@ -65,7 +65,7 @@ export const ARTIKELS: Artikel[] = [
       'Na de laatste stap in de kookstand vraagt Foodlo "Blijft er iets over?". Tik op het aantal porties.',
       'Staat er de volgende dagen nog niets gepland, dan zie je op Vandaag "Nog restjes". Tik op "Eet vanavond restjes": het staat dan op vanavond, en er komt niets op je lijst.',
       'In Week, bij "Vul aan met voorstellen", komen je restjes eerst: op de eerste lege dag waarop ze nog goed zijn. Tik op "Plan restjes".',
-      'In Keuken zie je onder "Restjes" wat je nog hebt, wanneer je het kookte en of het al gepland is. Tik op "Opgegeten" of "Weggegooid": dat telt mee in een klein overzicht van de maand.',
+      'In Recepten zie je onder "Restjes" wat je nog hebt, wanneer je het kookte en of het al gepland is. Tik op "Opgegeten" of "Weggegooid": dat telt mee in een klein overzicht van de maand.',
       "Ongedaan maken kan altijd meteen.",
     ],
     tips: [
@@ -265,7 +265,7 @@ export const ARTIKELS: Artikel[] = [
       "Je voorraad bijhouden is niet nodig. Doe je het wel, dan helpt het Foodlo om niet te kopen wat je al hebt, en toont het wat je ermee kan koken.",
     stappen: [
       'Houd je je voorraad niet bij, dan gaat Foodlo er niet van uit dat iets nog in huis is. Zet je zelf iets in je voorraad, dan staat "Ik houd mijn voorraad bij" aan. Je kan dat altijd uitzetten, ook in Instellingen.',
-      'Open Keuken en kies Voorraad, of tik op "Nieuw" en kies "Iets in de voorraad".',
+      'Open Recepten en kies Voorraad, of tik op "Nieuw" en kies "Iets in de voorraad".',
       'Typ bij "Nieuw product" wat je hebt, bijvoorbeeld ‘500 g rijst’, en tik op "Toevoegen".',
       "Met de plus- en minknoppen pas je de hoeveelheid aan.",
       'Onder "Wat kan ik koken?" zie je recepten met wat je in huis hebt. Met "Ontbrekende op mijn lijst" zet je de rest op je lijst.',
@@ -308,7 +308,7 @@ export const ARTIKELS: Artikel[] = [
     samenvatting:
       "Zoek op naam of ingrediënt, ook met een tikfout. Filter op soort, tijd en moeilijkheid, of markeer je lievelingsrecepten.",
     stappen: [
-      "Open Keuken.",
+      "Open Recepten.",
       'Typ in "Zoek een recept…" een naam of ingrediënt. Een kleine tikfout is geen probleem.',
       'Tik op "Filters" om te kiezen op soort, duurtijd of moeilijkheid.',
       'Onder "Collecties" vind je je recepten per groep, zoals "Favorieten".',

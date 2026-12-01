@@ -5,7 +5,6 @@ import {
   BookOpen,
   CalendarDays,
   CalendarPlus,
-  ChefHat,
   ChevronRight,
   CircleHelp,
   CircleUserRound,
@@ -51,7 +50,7 @@ const NAV: readonly {
   /** Langere naam voor schermlezers ("Week" → "Weekmenu"). */
   lang?: string;
   icon: LucideIcon;
-  /** Andere paden die bij deze plek horen (Keuken = recepten + voorraad). */
+  /** Andere paden die bij deze plek horen (Recepten = recepten + voorraad). */
   ook?: string[];
 }[] = [
   { to: "/", label: "Vandaag", icon: Home },
@@ -65,9 +64,9 @@ const NAV: readonly {
   },
   {
     to: "/gerechten",
-    label: "Keuken",
+    label: "Recepten",
     lang: "Recepten en voorraad",
-    icon: ChefHat,
+    icon: BookOpen,
     ook: ["/recepten", "/voorraad"],
   },
   { to: "/inspiratie", label: "Ontdek", lang: "Ideeën en inspiratie", icon: Compass },

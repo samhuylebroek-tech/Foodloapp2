@@ -46,6 +46,7 @@ import type { OudInHuis } from "@/lib/intelligentie/gebruik-eerst";
 import { dagenTussen, type Geschiedenis } from "@/lib/intelligentie/geschiedenis";
 import {
   beoordeel,
+  koudInDeKou,
   toegelaten,
   type Aanbeveling,
   type Invoer,
@@ -57,7 +58,33 @@ import type { Kookervaring } from "./profiel";
 
 // ---------------------------------------------------------------- typen
 
+/**
+ * A-001 — waar een kandidaat vandaan komt. Eigen recepten (en die van je gezin) krijgen voorrang;
+ * de Foodlo-keuken en recepten van makers die je volgt vullen aan, met een label. Dezelfde harde
+ * filters (allergie, dieet, mee-eters, apparatuur, tijd) gelden voor elke bron.
+ */
+export type KandidaatBron =
+  | { soort: "eigen" }
+  | { soort: "catalogus" }
+  | { soort: "maker"; maker: string; handle?: string | undefined };
+
+/** Voorrang voor je eigen recepten; een gevolgde maker een beetje boven de catalogus. */
+export const BRON_VOORRANG: Record<KandidaatBron["soort"], number> = {
+  eigen: 3,
+  maker: 1,
+  catalogus: 0,
+};
+
+/** Het label bij een voorstel dat niet uit je eigen kookboek komt (null = eigen recept). */
+export function bronLabel(bron: KandidaatBron | undefined): string | null {
+  if (!bron || bron.soort === "eigen") return null;
+  if (bron.soort === "maker") return `Van ${bron.maker}`;
+  return "Nieuw voor jou";
+}
+
 export type PlanKandidaat = Kandidaat & {
+  /** Waar het recept vandaan komt; weggelaten = je eigen kookboek. */
+  bron?: KandidaatBron | undefined;
   /** Voor hoeveel personen het recept geschreven is. */
   servings?: number | null | undefined;
   /** Ingrediënten met hoeveelheden (voor kost en porties). */
@@ -228,6 +255,23 @@ function keukenVan(k: Kandidaat): string | null {
   return KEUKENS.find((w) => tags.includes(w)) ?? null;
 }
 
+/** Het eiwit van een gerecht (variatie: niet twee avonden na elkaar hetzelfde). */
+const EIWITTEN: [string, string[]][] = [
+  ["kip", ["kip", "kippen", "kalkoen"]],
+  ["rund", ["rund", "gehakt", "stoofvlees", "stoverij", "biefstuk", "steak"]],
+  ["varken", ["varken", "spek", "hesp", "ham", "worst", "braadworst"]],
+  ["vis", ["vis", "zalm", "kabeljauw", "tonijn", "makreel", "scampi", "garnaal", "witvis"]],
+  ["peulvrucht", ["linzen", "kikkererwten", "bonen", "erwten"]],
+  ["tofu", ["tofu", "tempeh"]],
+  ["ei", ["eieren", "ei", "omelet", "shakshuka"]],
+];
+export function eiwitVan(k: Kandidaat): string | null {
+  const tekst = ` ${normaliseerTekst([k.title, ...k.ingredienten].join(" "))} `;
+  for (const [eiwit, woorden] of EIWITTEN)
+    if (woorden.some((w) => tekst.includes(` ${w}`))) return eiwit;
+  return null;
+}
+
 function productenVan(k: Kandidaat): Set<string> {
   return new Set(
     k.ingredienten
@@ -296,7 +340,7 @@ function slaagt(
         ...(ctx.nietNu ? { nietNu: [...ctx.nietNu] } : {}),
       });
     case "eters":
-      return !dag.eters || !nietGeschikt(k, dag.eters);
+      return !dag.eters || (!nietGeschikt(k, dag.eters) && !onzekerBuitenKookboek(k, dag.eters));
     case "moment":
       if (!dag.moment) return true;
       return isOntbijtMoment(dag.moment) ? isOntbijtGerecht(k) : k.category !== "ontbijt";
@@ -317,6 +361,23 @@ function slaagt(
       );
     }
   }
+}
+
+/**
+ * A-001 — veilig met nieuwe recepten: een mee-eter met een eigen account wiens voorkeuren je niet
+ * mag lezen, wordt voor je eigen recepten door de server beoordeeld (per recept-id). Voor een
+ * recept buiten je kookboek (catalogus, maker) bestaat dat oordeel nog niet: dan stelt Foodlo het
+ * die dag niet voor. Liever een eigen recept dan een gok.
+ */
+export function onzekerBuitenKookboek(k: PlanKandidaat, eters: EtersContext): boolean {
+  if (!k.bron || k.bron.soort === "eigen") return false;
+  return eters.eters.some(
+    (e) =>
+      !!e.user_id &&
+      e.user_id !== eters.kijkerId &&
+      !eters.voeding.get(e.id) &&
+      eters.server?.[k.id]?.get(e.id) === undefined,
+  );
 }
 
 /**
@@ -427,6 +488,11 @@ function scoor(
     const soort = soortVanKandidaat(k);
     const gisteren = gekozen.find((g) => dagenTussen(g.datum, dag.datum) === 1);
     if (gisteren && soortVanKandidaat(gisteren.kandidaat) === soort) score -= 3;
+    // Niet twee dagen na elkaar hetzelfde eiwit of dezelfde keuken (M1).
+    const eiwit = eiwitVan(k);
+    if (gisteren && eiwit && eiwitVan(gisteren.kandidaat) === eiwit) score -= 3;
+    const keukenNu = keukenVan(k);
+    if (gisteren && keukenNu && keukenVan(gisteren.kandidaat) === keukenNu) score -= 2;
     const hoofd = hoofdingredient(k);
     if (hoofd && dichtbij.some((g) => hoofdingredient(g.kandidaat) === hoofd)) score -= 4;
     const keuken = keukenVan(k);
@@ -449,6 +515,13 @@ function scoor(
       });
     }
   }
+
+  // A-001: je eigen recepten eerst; de catalogus en makers vullen aan.
+  score += BRON_VOORRANG[k.bron?.soort ?? "eigen"];
+  // Lunchgerechten passen beter 's middags dan als avondeten.
+  const lunch = k.tags.some((t) => normaliseerTekst(t) === "lunch");
+  if (lunch && dag.moment && /middag|lunch/.test(dag.moment)) score += 3;
+  else if (lunch && (!dag.moment || dag.moment === "avondeten")) score -= 1;
 
   // Porties en kost.
   const personen = personenVan(dag);
@@ -501,9 +574,15 @@ function scoor(
 }
 
 function metReden(a: Gescoord): Gescoord {
-  return a.redenen.length
-    ? a
-    : { ...a, redenen: [{ soort: "eigen", tekst: "Uit je eigen recepten", gewicht: 0 }] };
+  if (a.redenen.length) return a;
+  const bron = a.kandidaat.bron;
+  const tekst =
+    !bron || bron.soort === "eigen"
+      ? "Uit je eigen recepten"
+      : bron.soort === "maker"
+        ? `Een recept van ${bron.maker}, die je volgt`
+        : "Nieuw voor jou, uit de Foodlo-keuken";
+  return { ...a, redenen: [{ soort: "eigen", tekst, gewicht: 0 }] };
 }
 
 /** Alle toegelaten gerechten voor één dag, beste eerst. */
@@ -679,12 +758,13 @@ export function alternatief(
   if (soort === "goedkoper") {
     const prijs = bekendeKost(nu.kost);
     if (prijs === null) return null;
-    return (
-      anders.find((k) => {
-        const p = bekendeKost(k.kost);
-        return p !== null && p < prijs - 0.005;
-      }) ?? null
-    );
+    const goedkoper = anders.filter((k) => {
+      const p = bekendeKost(k.kost);
+      return p !== null && p < prijs - 0.005;
+    });
+    // A-009: liever geen koude salade op een koude dag, als er een warm goedkoper gerecht is.
+    const c = contextVan(dag);
+    return goedkoper.find((k) => !koudInDeKou(k.kandidaat, c)) ?? goedkoper[0] ?? null;
   }
   if (soort === "sneller") {
     if (nu.minuten <= 0) return null;

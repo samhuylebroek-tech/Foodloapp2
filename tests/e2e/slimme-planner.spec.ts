@@ -158,7 +158,7 @@ test("airfryer: niet voorgesteld zonder airfryer, wel na Mijn keuken; lege dag v
   extern,
 }) => {
   await alleenDeze(RECEPTEN.filter((r) => r.n === 8 || r.n === 4));
-  await naarSamenstellen(page);
+  await naarSamenstellen(page, { alleenEigen: true });
   await expect(page.getByText("Toestellen: oven en kookplaat aangenomen.")).toBeVisible();
   await page.getByRole("button", { name: /^Stel mijn menu samen/ }).click();
   await expect(voorstel(page, MA).locator("[data-titel]")).toBeVisible({ timeout: 30_000 });
@@ -175,7 +175,7 @@ test("airfryer: niet voorgesteld zonder airfryer, wel na Mijn keuken; lege dag v
     timeout: 30_000,
   });
   await page.getByRole("button", { name: "Airfryer", exact: true }).click();
-  await page.getByRole("button", { name: "Bewaar mijn keuken" }).click();
+  await page.getByRole("button", { name: "Bewaar mijn kookprofiel" }).click();
   await expect(page.getByText("Je keuken is bewaard").first()).toBeVisible();
   await expect
     .poll(async () => ((await nepDb()).planprofiel ?? [])[0]?.["apparatuur"])

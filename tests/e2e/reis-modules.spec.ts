@@ -178,7 +178,7 @@ test("reis: voorraad → plan → lijst → winkel → koken, in alle modules de
   await expect.poll(async () => (await nepDb()).kookmomenten?.length ?? 0).toBe(1);
 
   // 7. Keuken kent het gerecht; Ontdek laadt zonder fout.
-  await naar(page, "Keuken");
+  await naar(page, "Recepten");
   await expect(page.getByText("Pasta pesto").first()).toBeVisible();
   await geenZijscroll(page, "keuken");
   await naar(page, "Ontdek");

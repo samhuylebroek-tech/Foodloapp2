@@ -347,7 +347,7 @@ function MijnRecepten({ maker }: { maker: Maker }) {
           <EmptyState
             icon={<ChefHat />}
             title="Nog geen recepten"
-            description="Voeg eerst een recept toe in je Keuken; daarna kan je het hier delen."
+            description="Voeg eerst een recept toe bij Recepten; daarna kan je het hier delen."
             action={
               <Button asChild variant="outline" className="h-14 w-full text-base">
                 <Link to="/recepten/nieuw">Recept toevoegen</Link>

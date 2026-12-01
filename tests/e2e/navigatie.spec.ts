@@ -13,10 +13,10 @@ const VERWACHT: [string, string | null, boolean][] = [
   ["/planner", "Week", false],
   ["/boodschappen", "Lijst", false],
   ["/aanvullen", "Lijst", true],
-  ["/gerechten", "Keuken", false],
-  ["/voorraad", "Keuken", false],
-  [`/recepten/${RECEPT}`, "Keuken", true],
-  ["/recepten/nieuw", "Keuken", true],
+  ["/gerechten", "Recepten", false],
+  ["/voorraad", "Recepten", false],
+  [`/recepten/${RECEPT}`, "Recepten", true],
+  ["/recepten/nieuw", "Recepten", true],
   ["/inspiratie", "Ontdek", false],
   ["/meer", null, false],
   ["/instellingen", null, true],
@@ -60,10 +60,10 @@ test("Keuken: recepten en voorraad één tik van elkaar, voorraad stuurt naar re
 }) => {
   await page.goto("/");
   await page
-    .getByRole("link", { name: /^Keuken/ })
+    .getByRole("link", { name: /^Recepten \(/ })
     .first()
     .click();
-  const keuken = page.getByRole("navigation", { name: "Keuken" });
+  const keuken = page.getByRole("navigation", { name: "Recepten en voorraad" });
   await expect(keuken.getByRole("link", { name: "Recepten" })).toHaveAttribute(
     "aria-current",
     "page",

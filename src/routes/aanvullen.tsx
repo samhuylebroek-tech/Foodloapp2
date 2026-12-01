@@ -295,7 +295,7 @@ function AanvullenPagina() {
               id="meestal-kop"
               kop="Heb je meestal — toch nodig? Tik erop"
               label="Heb je meestal (basisvoorraad)"
-              uitleg="Je basisvoorraad uit Mijn keuken. Foodlo zet die niet op je lijst."
+              uitleg="Je basisvoorraad uit Mijn kookprofiel. Foodlo zet die niet op je lijst."
               regels={a.meestal}
               gekozen={gekozen}
               wissel={wissel}

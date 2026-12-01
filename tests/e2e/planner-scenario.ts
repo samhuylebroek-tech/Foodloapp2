@@ -199,7 +199,11 @@ export async function alleenDeze(welke: R[]) {
   });
 }
 
-export async function naarSamenstellen(page: Page) {
+/**
+ * Naar "Stel je week samen", volgende week. `alleenEigen`: zet "Vul aan met nieuwe recepten" uit
+ * (A-001), voor tests die precies het gedrag met alleen je eigen kookboek nagaan.
+ */
+export async function naarSamenstellen(page: Page, opties: { alleenEigen?: boolean } = {}) {
   await page.goto("/planner");
   await expect(page.getByRole("heading", { name: "Weekmenu" })).toBeVisible({ timeout: 60_000 });
   await page.getByRole("link", { name: "Stel mijn week samen" }).click();
@@ -208,6 +212,11 @@ export async function naarSamenstellen(page: Page) {
   });
   await page.getByRole("button", { name: "Volgende week", exact: true }).click();
   await expect(page.locator(`li[data-dag="${MA}"]`)).toBeVisible({ timeout: 30_000 });
+  if (opties.alleenEigen) {
+    const schakelaar = page.getByRole("switch", { name: /Vul aan met nieuwe recepten/ });
+    if ((await schakelaar.getAttribute("aria-checked")) === "true") await schakelaar.click();
+    await expect(schakelaar).toHaveAttribute("aria-checked", "false");
+  }
 }
 
 export const dag = (page: Page, d: string) => page.locator(`li[data-dag="${d}"]`);

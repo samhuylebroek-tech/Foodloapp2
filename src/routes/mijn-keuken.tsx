@@ -15,7 +15,7 @@ import type { Kookervaring, PlanProfiel, Voorraadniveau } from "@/lib/planner/pr
 export const Route = createFileRoute("/mijn-keuken")({
   head: () => ({
     meta: [
-      { title: "Mijn keuken – Foodlo" },
+      { title: "Mijn kookprofiel – Foodlo" },
       {
         name: "description",
         content: "Je keukenapparatuur, kookervaring, voorraad en weekbudget voor je weekmenu.",
@@ -92,7 +92,7 @@ function MijnKeukenPagina() {
 
   return (
     <AppShell
-      title="Mijn keuken"
+      title="Mijn kookprofiel"
       ondertitel="Zo stelt Foodlo een week samen die je echt kan koken."
     >
       <div className="mx-auto max-w-2xl space-y-9 pb-28">
@@ -135,7 +135,7 @@ function MijnKeukenPagina() {
           }
         >
           <Button onClick={bewaar} disabled={bezig} className="h-14 w-full text-lg">
-            {bezig ? "Bezig met bewaren…" : "Bewaar mijn keuken"}
+            {bezig ? "Bezig met bewaren…" : "Bewaar mijn kookprofiel"}
           </Button>
         </div>
         <BudgetInstelling />
