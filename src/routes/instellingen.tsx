@@ -26,6 +26,7 @@ import {
 import { Groep, KnopRij, LinkRij, Paneel } from "@/components/mobiel/Lijst";
 import { Switch } from "@/components/ui/switch";
 import { WeerInstelling } from "@/components/instellingen/WeerInstelling";
+import { LijstSyncInstelling } from "@/components/instellingen/LijstSyncInstelling";
 import { BudgetInstelling } from "@/components/budget/BudgetInstelling";
 import { useSlimmeVoorstellen } from "@/lib/intelligentie/slim";
 import { useVoorraadBijhouden } from "@/lib/intelligentie/voorraad-modus";
@@ -393,6 +394,7 @@ function InstellingenPage() {
           </Groep>
 
           <SlimmeVoorstellen t={t} />
+          <LijstSyncInstelling />
           <WeerInstelling />
           <BudgetInstelling />
         </section>

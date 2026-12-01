@@ -37,6 +37,7 @@ import {
   type VoorraadProduct,
 } from "@/lib/koken/voorraad-aftrek";
 import { db } from "@/lib/module-beschikbaar";
+import { leesLijstSync, voorraadTeltMee } from "@/lib/lijst-sync";
 import { leesProfiel, leesToestelProfiel } from "@/lib/planner/profiel";
 import { nieuwePorties } from "@/lib/maaltijd-eters";
 import { controleer, MenuConflict, planVingerafdruk } from "@/lib/samenwerking/conflict";
@@ -840,7 +841,12 @@ async function bijstuurRonde(o: {
       .eq("user_id", o.userId)
       .is("group_id", null)
       .gt("plan_date", o.tot),
-    supabase.from("pantry_items").select("id, naam, hoeveelheid, eenheid").eq("user_id", o.userId),
+    voorraadTeltMee(o.userId)
+      ? supabase
+          .from("pantry_items")
+          .select("id, naam, hoeveelheid, eenheid")
+          .eq("user_id", o.userId)
+      : Promise.resolve({ data: [] as never[], error: null }),
     supabase.from("shopping_items").select("*").eq("list_id", o.listId),
     basisVoorLijst(o.userId),
   ]);
@@ -1012,7 +1018,8 @@ export async function wijzigMenu(
 ): Promise<{ id?: string | undefined; effect: LijstEffect; veranderd: boolean; herstel: Herstel }> {
   const r = await actie();
   // Niets voor de lijst (bv. gezinsmaaltijd of al weg): wel de menuwijziging zelf terug te draaien.
-  if (!r.erbij.length && !r.weg.length)
+  // Beslissing 5: koos je "Eerst vragen", dan blijft de lijst zoals ze is (Lijst vraagt het).
+  if ((!r.erbij.length && !r.weg.length) || leesLijstSync(userId) === "vragen")
     return {
       id: r.id,
       effect: { ...GEEN_EFFECT },

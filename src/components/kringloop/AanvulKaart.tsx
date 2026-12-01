@@ -8,6 +8,8 @@ import { useState } from "react";
 import { Check, ChevronRight, Loader2, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAanvulling } from "@/hooks/useAanvulling";
+import { useAuth } from "@/hooks/useAuth";
+import { useLijstSync } from "@/lib/lijst-sync";
 
 export function AanvulKaart({ toonKlaar = false }: { toonKlaar?: boolean }) {
   const { data, zetOpLijst, haalWeg } = useAanvulling();
@@ -93,39 +95,59 @@ export function AanvulKaart({ toonKlaar = false }: { toonKlaar?: boolean }) {
 export function AanvulRegel() {
   const { data, zetOpLijst } = useAanvulling();
   const [bezig, setBezig] = useState(false);
+  const { user } = useAuth();
+  const sync = useLijstSync(user?.id);
   const aantal = data?.aanvulling.kopen.length ?? 0;
-  if (!aantal) return null;
+  // Beslissing 5: zeg kort hoe de lijst zich gedraagt, met de weg naar de instelling.
+  const stand = (
+    <p className="text-[0.95rem] text-muted-foreground" data-testid="lijst-sync-stand">
+      {sync === "automatisch"
+        ? "Je lijst volgt je weekmenu vanzelf (de komende 7 dagen)."
+        : "Je lijst volgt je weekmenu niet vanzelf: Foodlo vraagt het eerst."}{" "}
+      <Link
+        to="/instellingen"
+        hash="maaltijden"
+        className="inline-flex min-h-11 items-center underline underline-offset-4"
+      >
+        Wijzigen
+      </Link>
+    </p>
+  );
+  if (!aantal) return stand;
   return (
-    <section
-      aria-label="Boodschappen voor je komende maaltijden"
-      data-testid="aanvul-regel"
-      className="space-y-2 rounded-[1.25rem] border-2 border-honing bg-honing-zacht px-4 py-3"
-    >
-      <p className="text-base">
-        <strong className="font-semibold">
-          Je weekmenu vraagt nog {aantal} {aantal === 1 ? "ding" : "dingen"}
-        </strong>{" "}
-        die niet op je lijst {aantal === 1 ? "staat" : "staan"} (wat je in huis hebt, is al
-        afgetrokken).
-      </p>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          variant="outline"
-          className="h-12 border-2 border-foreground/40 bg-card text-base font-semibold"
-          disabled={bezig}
-          onClick={async () => {
-            setBezig(true);
-            await zetOpLijst("alles");
-            setBezig(false);
-          }}
-        >
-          {bezig ? <Loader2 className="animate-spin" /> : <ShoppingCart />}
-          Zet ze op mijn lijst
-        </Button>
-        <Button asChild variant="ghost" className="h-12 text-base">
-          <Link to="/aanvullen">Eerst bekijken</Link>
-        </Button>
-      </div>
-    </section>
+    <>
+      {stand}
+      <section
+        aria-label="Boodschappen voor je komende maaltijden"
+        data-testid="aanvul-regel"
+        className="space-y-2 rounded-[1.25rem] border-2 border-honing bg-honing-zacht px-4 py-3"
+      >
+        <p className="text-base">
+          <strong className="font-semibold">
+            Je weekmenu vraagt nog {aantal} {aantal === 1 ? "ding" : "dingen"}
+          </strong>{" "}
+          die niet op je lijst {aantal === 1 ? "staat" : "staan"} (wat je in huis hebt, is al
+          afgetrokken).
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            className="h-12 border-2 border-foreground/40 bg-card text-base font-semibold"
+            disabled={bezig}
+            onClick={async () => {
+              setBezig(true);
+              await zetOpLijst("alles");
+              setBezig(false);
+            }}
+          >
+            {bezig ? <Loader2 className="animate-spin" /> : <ShoppingCart />}
+            Zet ze op mijn lijst
+          </Button>
+          <Button asChild variant="ghost" className="h-12 text-base">
+            <Link to="/aanvullen">Eerst bekijken</Link>
+          </Button>
+        </div>
+      </section>
+    </>
   );
 }
