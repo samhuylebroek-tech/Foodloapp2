@@ -170,3 +170,51 @@ describe("opdrachten herkennen (zonder AI)", () => {
 function schoon(o: Opdracht) {
   return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
 }
+
+describe("A-032/A-033: vragen die niets veranderen", () => {
+  it("'Wat eten we vandaag?' is een vraag, geen vervanging", () => {
+    expect(herken("Wat eten we vandaag?")).toEqual({
+      ok: true,
+      opdracht: { soort: "wat-eten", datum: MA },
+    });
+    expect(herken("wat eten we morgen")).toMatchObject({
+      opdracht: { soort: "wat-eten", datum: DI },
+    });
+    expect(herken("Wat staat er woensdag op het menu?")).toMatchObject({
+      opdracht: { soort: "wat-eten", datum: WO },
+    });
+    expect(herken("wat eten we")).toMatchObject({ opdracht: { soort: "wat-eten", datum: MA } });
+  });
+  it("pas bij 'iets anders' een vervanging", () => {
+    expect(herken("Wat eten we vandaag, liever iets anders")).toMatchObject({
+      opdracht: { soort: "vervang", datum: MA },
+    });
+  });
+  it("'Past stoofvlees voor Gust?' → controle voor Gust, met het recept", () => {
+    expect(herken("Past stoofvlees voor Gust?")).toMatchObject({
+      opdracht: { soort: "past-voor", naam: "Gust", receptId: "stoof" },
+    });
+    expect(herken("Past dit voor Gust?")).toMatchObject({
+      opdracht: { soort: "past-voor", naam: "Gust", zoek: "" },
+    });
+    expect(herken("Mag Lotte de pompoensoep eten?")).toMatchObject({
+      opdracht: { soort: "past-voor", naam: "Lotte", receptId: "soep" },
+    });
+  });
+  it("'Gust eet zaterdag mee' blijft een mee-eter, geen controle", () => {
+    expect(herken("Gust eet zaterdag mee")).toMatchObject({ opdracht: { soort: "eter" } });
+  });
+  it("'Maak de stoofvlees glutenvrij' → naar Pas aan", () => {
+    expect(herken("Maak de stoofvlees glutenvrij")).toMatchObject({
+      opdracht: { soort: "aanpassen", receptId: "stoof", doel: "zonder-gluten" },
+    });
+    expect(herken("maak spaghetti bolognese vegetarisch")).toMatchObject({
+      opdracht: { soort: "aanpassen", receptId: "bolo", doel: "vegetarisch" },
+    });
+  });
+  it("korte kookvragen krijgen het vaste antwoord", () => {
+    const h = herken("Hoe lang moet een ei koken?");
+    expect(h).toMatchObject({ ok: true, opdracht: { soort: "kookvraag" } });
+    if (h.ok && h.opdracht.soort === "kookvraag") expect(h.opdracht.antwoord).toContain("minuten");
+  });
+});

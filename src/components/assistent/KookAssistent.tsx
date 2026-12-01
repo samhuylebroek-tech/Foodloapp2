@@ -9,7 +9,7 @@
  * - Vraag: korte kookvraag, eerst vaste antwoorden.
  */
 import { bewaarVersie, verwijderVersie } from "@/lib/recept-versies-db";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
@@ -256,6 +256,7 @@ export function KookAssistent({
   isOwner,
   kookstand = false,
   beginIngredient = null,
+  beginAanpassing = null,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -265,6 +266,8 @@ export function KookAssistent({
   kookstand?: boolean;
   /** Fase 1 veiligheid: "Vervanger zoeken" opent meteen bij dit ingrediënt. */
   beginIngredient?: string | null;
+  /** A-033: "maak … vegetarisch/glutenvrij" uit de assistent opent meteen het voorstel. */
+  beginAanpassing?: Opdracht | null;
 }) {
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -402,6 +405,16 @@ export function KookAssistent({
     setTab("aanpassen");
     void meet("assistent.voorstel", undefined, { soort: opdracht.soort });
   }
+
+  const aanpassingGetoond = useRef(false);
+  useEffect(() => {
+    if (open && beginAanpassing && !aanpassingGetoond.current) {
+      aanpassingGetoond.current = true;
+      if (beginAanpassing.soort === "zonder") setAllergeen(beginAanpassing.allergeen);
+      toonVoorstel(beginAanpassing);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, beginAanpassing]);
 
   async function ververs() {
     await Promise.all([

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { WaaromNu } from "@/components/WaaromNu";
 import { meldVerwijderd, verwijderReceptZacht, zetReceptTerug } from "@/lib/recept-verwijderen";
 import { markeerGezien } from "@/lib/gezien";
@@ -109,6 +109,7 @@ import { bewaarVersie, schrijfStaat, verwijderVersie } from "@/lib/recept-versie
 import { schaalStaat, staatUit } from "@/lib/recept-versies";
 import { markeerKookstand } from "@/lib/eerste-stappen";
 import { KookAssistent, VraagFoodloKnop } from "@/components/assistent/KookAssistent";
+import { aanpasOpdrachtUit, type Opdracht as AanpasOpdracht } from "@/lib/assistent/aanpassen";
 import { ReceptKost } from "@/components/budget/ReceptKost";
 
 /** Voorstel van "Vul dit gerecht aan": alleen wat nu leeg is (BUG-145). */
@@ -140,7 +141,14 @@ export const Route = createFileRoute("/recepten/$id")({
   }),
   validateSearch: (
     search: Record<string, unknown>,
-  ): { personen?: number; koken?: true; klaar?: true; plan?: string; vervang?: string } => {
+  ): {
+    personen?: number;
+    koken?: true;
+    klaar?: true;
+    plan?: string;
+    vervang?: string;
+    aanpassen?: string;
+  } => {
     const n = Number(search["personen"]);
     const uit: {
       personen?: number;
@@ -148,6 +156,7 @@ export const Route = createFileRoute("/recepten/$id")({
       klaar?: true;
       plan?: string;
       vervang?: string;
+      aanpassen?: string;
     } = {};
     // Fase 1: voor welke geplande maaltijd (wie eet mee) en "Vervanger zoeken" voor een ingrediënt.
     const plan = search["plan"];
@@ -156,6 +165,10 @@ export const Route = createFileRoute("/recepten/$id")({
     if (typeof vervang === "string" && vervang.trim() && vervang.length <= 80)
       uit.vervang = vervang.trim();
     if (Number.isInteger(n) && n >= 1 && n <= 50) uit.personen = n;
+    // A-033: de assistent stuurt "maak … glutenvrij/vegetarisch" door naar "Pas aan".
+    const aanpassen = search["aanpassen"];
+    if (typeof aanpassen === "string" && /^(vegetarisch|zonder-[a-z]+)$/.test(aanpassen))
+      uit.aanpassen = aanpassen;
     // V2: "Start koken" vanaf Vandaag opent meteen de kookstand.
     if (search["koken"] === true || search["koken"] === "1" || search["koken"] === 1)
       uit.koken = true;
@@ -546,6 +559,13 @@ function ReceptPage() {
       setAssistentOpen(true);
     }
   }, [zoek.vervang]);
+  const beginAanpassing = useMemo<AanpasOpdracht | null>(
+    () => aanpasOpdrachtUit(zoek.aanpassen),
+    [zoek.aanpassen],
+  );
+  useEffect(() => {
+    if (beginAanpassing) setAssistentOpen(true);
+  }, [beginAanpassing]);
   function zoekVervanger(ingredient: string) {
     setVervangIngredient(ingredient);
     setAssistentOpen(true);
@@ -1370,6 +1390,7 @@ function ReceptPage() {
               ingredienten={ingredients}
               isOwner={isOwner}
               beginIngredient={vervangIngredient}
+              beginAanpassing={beginAanpassing}
             />
 
             {planOpen ? (

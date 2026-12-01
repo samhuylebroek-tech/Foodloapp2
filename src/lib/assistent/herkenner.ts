@@ -45,7 +45,8 @@ export class TestHerkenner implements OpdrachtHerkenner {
   readonly bron = "test" as const;
   async herken(opgeschoond: string, ctx: Pick<HerkenContext, "vandaag">): Promise<Herkenning> {
     const t = normaliseerTekst(opgeschoond);
-    if (/\bverras\b|\biets lekkers\b|\bwat eten we\b/.test(t))
+    // A-032: "wat eten we" is een vraag (vaste regel), geen opdracht om te vervangen.
+    if (/\bverras\b|\biets lekkers\b/.test(t))
       return { ok: true, opdracht: { soort: "vervang", datum: ctx.vandaag } };
     return { ok: false, reden: "Ook de testmodus herkent dit niet.", voorbeelden: VOORBEELDEN };
   }

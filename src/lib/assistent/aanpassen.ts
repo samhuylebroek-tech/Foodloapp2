@@ -17,6 +17,16 @@ export type Opdracht =
   | { soort: "vegetarisch" }
   | { soort: "zonder"; allergeen: AllergeenId };
 
+/** "vegetarisch" of "zonder-gluten" (uit een link van de assistent) → een opdracht; anders null. */
+export function aanpasOpdrachtUit(waarde: string | undefined | null): Opdracht | null {
+  if (waarde === "vegetarisch") return { soort: "vegetarisch" };
+  const m = /^zonder-([a-z]+)$/.exec(waarde ?? "");
+  const id = m?.[1];
+  if (id && ALLERGENEN.some((a) => a.id === id))
+    return { soort: "zonder", allergeen: id as AllergeenId };
+  return null;
+}
+
 export type Wijziging =
   | { soort: "hoeveelheid"; index: number; van: string; naar: string }
   | { soort: "vervangen"; index: number; van: string; naar: string; reden: string }

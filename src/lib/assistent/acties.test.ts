@@ -532,3 +532,41 @@ describe("verzameling inplannen (fase 3)", () => {
     expect(plan([]).leeg).toMatch(/leeg/);
   });
 });
+
+describe("A-032/A-033: antwoorden die niets veranderen", () => {
+  it("'Wat eten we vandaag?' toont het geplande gerecht, zonder stappen", () => {
+    const v = voorstelVoor("Wat eten we vandaag?");
+    expect(v.stappen).toEqual([]);
+    expect(v.titel).toBe("Op het menu vandaag");
+    expect(v.ideeen?.map((i) => i.title)).toEqual(["Zalm met krieltjes"]);
+    expect(v.ideeen?.[0]?.reden).toContain("avondeten");
+    expect(v.leeg).toContain("vervang vandaag");
+  });
+  it("lege dag: zegt dat er niets gepland staat", () => {
+    const v = voorstelVoor("wat eten we vrijdag");
+    expect(v.stappen).toEqual([]);
+    expect(v.leeg).toContain("nog niets gepland");
+  });
+  it("'Past stoofvlees voor Gust?' → niet geschikt, met de gedeelde reden", () => {
+    const v = voorstelVoor("Past stoofvlees voor Gust?");
+    expect(v.stappen).toEqual([]);
+    expect(v.leeg).toContain("niet geschikt voor Gust");
+    expect(v.leeg).toContain("vegetarisch");
+  });
+  it("Lotte deelt haar allergie niet: wel 'niet geschikt', nooit de reden", () => {
+    const v = voorstelVoor("Past pasta pesto voor Lotte?");
+    expect(v.leeg).toContain("niet geschikt voor Lotte");
+    expect(v.leeg).not.toContain("noten");
+  });
+  it("past wel: zegt dat Foodlo niets vond, en verwijst naar het etiket", () => {
+    const v = voorstelVoor("Past de pompoensoep voor Gust?");
+    expect(v.leeg).toContain("niets");
+    expect(v.leeg).toContain("etiket");
+  });
+  it("'maak de stoofvlees glutenvrij' opent het recept in Pas aan", () => {
+    const v = voorstelVoor("Maak de stoofvlees glutenvrij");
+    expect(v.stappen).toEqual([]);
+    expect(v.aanpassen).toBe("zonder-gluten");
+    expect(v.ideeen?.[0]?.id).toBe("stoof");
+  });
+});

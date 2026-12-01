@@ -81,6 +81,7 @@ export function VoorstelKaart({
                 <Link
                   to="/recepten/$id"
                   params={{ id: i.id }}
+                  search={v.aanpassen ? { aanpassen: v.aanpassen } : {}}
                   className="flex min-h-14 items-center gap-3 rounded-2xl bg-secondary p-3 text-base"
                 >
                   <span className="min-w-0 flex-1">

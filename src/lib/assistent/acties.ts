@@ -126,6 +126,8 @@ export type Voorstel = {
   waarschuwingen: string[];
   stappen: Stap[];
   ideeen?: Idee[] | undefined;
+  /** A-033: de ideeën openen het recept met dit voorstel in "Pas aan" (bv. "zonder-gluten"). */
+  aanpassen?: string | undefined;
   /** Er valt niets te doen (uitleg in gewone taal). Dan is er geen "Doe maar". */
   leeg?: string | undefined;
 };
@@ -920,6 +922,146 @@ function collectieVoorstel(
   };
 }
 
+const MOMENT_NAAM: Record<string, string> = {
+  ontbijt: "ontbijt",
+  middageten: "middageten",
+  avondeten: "avondeten",
+  maaltijd: "eten",
+};
+const MOMENT_RANG = ["ontbijt", "middageten", "avondeten"];
+
+/**
+ * A-032 — "Wat eten we vandaag?": toont wat gepland staat (met wie meeëet en of het past).
+ * Verandert niets; een vervanging pas als je erom vraagt ("vervang vandaag").
+ */
+function watEten(ctx: AssistentContext, datum: string): Voorstel {
+  const dag = dagNaam(datum, ctx.vandaag);
+  const titel = `Op het menu ${dag}`;
+  const rijen = ctx.rijen
+    .filter((r) => r.datum === datum)
+    .sort((a, b) => MOMENT_RANG.indexOf(a.moment) - MOMENT_RANG.indexOf(b.moment));
+  if (!rijen.length)
+    return leegVoorstel(
+      titel,
+      `Voor ${dag} staat nog niets gepland. Wil je een voorstel? Vraag: "vervang ${dag}" of "ik heb ${dag} 20 minuten".`,
+    );
+  const waarschuwingen: string[] = [];
+  const ideeen: Idee[] = rijen.map((r) => {
+    const k = kandidaatVan(ctx, r.recipeId);
+    const eters = etersVan(ctx, r.eterIds);
+    const ec = etersContext(ctx, eters);
+    const oordeel = k && ec ? maaltijdOordeel(k, ec) : null;
+    if (oordeel?.titel && oordeel.niveau === "hard")
+      waarschuwingen.push(`${r.titel}: ${oordeel.titel.toLowerCase()}.`);
+    const delen = [
+      MOMENT_NAAM[r.moment] ?? r.moment,
+      r.personen ? `${r.personen} ${r.personen === 1 ? "persoon" : "personen"}` : null,
+      eters.length > 1 ? `eet mee: ${namenLijst(eters.map((e) => e.naam))}` : null,
+    ].filter(Boolean);
+    return {
+      id: r.recipeId ?? r.id,
+      title: r.titel,
+      minuten: k?.minuten ?? 0,
+      reden: delen.join(" · "),
+      ...(r.recipeId ? {} : { geenLink: true }),
+    };
+  });
+  return leegVoorstel(
+    titel,
+    `${dag.charAt(0).toUpperCase()}${dag.slice(1)} eet je dit. Open het recept om te beginnen met koken. Liever iets anders? Vraag: "vervang ${dag}".`,
+    { ideeen, waarschuwingen },
+  );
+}
+
+/** Het gerecht waar "dit" over gaat: het genoemde recept, anders het hoofdgerecht van vandaag. */
+function receptVoorVraag(
+  ctx: AssistentContext,
+  receptId: string | undefined,
+): { k: PlanKandidaat | null; titel: string | null } {
+  if (receptId) {
+    const k = kandidaatVan(ctx, receptId);
+    return { k, titel: k?.title ?? null };
+  }
+  const rij = rijOp(ctx, ctx.vandaag);
+  return { k: kandidaatVan(ctx, rij?.recipeId ?? null), titel: rij?.titel ?? null };
+}
+
+/**
+ * A-033 — "Past stoofvlees voor Gust?": dezelfde controle als overal, voor één gezinslid.
+ * De reden alleen als dat lid ze deelt; geen gezondheidsadvies.
+ */
+function pastVoor(
+  ctx: AssistentContext,
+  o: { naam: string; zoek: string; receptId?: string | undefined },
+): Voorstel {
+  const lid = ctx.leden.find((l) => l.naam === o.naam);
+  const { k, titel: gerecht } = receptVoorVraag(ctx, o.receptId);
+  const titel = `Past het voor ${o.naam}?`;
+  if (!lid)
+    return leegVoorstel(titel, `${o.naam} staat niet bij je gezin. Voeg ${o.naam} toe in Gezin.`);
+  if (!k)
+    return leegVoorstel(
+      titel,
+      o.zoek
+        ? `Foodlo vond geen eigen recept "${o.zoek}". Open het recept: daar staat bovenaan voor wie het niet past.`
+        : 'Over welk gerecht? Bijvoorbeeld: "past stoofvlees voor Gust?"',
+    );
+  const ec = etersContext(ctx, [lid])!;
+  const oordeel = maaltijdOordeel(k, ec);
+  const regel = [...oordeel.hard, ...oordeel.zacht][0];
+  const link = {
+    ideeen: [{ id: k.id, title: k.title, minuten: k.minuten, reden: "Open het recept" }],
+  };
+  const naam = gerecht ?? k.title;
+  if (oordeel.niveau === "hard")
+    return leegVoorstel(
+      titel,
+      `${naam} is niet geschikt voor ${o.naam}${regel?.reden ? `: ${regel.reden}` : ""}. Op het recept kan je een vervanger zoeken of "${o.naam} eet niet mee" kiezen.`,
+      link,
+    );
+  if (oordeel.niveau === "zacht")
+    return leegVoorstel(
+      titel,
+      `${naam} eet ${o.naam} liever niet${regel?.reden ? ` (${regel.reden})` : ""}. Het mag wel.`,
+      link,
+    );
+  if (oordeel.onbekend.length)
+    return leegVoorstel(
+      titel,
+      `Foodlo kan ${naam} niet nakijken voor ${o.naam}: er staan geen ingrediënten bij. Kijk het zelf na.`,
+      link,
+    );
+  return leegVoorstel(
+    titel,
+    `Foodlo vond niets in ${naam} dat botst met wat ${o.naam} niet mag of niet eet. Lees altijd het etiket.`,
+    link,
+  );
+}
+
+/** A-033 — "Maak de stoofvlees glutenvrij": naar "Pas aan" op het recept (met voorstel). */
+function aanpassenVoorstel(
+  ctx: AssistentContext,
+  o: { zoek: string; receptId?: string | undefined; doel: string },
+): Voorstel {
+  const { k } = receptVoorVraag(ctx, o.receptId);
+  const wat = o.doel === "vegetarisch" ? "vegetarisch" : o.doel.replace("zonder-", "zonder ");
+  if (!k)
+    return leegVoorstel(
+      `Een recept ${wat} maken`,
+      o.zoek
+        ? `Foodlo vond geen eigen recept "${o.zoek}". Open het recept en tik op "Vraag het Foodlo" → "Pas aan".`
+        : 'Welk recept? Bijvoorbeeld: "maak de lasagne vegetarisch".',
+    );
+  return leegVoorstel(
+    `${k.title} ${wat}`,
+    `Op het recept toont Foodlo wat er verandert. Je recept blijft zoals het is tot je kiest: als kopie bewaren of aanpassen.`,
+    {
+      ideeen: [{ id: k.id, title: k.title, minuten: k.minuten, reden: `Toon hoe het ${wat} kan` }],
+      aanpassen: o.doel,
+    },
+  );
+}
+
 /** Het voorstel voor een opdracht. Verandert niets. */
 export function maakActieVoorstel(o: Opdracht, ctx: AssistentContext): Voorstel {
   switch (o.soort) {
@@ -943,6 +1085,14 @@ export function maakActieVoorstel(o: Opdracht, ctx: AssistentContext): Voorstel 
       return restjesVoorstel(ctx);
     case "collectie":
       return collectieVoorstel(ctx, o);
+    case "wat-eten":
+      return watEten(ctx, o.datum);
+    case "past-voor":
+      return pastVoor(ctx, o);
+    case "aanpassen":
+      return aanpassenVoorstel(ctx, o);
+    case "kookvraag":
+      return leegVoorstel("Kookvraag", o.antwoord);
   }
 }
 

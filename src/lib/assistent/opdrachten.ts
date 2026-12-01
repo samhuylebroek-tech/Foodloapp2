@@ -12,6 +12,7 @@
  * levert dan dezelfde vorm op (herkenner.ts).
  */
 import { normaliseerTekst } from "@/lib/zoeken";
+import { regelAntwoord } from "./vragen";
 
 export type Soort = "vlees" | "vis" | "vega";
 
@@ -26,7 +27,18 @@ export type Opdracht =
   | { soort: "restjes" }
   /** Fase 3: een verzameling inplannen (alleen via de knop "Inplannen", niet uit tekst). */
   | { soort: "collectie"; naam: string; receptIds: string[] }
-  | { soort: "verplaats"; van: string; naar: string };
+  | { soort: "verplaats"; van: string; naar: string }
+  /** A-032: "Wat eten we vandaag?" — alleen tonen wat gepland staat, niets veranderen. */
+  | { soort: "wat-eten"; datum: string }
+  /** A-033: "Past stoofvlees voor Gust?" — de veiligheidscontrole voor één gezinslid. */
+  | { soort: "past-voor"; naam: string; zoek: string; receptId?: string | undefined }
+  /** A-033: "Maak de stoofvlees glutenvrij" — doorsturen naar "Pas aan" op het recept. */
+  | { soort: "aanpassen"; zoek: string; receptId?: string | undefined; doel: AanpasDoel }
+  /** A-033: een korte kookvraag ("hoe lang moet een ei koken?") met een vast antwoord. */
+  | { soort: "kookvraag"; antwoord: string };
+
+/** Wat "Pas aan" op een recept kan: vegetarisch, of zonder één allergeen. */
+export type AanpasDoel = "vegetarisch" | `zonder-${string}`;
 
 export type Herkenning =
   { ok: true; opdracht: Opdracht } | { ok: false; reden: string; voorbeelden: readonly string[] };
@@ -48,6 +60,7 @@ export const VOORBEELDEN = [
   "Verplaats donderdag naar vrijdag",
   "Wat kan ik maken met pompoen?",
   "Wat kan ik met mijn restjes?",
+  "Wat eten we vandaag?",
 ] as const;
 
 // ---------------------------------------------------------------- woorden
@@ -245,6 +258,25 @@ export function vindRecept(
   return beste?.r ?? null;
 }
 
+const ZONDER: [RegExp, string][] = [
+  [/\b(?:glutenvrij|zonder gluten|vrij van gluten)\b/, "zonder-gluten"],
+  [/\b(?:lactosevrij|zonder (?:lactose|melk|zuivel))\b/, "zonder-melk"],
+  [/\b(?:notenvrij|zonder noten)\b/, "zonder-noten"],
+  [/\b(?:zonder eieren|zonder ei|eivrij)\b/, "zonder-eieren"],
+  [/\bzonder (?:pinda|pindas)\b/, "zonder-pindas"],
+  [/\bzonder (?:selder|selderij)\b/, "zonder-selder"],
+  [/\bzonder (?:soja)\b/, "zonder-soja"],
+  [/\bzonder (?:sesam)\b/, "zonder-sesam"],
+  [/\bzonder (?:vis)\b/, "zonder-vis"],
+];
+
+/** "glutenvrij" → "zonder-gluten", "vegetarisch" → "vegetarisch"; anders null. */
+function aanpasDoelIn(tekst: string): AanpasDoel | null {
+  if (/\b(?:vegetarisch|veggie|vega|zonder vlees|vleesloos)\b/.test(tekst)) return "vegetarisch";
+  for (const [re, doel] of ZONDER) if (re.test(tekst)) return doel as AanpasDoel;
+  return null;
+}
+
 const niet = (reden: string): Herkenning => ({ ok: false, reden, voorbeelden: VOORBEELDEN });
 
 // ---------------------------------------------------------------- herkennen
@@ -301,8 +333,49 @@ export function herkenOpdracht(zin: string, ctx: HerkenContext): Herkenning {
   if (heeft(w, "restje", "restjes", "restjeskoken", "overschot", "overschotjes", "overschotten"))
     return { ok: true, opdracht: { soort: "restjes" } };
 
-  // 3. Een gezinslid eet (niet) mee.
   const naam = naamIn(w, ctx.namen ?? []);
+
+  // 2c. Past een gerecht voor iemand? "Past stoofvlees voor Gust?", "Mag Lotte de lasagne eten?"
+  const pastVraag =
+    /\b(?:past|passen|geschikt|veilig)\b/.test(tekst) ||
+    (/\b(?:mag|kan)\b/.test(tekst) && /\beten\b/.test(tekst));
+  if (naam && pastVraag && !w.includes("mee")) {
+    const naamWoord = normaliseerTekst(naam).split(" ")[0] ?? "";
+    const zoek = w
+      .filter(
+        (x) =>
+          x !== naamWoord &&
+          !STOP.has(x) &&
+          !/^(past|passen|geschikt|veilig|mag|kan|eten|dit|dat|het|gerecht|recept|voor|wel|niet|ook|is|en)$/.test(
+            x,
+          ) &&
+          !dagen.some((d) => w[d.index] === x),
+      )
+      .join(" ");
+    const r = zoek && ctx.recepten ? vindRecept(zoek, ctx.recepten) : null;
+    return {
+      ok: true,
+      opdracht: { soort: "past-voor", naam, zoek, receptId: r?.id },
+    };
+  }
+
+  // 2d. Een recept aanpassen: "maak de stoofvlees glutenvrij", "maak lasagne vegetarisch".
+  const doel = aanpasDoelIn(tekst);
+  if (doel && heeft(w, "maak", "maken", "pas", "aanpassen", "verander")) {
+    const zoek = tekst
+      .replace(/\b(?:maak|maken|pas|aan|aanpassen|verander|veranderen|kan|je|ik|wil)\b/g, " ")
+      .replace(
+        /\b(?:glutenvrij|lactosevrij|notenvrij|vegetarisch|veggie|vega|zonder [a-z]+|vrij van [a-z]+)\b/g,
+        " ",
+      )
+      .split(" ")
+      .filter((x) => x && !STOP.has(x))
+      .join(" ");
+    const r = zoek && ctx.recepten ? vindRecept(zoek, ctx.recepten) : null;
+    return { ok: true, opdracht: { soort: "aanpassen", zoek, receptId: r?.id, doel } };
+  }
+
+  // 3. Een gezinslid eet (niet) mee.
   if (naam && eersteDag && (w.includes("mee") || heeft(w, "meeeten", "komt", "aanschuiven"))) {
     const neen = w.includes("niet") || w.includes("geen");
     const vervangWoord = heeft(w, "vervang", "vervangen", "anders", "andere");
@@ -369,6 +442,16 @@ export function herkenOpdracht(zin: string, ctx: HerkenContext): Herkenning {
       "anders",
     ) ||
     (/\bliever\b/.test(tekst) && !!soortIn(w));
+  // 6b. A-032: "Wat eten we vandaag?", "wat staat er morgen op het menu?" — alleen tonen.
+  if (
+    !vervang &&
+    (/\bwat (?:eten|koken|schaft|schaften|eet|kook)\b/.test(tekst) ||
+      /\bwat staat er\b.*\b(?:menu|op tafel|gepland)\b/.test(tekst) ||
+      /\bwat is het menu\b/.test(tekst) ||
+      /\bwat (?:is|hebben we) (?:er )?(?:als |voor )?(?:eten|avondeten)\b/.test(tekst))
+  )
+    return { ok: true, opdracht: { soort: "wat-eten", datum: eersteDag ?? ctx.vandaag } };
+
   if (vervang && eersteDag)
     return {
       ok: true,
@@ -403,6 +486,10 @@ export function herkenOpdracht(zin: string, ctx: HerkenContext): Herkenning {
     if (ingredient.length >= 3) return { ok: true, opdracht: { soort: "wat-met", ingredient } };
   }
 
+  // 9. A-033: korte kookvragen met een vast antwoord (zelfde lijst als "Vraag het Foodlo").
+  const antwoord = regelAntwoord(zin);
+  if (antwoord) return { ok: true, opdracht: { soort: "kookvraag", antwoord } };
+
   if (dagen.length && !vervang)
     return niet("Wat wil je met die dag doen? Kies een voorbeeld hieronder.");
   return niet("Dat begrijp ik (nog) niet.");
@@ -431,5 +518,13 @@ export function omschrijf(o: Opdracht, dagNaam: (datum: string) => string): stri
       return "Wat je met je restjes kan doen";
     case "collectie":
       return `"${o.naam}" inplannen op je vrije dagen`;
+    case "wat-eten":
+      return `Wat er ${dagNaam(o.datum)} op het menu staat`;
+    case "past-voor":
+      return `Past ${o.zoek || "het gerecht"} voor ${o.naam}?`;
+    case "aanpassen":
+      return `${o.zoek || "Een recept"} ${o.doel === "vegetarisch" ? "vegetarisch" : o.doel.replace("zonder-", "zonder ")} maken`;
+    case "kookvraag":
+      return "Een kookvraag";
   }
 }
