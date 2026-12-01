@@ -74,7 +74,7 @@ export default defineConfig({
     {
       name: "mobiel-360",
       use: { ...devices["Pixel 7"], viewport: { width: 360, height: 740 } },
-      testMatch: /kernflow|kookstand|voorraad|kwaliteit-20/,
+      testMatch: /kernflow|kookstand|voorraad|kwaliteit-20|nieuwe-gebruiker/,
     },
     {
       name: "mobiel-390",

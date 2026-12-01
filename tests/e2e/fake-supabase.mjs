@@ -391,6 +391,8 @@ const server = http.createServer((req, res) => {
       db.t("profiles").push({
         id,
         display_name: meta.display_name ?? email.split("@")[0],
+        // Zoals in productie (M1): een nieuw account begint met de welkomstappen.
+        onboarding_klaar: false,
         created_at: new Date().toISOString(),
       });
       const sessie = nieuweSessie(id);

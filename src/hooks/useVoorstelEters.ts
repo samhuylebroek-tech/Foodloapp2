@@ -43,11 +43,16 @@ export function useVoorstelEters(opties: {
   gezinId?: string | null | undefined;
   gekozen?: readonly string[] | null | undefined;
   receptIds?: readonly string[] | undefined;
-}): EtersContext & { leden: EtersContext["eters"] } {
+}): EtersContext & { leden: EtersContext["eters"]; klaar: boolean } {
   const { user } = useAuth();
-  const eigen = useEigenGezinId();
+  const eigenGezin = useEigenGezin();
+  const eigen = eigenGezin.id;
   const gezinId = opties.gezinId === undefined ? eigen : opties.gezinId;
-  const { data } = useHuishouden(gezinId);
+  const { data, isSuccess: huisKlaar, isError: huisFout } = useHuishouden(gezinId);
+  // M1: pas "klaar" als bekend is wie er meeëet (anders kan een voorstel even zonder de regels
+  // van een gezinslid berekend worden).
+  const klaar =
+    (opties.gezinId !== undefined || eigenGezin.klaar) && (!gezinId || huisKlaar || huisFout);
   const leden = useMemo(() => (data?.beschikbaar ? data.data.leden : []), [data]);
   const voeding = useMemo(() => data?.data.voeding ?? new Map(), [data]);
   const gekozen = opties.gekozen;
@@ -76,8 +81,8 @@ export function useVoorstelEters(opties: {
   });
   const kijkerId = user?.id;
   return useMemo(
-    () => ({ leden, eters, voeding, kijkerId, server }),
-    [leden, eters, voeding, kijkerId, server],
+    () => ({ leden, eters, voeding, kijkerId, server, klaar }),
+    [leden, eters, voeding, kijkerId, server, klaar],
   );
 }
 

@@ -229,7 +229,7 @@ test("eerste stappen: kookstand starten wordt herkend", async ({ page, extern })
   void extern;
 });
 
-test("welkom → kennismaking; bestaande gebruikers zien geen Wegwijs-kaart", async ({
+test("welkom → eerste week; bestaande gebruikers zien geen Wegwijs-kaart", async ({
   page,
   extern,
 }) => {
@@ -240,8 +240,9 @@ test("welkom → kennismaking; bestaande gebruikers zien geen Wegwijs-kaart", as
   await page.goto("/welkom");
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Klaar" }).click();
-  await expect(page).toHaveURL(/\/kennismaking/);
-  await page.getByRole("button", { name: "Overslaan" }).click();
+  // M1: na de welkomkeuzes volgt "Je eerste week"; "Later" brengt je naar Vandaag.
+  await expect(page).toHaveURL(/\/eerste-week/);
+  await page.getByRole("button", { name: "Later", exact: true }).click();
   await expect(page.getByRole("region", { name: "Wegwijs in Foodlo" })).toBeVisible();
   void extern;
 });

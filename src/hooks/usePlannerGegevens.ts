@@ -62,9 +62,10 @@ export function usePlannerGegevens() {
       return uit;
     },
   });
-  const { data: bronnen, isSuccess: bronnenKlaar } = useVoorstelBronnen(ids, true);
+  // M1: ook met een leeg kookboek (voorraad en geschiedenis voor de Foodlo-keuken).
+  const { data: bronnen, isSuccess: bronnenKlaar } = useVoorstelBronnen(ids, true, true);
   const klaar =
-    receptenKlaar && (ids.length === 0 || (regelsKlaar && bronnenKlaar && !!regels && !!bronnen));
+    receptenKlaar && bronnenKlaar && !!bronnen && (ids.length === 0 || (regelsKlaar && !!regels));
   return { recepten: recepten ?? [], regels: regels ?? {}, bronnen, klaar };
 }
 

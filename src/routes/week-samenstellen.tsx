@@ -11,7 +11,7 @@
  * Gezinsleden waarvan je de gegevens niet mag lezen: de server beoordeelt elk gekozen gerecht
  * (alleen waar/onwaar); een afgekeurd gerecht valt weg en Foodlo kiest opnieuw.
  */
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, CalendarRange, Loader2, ShieldCheck, Wand2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -82,7 +82,7 @@ import type { EtersContext } from "@/lib/voorstel-eters";
 import { useVoorkeuren } from "@/lib/voorkeuren";
 import { useVastePlekPast } from "@/hooks/useVastePlekPast";
 
-type Zoek = { goedkoper?: 1; week?: string };
+type Zoek = { goedkoper?: 1; week?: string; eerste?: 1 };
 
 export const Route = createFileRoute("/week-samenstellen")({
   validateSearch: (s: Record<string, unknown>): Zoek => ({
@@ -90,6 +90,8 @@ export const Route = createFileRoute("/week-samenstellen")({
     ...(typeof s["week"] === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s["week"])
       ? { week: s["week"] }
       : {}),
+    // M1: vanuit "Je eerste week": meteen het voorstel, 7 dagen vanaf vandaag, daarna Vandaag.
+    ...(s["eerste"] === 1 || s["eerste"] === "1" ? { eerste: 1 as const } : {}),
   }),
   head: () => ({
     meta: [
@@ -126,10 +128,12 @@ function plusDagen(datum: string, n: number) {
 }
 
 function WeekSamenstellenPagina() {
-  const { goedkoper, week } = Route.useSearch();
+  const { goedkoper, week, eerste } = Route.useSearch();
   return (
     <AppShell
-      title={goedkoper ? "Maak je week goedkoper" : "Stel je week samen"}
+      title={
+        goedkoper ? "Maak je week goedkoper" : eerste ? "Je eerste week" : "Stel je week samen"
+      }
       ondertitel={
         goedkoper
           ? "Foodlo zoekt goedkopere gerechten die voor iedereen passen."
@@ -144,7 +148,7 @@ function WeekSamenstellenPagina() {
           <ArrowLeft className="size-5" aria-hidden />
           Terug naar Week
         </Link>
-        {goedkoper ? <Goedkoper week={week} /> : <Samenstellen week={week} />}
+        {goedkoper ? <Goedkoper week={week} /> : <Samenstellen week={week} eerste={!!eerste} />}
       </div>
     </AppShell>
   );
@@ -177,8 +181,9 @@ function useServerControle(nietLeesbaar: readonly string[], gekozen: readonly st
 
 // ---------------------------------------------------------------- samenstellen
 
-function Samenstellen({ week }: { week: string | undefined }) {
+function Samenstellen({ week, eerste = false }: { week: string | undefined; eerste?: boolean }) {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const qc = useQueryClient();
   const { momenten, weekmenu } = useVoorkeuren();
   const plan = usePlanProfiel();
@@ -249,8 +254,11 @@ function Samenstellen({ week }: { week: string | undefined }) {
   const zetDag = (datum: string, deel: Partial<DagInstelling>) =>
     setInst((o) => ({ ...o, [datum]: { ...instVoor(datum), ...deel } }));
 
-  const [stap, setStap] = useState<"context" | "voorstel" | "bewaard">("context");
+  const [stap, setStap] = useState<"context" | "voorstel" | "bewaard">(
+    eerste ? "voorstel" : "context",
+  );
   const [seed, setSeed] = useState(1);
+  const [eerder, setEerder] = useState<Record<string, string[]>>({});
   const [versoepel, setVersoepel] = useState<Filter[]>([]);
   const [wissels, setWissels] = useState<Record<string, DagKeuze>>({});
   const [getoond, setGetoond] = useState<Record<string, string[]>>({});
@@ -289,7 +297,7 @@ function Samenstellen({ week }: { week: string | undefined }) {
               moment,
               eters: null as EtersContext | null,
               etersIds: eters.map((e) => e.id),
-              personen: eters.length || standaardPersonen(kennis),
+              personen: (eters.length || standaardPersonen(kennis)) + (i.gasten ?? 0),
               maxMinuten: moment === hoofd ? pd?.maxMinuten || weekmenu.maxMinuten || 0 : 0,
               chips: i.chips,
               soort: moment === hoofd ? (pd?.soort ?? null) : null,
@@ -357,6 +365,7 @@ function Samenstellen({ week }: { week: string | undefined }) {
       vast: blijft.map((b) => ({ datum: b.plan_date, recipeId: b.recipe_id! })),
       versoepel,
       seed,
+      eerderGetoond: eerder,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
@@ -372,6 +381,7 @@ function Samenstellen({ week }: { week: string | undefined }) {
     budget,
     versoepel,
     seed,
+    eerder,
     bestaand,
   ]);
 
@@ -397,7 +407,7 @@ function Samenstellen({ week }: { week: string | undefined }) {
   const idSleutel = ids.join(",");
   useEffect(() => setGekozenIds(idSleutel ? idSleutel.split(",") : []), [idSleutel]);
 
-  if (!g.klaar || plan.laden || !extra.klaar) return <PageSkeleton />;
+  if (!g.klaar || plan.laden || !extra.klaar || !huis.klaar) return <PageSkeleton />;
   if (!kandidaten.length)
     return (
       <EmptyState
@@ -519,6 +529,8 @@ function Samenstellen({ week }: { week: string | undefined }) {
       );
       setLaterStand("vraag");
       setStap("bewaard");
+      // M1: de eerste week landt op Vandaag (de melding met "Ongedaan maken" blijft staan).
+      if (eerste) navigate({ to: "/" });
       toast.success(tekst, {
         duration: 15_000,
         action: {
@@ -724,6 +736,13 @@ function Samenstellen({ week }: { week: string | undefined }) {
             <Button
               variant="outline"
               onClick={() => {
+                // De gerechten van nu tellen lager mee: een echt ander voorstel.
+                setEerder((o) => {
+                  const n = { ...o };
+                  for (const d of menu.dagen)
+                    if (d.keuze) n[sleutelVan(d)] = [...(n[sleutelVan(d)] ?? []), d.keuze.id];
+                  return n;
+                });
                 setSeed((s) => s + 1);
                 setWissels({});
                 setMeldingen({});
@@ -877,6 +896,7 @@ function Samenstellen({ week }: { week: string | undefined }) {
             setMeldingen({});
             setGetoond({});
             setVersoepel([]);
+            setEerder({});
             setStap("voorstel");
           }}
         >

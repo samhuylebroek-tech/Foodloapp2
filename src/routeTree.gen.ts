@@ -19,6 +19,7 @@ import { Route as BoodschappenRouteImport } from './routes/boodschappen'
 import { Route as CreditsRouteImport } from './routes/credits'
 import { Route as DeelRouteImport } from './routes/deel'
 import { Route as EersteStappenRouteImport } from './routes/eerste-stappen'
+import { Route as EersteWeekRouteImport } from './routes/eerste-week'
 import { Route as FeedbackRouteImport } from './routes/feedback'
 import { Route as GerechtenRouteImport } from './routes/gerechten'
 import { Route as GezinRouteImport } from './routes/gezin'
@@ -172,6 +173,11 @@ const DeelRoute = DeelRouteImport.update({
 const EersteStappenRoute = EersteStappenRouteImport.update({
   id: '/eerste-stappen',
   path: '/eerste-stappen',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EersteWeekRoute = EersteWeekRouteImport.update({
+  id: '/eerste-week',
+  path: '/eerste-week',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FeedbackRoute = FeedbackRouteImport.update({
@@ -707,6 +713,7 @@ export interface FileRoutesByFullPath {
   '/credits': typeof CreditsRoute
   '/deel': typeof DeelRoute
   '/eerste-stappen': typeof EersteStappenRoute
+  '/eerste-week': typeof EersteWeekRoute
   '/feedback': typeof FeedbackRoute
   '/gerechten': typeof GerechtenRoute
   '/gezin': typeof GezinRoute
@@ -822,6 +829,7 @@ export interface FileRoutesByTo {
   '/credits': typeof CreditsRoute
   '/deel': typeof DeelRoute
   '/eerste-stappen': typeof EersteStappenRoute
+  '/eerste-week': typeof EersteWeekRoute
   '/feedback': typeof FeedbackRoute
   '/gerechten': typeof GerechtenRoute
   '/gezin': typeof GezinRoute
@@ -935,6 +943,7 @@ export interface FileRoutesById {
   '/credits': typeof CreditsRoute
   '/deel': typeof DeelRoute
   '/eerste-stappen': typeof EersteStappenRoute
+  '/eerste-week': typeof EersteWeekRoute
   '/feedback': typeof FeedbackRoute
   '/gerechten': typeof GerechtenRoute
   '/gezin': typeof GezinRoute
@@ -1053,6 +1062,7 @@ export interface FileRouteTypes {
     | '/credits'
     | '/deel'
     | '/eerste-stappen'
+    | '/eerste-week'
     | '/feedback'
     | '/gerechten'
     | '/gezin'
@@ -1168,6 +1178,7 @@ export interface FileRouteTypes {
     | '/credits'
     | '/deel'
     | '/eerste-stappen'
+    | '/eerste-week'
     | '/feedback'
     | '/gerechten'
     | '/gezin'
@@ -1280,6 +1291,7 @@ export interface FileRouteTypes {
     | '/credits'
     | '/deel'
     | '/eerste-stappen'
+    | '/eerste-week'
     | '/feedback'
     | '/gerechten'
     | '/gezin'
@@ -1397,6 +1409,7 @@ export interface RootRouteChildren {
   CreditsRoute: typeof CreditsRoute
   DeelRoute: typeof DeelRoute
   EersteStappenRoute: typeof EersteStappenRoute
+  EersteWeekRoute: typeof EersteWeekRoute
   FeedbackRoute: typeof FeedbackRoute
   GerechtenRoute: typeof GerechtenRoute
   GezinRoute: typeof GezinRoute
@@ -1510,6 +1523,13 @@ declare module '@tanstack/react-router' {
       path: '/eerste-stappen'
       fullPath: '/eerste-stappen'
       preLoaderRoute: typeof EersteStappenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/eerste-week': {
+      id: '/eerste-week'
+      path: '/eerste-week'
+      fullPath: '/eerste-week'
+      preLoaderRoute: typeof EersteWeekRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/feedback': {
@@ -2426,6 +2446,7 @@ const rootRouteChildren: RootRouteChildren = {
   CreditsRoute: CreditsRoute,
   DeelRoute: DeelRoute,
   EersteStappenRoute: EersteStappenRoute,
+  EersteWeekRoute: EersteWeekRoute,
   FeedbackRoute: FeedbackRoute,
   GerechtenRoute: GerechtenRoute,
   GezinRoute: GezinRoute,

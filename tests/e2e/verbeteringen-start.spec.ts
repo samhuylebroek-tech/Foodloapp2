@@ -25,6 +25,10 @@ test.describe("eerste keer en lege dagen", () => {
     await expect(page.getByText("Account aangemaakt")).toBeVisible({ timeout: 20_000 });
     await expect(page).not.toHaveURL(/\/aanmelden/);
     await expect(page.getByText(/minstens 6 tekens/)).toHaveCount(0);
+    // M1: een nieuw account begint met de welkomstappen; hier slaan we ze over.
+    await expect(page).toHaveURL(/\/welkom/, { timeout: 30_000 });
+    await page.getByRole("button", { name: "Overslaan" }).click();
+    await expect(page).not.toHaveURL(/\/welkom/);
 
     await page.goto("/gerechten");
     const leeg = page.getByTestId("leeg-kookboek");

@@ -184,6 +184,11 @@ export type PlanContext = {
   /** Per slot (datum|moment): recepten die niet (meer) mogen (al getoond, weggeklikt). */
   uitgesloten?: Readonly<Record<string, readonly string[]>> | undefined;
   versoepel?: readonly Filter[] | undefined;
+  /**
+   * "Ander voorstel": per slot wat al eens voorgesteld werd. Zachte regel (lager, niet verboden),
+   * zodat de week echt anders wordt zonder lege dagen.
+   */
+  eerderGetoond?: Readonly<Record<string, readonly string[]>> | undefined;
   /** Met een seed: kleine vaste variatie tussen gelijkwaardige gerechten ("Opnieuw"). */
   seed?: number | undefined;
   prijsBron?: PrijsBron | undefined;
@@ -493,6 +498,12 @@ function scoor(
     if (gisteren && eiwit && eiwitVan(gisteren.kandidaat) === eiwit) score -= 3;
     const keukenNu = keukenVan(k);
     if (gisteren && keukenNu && keukenVan(gisteren.kandidaat) === keukenNu) score -= 2;
+    // Niet de hele week soep of salade: hoogstens twee per week zonder straf.
+    if (k.category && k.category !== "hoofdgerecht") {
+      const zelfdeSoort = dichtbij.filter((g) => g.kandidaat.category === k.category).length;
+      if (zelfdeSoort >= 2) score -= 4 * (zelfdeSoort - 1);
+      if (gisteren?.kandidaat.category === k.category) score -= 3;
+    }
     const hoofd = hoofdingredient(k);
     if (hoofd && dichtbij.some((g) => hoofdingredient(g.kandidaat) === hoofd)) score -= 4;
     const keuken = keukenVan(k);
@@ -557,6 +568,7 @@ function scoor(
 
   // Tijd binnen de grens van die dag zeggen (de reden "Klaar in … min" komt uit beoordeel).
   if (ctx.seed !== undefined) score += ruis(ctx.seed, k.id, dag.datum);
+  if (ctx.eerderGetoond?.[sleutelVan(dag)]?.includes(k.id)) score -= 8;
 
   const redenen = [...a.redenen, ...extra].sort((x, y) => y.gewicht - x.gewicht);
   // Dezelfde soort reden niet twee keer (bv. twee keer voorraad).

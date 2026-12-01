@@ -88,6 +88,8 @@ describe("A-001 bronnen: kookboek, catalogus, makers", () => {
     // Elk voorstel is gelabeld als nieuw voor jou.
     for (const k of keuzes) expect(bronLabel(k!.kandidaat.bron)).toBe("Nieuw voor jou");
     expect(telNieuw(keuzes.map((k) => k!))).toBe(7);
+    // Niet de hele week soep: hoogstens twee soepen of salades.
+    expect(keuzes.filter((k) => k!.kandidaat.category === "soep").length).toBeLessThanOrEqual(2);
     // Geen ontbijt als avondeten.
     for (const k of keuzes) expect(k!.kandidaat.category).not.toBe("ontbijt");
   });
@@ -216,6 +218,17 @@ describe("A-001 bronnen: kookboek, catalogus, makers", () => {
     };
     const alt = alternatief(c, menu, 0, "goedkoper");
     expect(alt?.title).toBe("Preisoep");
+  });
+
+  it("'Ander voorstel': wat al getoond werd, zakt; de week wordt echt anders en blijft vol", () => {
+    const eerste = stelMenuSamen(ctx({}));
+    const eerder = Object.fromEntries(
+      eerste.dagen.map((d) => [`${d.datum}|${d.moment ?? ""}`, [d.keuze!.id]]),
+    );
+    const tweede = stelMenuSamen(ctx({ seed: 2, eerderGetoond: eerder }));
+    expect(tweede.dagen.every((d) => d.status === "gekozen")).toBe(true);
+    const zelfde = tweede.dagen.filter((d, i) => d.keuze!.id === eerste.dagen[i]!.keuze!.id);
+    expect(zelfde.length).toBeLessThanOrEqual(1);
   });
 
   it("de catalogus is groot genoeg voor twee weken zonder herhaling", () => {

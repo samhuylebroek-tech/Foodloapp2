@@ -70,6 +70,10 @@ test("na-schermen eerste keer", async ({ page }) => {
   await page.getByLabel("Wachtwoord", { exact: true }).fill("geheimpje12");
   await page.getByRole("button", { name: "Account maken" }).click();
   await expect(page.getByText("Account aangemaakt")).toBeVisible();
+  // M1: een nieuw account begint met de welkomstappen; voor deze foto slaan we ze over.
+  await expect(page).toHaveURL(/\/welkom/, { timeout: 30_000 });
+  await page.getByRole("button", { name: "Overslaan" }).click();
+  await expect(page).not.toHaveURL(/\/welkom/);
   await page.goto("/gerechten");
   await expect(page.getByRole("heading", { name: "Je kookboek is nog leeg" })).toBeVisible();
   await foto(page, "A-040");

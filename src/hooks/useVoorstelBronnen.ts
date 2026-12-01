@@ -34,13 +34,17 @@ export type VoorstelBronnen = {
   vereist: Record<string, Vereiste[]>;
 };
 
-export function useVoorstelBronnen(receptIds: string[], aan = true) {
+/**
+ * `ookZonderRecepten`: ook met een leeg kookboek ophalen (voorraad, geschiedenis), voor de
+ * planner die aanvult uit de Foodlo-keuken (M1).
+ */
+export function useVoorstelBronnen(receptIds: string[], aan = true, ookZonderRecepten = false) {
   const { user } = useAuth();
   const [bijgehouden] = useVoorraadBijhouden();
   const { beschikbaar: vereistenTabel } = useModuleBeschikbaar(VEREISTEN_TABEL);
   return useQuery({
     queryKey: ["voorstel-bronnen", user?.id, receptIds.join(","), bijgehouden, vereistenTabel],
-    enabled: !!user && receptIds.length > 0 && aan,
+    enabled: !!user && (receptIds.length > 0 || ookZonderRecepten) && aan,
     queryFn: async (): Promise<VoorstelBronnen> => {
       const van = lokaleDatum(new Date(Date.now() - 180 * 86400000));
       // Ingrediënten in blokken van 100: elk recept moet nagekeken kunnen worden (allergieën).
@@ -73,7 +77,7 @@ export function useVoorstelBronnen(receptIds: string[], aan = true) {
               .in("id", ids),
           ),
         ),
-        vereistenTabel ? leesVereisten(receptIds) : Promise.resolve({}),
+        vereistenTabel && receptIds.length ? leesVereisten(receptIds) : Promise.resolve({}),
       ]);
       // Zonder ingrediënten kan de allergieregel niets nakijken: dan liever geen voorstellen.
       const fout = ingr.find((r) => r.error);

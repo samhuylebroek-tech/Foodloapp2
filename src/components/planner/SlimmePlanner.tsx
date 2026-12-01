@@ -9,6 +9,7 @@ import {
   Coins,
   Compass,
   Info,
+  Minus,
   PartyPopper,
   Plus,
   Repeat2,
@@ -55,6 +56,8 @@ export type DagInstelling = {
   /** null = het hele huishouden. */
   eters: string[] | null;
   chips: DagChip[];
+  /** M1: extra gasten bovenop wie meeëet (porties). Weggelaten = 0. */
+  gasten?: number;
 };
 
 export function DagContextKaart({
@@ -137,6 +140,44 @@ export function DagContextKaart({
               );
             })}
           </div>
+          {!nietThuis ? (
+            <div
+              role="group"
+              aria-label={`Gasten op ${labelVoor(datum)}`}
+              className="flex flex-wrap items-center gap-2"
+              data-gasten={instelling.gasten ?? 0}
+            >
+              <span className="text-base font-medium" aria-hidden>
+                Gasten
+              </span>
+              <Button
+                variant="outline"
+                size="icon"
+                className="size-12"
+                aria-label={`Een gast minder op ${labelVoor(datum)}`}
+                disabled={!instelling.gasten}
+                onClick={() => zet({ gasten: Math.max(0, (instelling.gasten ?? 0) - 1) })}
+              >
+                <Minus className="size-5" aria-hidden />
+              </Button>
+              <span
+                className="min-w-8 text-center text-lg font-bold tabular-nums"
+                aria-live="polite"
+              >
+                {instelling.gasten ?? 0}
+              </span>
+              <Button
+                variant="outline"
+                size="icon"
+                className="size-12"
+                aria-label={`Een gast extra op ${labelVoor(datum)}`}
+                disabled={(instelling.gasten ?? 0) >= 20}
+                onClick={() => zet({ gasten: Math.min(20, (instelling.gasten ?? 0) + 1) })}
+              >
+                <Plus className="size-5" aria-hidden />
+              </Button>
+            </div>
+          ) : null}
           {leden.length && !nietThuis ? (
             <div>
               <p

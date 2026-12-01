@@ -215,6 +215,12 @@ const gevallen = [
     "voorstel 0026 (A-019): verborgen allergenen (pesto, praliné, satésaus …) ook in maaltijd_veilig_voor, geen vals alarm, heen+terug",
   ],
   [
+    "lid-koppelen-0027.mjs",
+    null,
+    0,
+    "voorstel 0027 (A-036): gezinsprofiel koppelen aan een account alleen met akkoord van dat account, allergie blijft, heen+terug",
+  ],
+  [
     "account-verwijderen.mjs",
     null,
     0,

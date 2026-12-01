@@ -112,6 +112,9 @@ export const GEGEVENS_REGISTER: readonly RegisterRegel[] = [
   r("lid_voeding", "toestemming_door", "0010"),
   r("huishouden_leden", "beheerder_id", "0010"),
   r("huishouden_leden", "user_id", "0010"),
+  // A-036: voorstel om een gezinsprofiel aan een account te koppelen (beide kanten weg).
+  r("lid_koppelingen", "account_id", "0027"),
+  r("lid_koppelingen", "voorgesteld_door", "0027"),
   r("app_meldingen", "user_id", "0017"),
   r("app_meldingen", "actor_id", "0017"),
   r("gezin_activiteit", "actor_id", "0017"),

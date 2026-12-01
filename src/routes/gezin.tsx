@@ -429,6 +429,13 @@ function GezinPage() {
                 userId={user.id}
                 mijnNaam={namen[user.id] ?? ""}
                 ikBenEigenaar={ikBenEigenaar}
+                accounts={data.leden
+                  .filter((l) => l.user_id !== user.id)
+                  .map((l) => ({
+                    user_id: l.user_id,
+                    naam: namen[l.user_id] ?? "",
+                    status: l.status,
+                  }))}
               />
             ) : null}
 

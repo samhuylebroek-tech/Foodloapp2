@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Baby, Eye, EyeOff, Plus, ShieldCheck, Trash2, User } from "lucide-react";
+import { Baby, Eye, EyeOff, Info, Plus, ShieldCheck, Trash2, User } from "lucide-react";
+import { dubbelUitleg, mogelijkDubbel, type AccountLid } from "@/lib/gezin-dubbel";
 import { toast } from "sonner";
 import { Avatar } from "@/components/Avatar";
 import { Groep } from "@/components/mobiel/Lijst";
@@ -41,11 +42,14 @@ export function HuishoudenLeden({
   userId,
   mijnNaam,
   ikBenEigenaar,
+  accounts = [],
 }: {
   groupId: string;
   userId: string;
   mijnNaam: string;
   ikBenEigenaar: boolean;
+  /** A-036: accounts in het gezin (lid of uitgenodigd), om dubbels te herkennen. */
+  accounts?: readonly AccountLid[];
 }) {
   const qc = useQueryClient();
   const { data, isLoading, isError, refetch } = useHuishouden(groupId);
@@ -56,6 +60,7 @@ export function HuishoudenLeden({
   const zelfGemaakt = useRef(false);
 
   const leden = data?.data.leden ?? [];
+  const dubbels = mogelijkDubbel(leden, accounts);
   const voeding = data?.data.voeding ?? new Map();
   const ververs = () => qc.invalidateQueries({ queryKey: ["huishouden", groupId] });
 
@@ -182,6 +187,16 @@ export function HuishoudenLeden({
                     </button>
                   ) : null}
                 </div>
+                {dubbels.get(l.id) ? (
+                  <p
+                    role="note"
+                    data-testid="mogelijk-dubbel"
+                    className="flex basis-full items-start gap-2 rounded-xl bg-honing-zacht px-3 py-2 text-[0.95rem] text-honing-foreground"
+                  >
+                    <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+                    <span className="min-w-0">{dubbelUitleg(l.naam, dubbels.get(l.id)!)}</span>
+                  </p>
+                ) : null}
               </li>
             );
           })}
