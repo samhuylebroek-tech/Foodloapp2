@@ -176,7 +176,7 @@ function AanmeldenPage() {
             </div>
             <h1 className="text-heldentitel">Foodlo</h1>
             <p className="mt-2 text-lg text-inkt-zacht sm:text-base sm:text-muted-foreground">
-              Ontdek je volgende favoriete recept
+              Je persoonlijke kookassistent: plannen, boodschappen, koken
             </p>
           </div>
 
@@ -386,7 +386,7 @@ function AanmeldenPage() {
               <>
                 Ik heb al een account?{" "}
                 <span className="font-bold text-primary underline underline-offset-4">
-                  Inloggen
+                  Aanmelden
                 </span>
               </>
             )}

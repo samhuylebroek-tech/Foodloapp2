@@ -91,6 +91,18 @@ function splitsInline(regel: string): string[] {
     .filter(Boolean);
 }
 
+/** A-014: de soort raden uit de naam (soep, salade, taart …); anders "hoofdgerecht". */
+export function soortUitNaam(naam: string): string {
+  const n = naam.toLowerCase();
+  if (/soep|bouillon|veloute/.test(n)) return "soep";
+  if (/salade|slaatje/.test(n)) return "salade";
+  if (/taart|cake|mousse|tiramisu|pudding|ijs\b|crumble|brownie|koekjes|pannenkoek|wafel/.test(n))
+    return "nagerecht";
+  if (/ontbijt|overnight oats|granola|muesli|porridge|havermout/.test(n)) return "ontbijt";
+  if (/smoothie|limonade|cocktail|thee\b|koffie\b/.test(n)) return "drank";
+  return "hoofdgerecht";
+}
+
 export function leesReceptTekst(tekst: string): { recept: TekstRecept; onzeker: Onzeker[] } {
   const regels = tekst
     .replace(/\r/g, "")
@@ -110,6 +122,9 @@ export function leesReceptTekst(tekst: string): { recept: TekstRecept; onzeker: 
     const pers = regel.match(PERSONEN);
     if (pers && !servings && regel.split(/\s+/).length <= 8) {
       servings = Number(pers[1]);
+      // A-014: "Voor 4 personen · klaar in 35 min" — ook de tijd op dezelfde regel lezen.
+      const opRegel = regel.match(MINUTEN);
+      if (opRegel && !minuten) minuten = Number(opRegel[1]);
       if (!KOP_INGREDIENTEN.test(regel)) continue;
     }
     const min = regel.match(MINUTEN);
@@ -198,7 +213,7 @@ export function leesReceptTekst(tekst: string): { recept: TekstRecept; onzeker: 
       servings: servings || 4,
       prep_minutes: 0,
       cook_minutes: minuten,
-      category: "hoofdgerecht",
+      category: soortUitNaam(title),
       difficulty: "makkelijk",
       tags: [],
       ingredients,
