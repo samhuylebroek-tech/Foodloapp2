@@ -21,7 +21,7 @@ import {
   type Soortkeuze,
   type Weekdoelen,
 } from "@/lib/weekmenu-voorstel";
-import { stelMenuSamen, type PlanKandidaat } from "./engine";
+import { stelMenuSamen, type Filter, type PlanKandidaat } from "./engine";
 
 export function kiesViaEngine(opts: {
   recepten: Recipe[];
@@ -35,7 +35,12 @@ export function kiesViaEngine(opts: {
   /** Je eigen regels (dubbel met de voorfilter, bewust). */
   allergieen?: readonly string[];
   dieet?: Dieet | undefined;
-}): { datum: string; moment: string; recept: Recipe | null }[] {
+  /**
+   * Op vraag van de gebruiker ("Mag een gerecht twee keer in de week"): de regel "niet twee keer
+   * binnen 7 dagen" versoepelen. Nooit veiligheid of mee-eters.
+   */
+  ookHerhaling?: boolean;
+}): LaatKiezenKeuze[] {
   const perId = new Map(opts.recepten.map((r) => [r.id, r]));
   const kandidaten: PlanKandidaat[] = opts.recepten.map((r) => ({
     id: r.id,
@@ -53,6 +58,8 @@ export function kiesViaEngine(opts: {
   for (const [sleutel, id] of Object.entries(opts.vast ?? {}))
     gekozen.push({ datum: sleutel.split("|")[0]!, recipeId: id });
   const uitkomst = new Map<string, Recipe | null>();
+  // Waarom een dag leeg bleef (de filter waarna niets overbleef), voor een eerlijke uitleg.
+  const waaromLeeg = new Map<string, Filter>();
   // Dagen met een eigen wens eerst (moeilijkst in te vullen), daarna in datumvolgorde.
   const volgorde = [...opts.regels].sort(
     (a, b) => Number(!!b.soort) - Number(!!a.soort) || a.datum.localeCompare(b.datum),
@@ -89,7 +96,7 @@ export function kiesViaEngine(opts: {
       dieet: opts.dieet,
       vermijd: opts.vermijd,
       // Kooktijd is hier een zachte regel, zoals vroeger.
-      versoepel: ["tijd"],
+      versoepel: opts.ookHerhaling ? ["tijd", "herhaling"] : ["tijd"],
       alGepland: new Set(gekozen.map((g) => g.recipeId)),
       vast: gekozen,
       uitgesloten: opts.uitgesloten,
@@ -99,7 +106,10 @@ export function kiesViaEngine(opts: {
         minutenPerWeekdag: {},
       },
     });
-    const id = menu.dagen[0]?.keuze?.id ?? null;
+    const dagUitkomst = menu.dagen[0];
+    const id = dagUitkomst?.keuze?.id ?? null;
+    if (!id && dagUitkomst?.status === "leeg" && dagUitkomst.krapste)
+      waaromLeeg.set(sleutel, dagUitkomst.krapste);
     const recept = id ? (perId.get(id) ?? null) : null;
     if (recept) {
       gekozen.push({ datum: regel.datum, recipeId: recept.id });
@@ -108,9 +118,22 @@ export function kiesViaEngine(opts: {
     }
     uitkomst.set(sleutel, recept);
   }
-  return opts.regels.map((r) => ({
-    datum: r.datum,
-    moment: r.moment,
-    recept: uitkomst.get(`${r.datum}|${r.moment}`) ?? null,
-  }));
+  return opts.regels.map((r) => {
+    const sleutel = `${r.datum}|${r.moment}`;
+    const recept = uitkomst.get(sleutel) ?? null;
+    return {
+      datum: r.datum,
+      moment: r.moment,
+      recept,
+      waaromLeeg: recept || r.over ? null : (waaromLeeg.get(sleutel) ?? null),
+    };
+  });
 }
+
+export type LaatKiezenKeuze = {
+  datum: string;
+  moment: string;
+  recept: Recipe | null;
+  /** Alleen bij een lege dag: de filter waarna niets overbleef (bv. "herhaling"). */
+  waaromLeeg: Filter | null;
+};

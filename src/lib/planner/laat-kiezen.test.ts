@@ -108,4 +108,52 @@ describe('"Laat Foodlo kiezen" via de engine', () => {
     expect(ids).not.toContain("zalm");
     expect(ids).not.toContain("soep");
   });
+
+  // BUG-204: op een maandag krijgt het voorstel 7 dagen (dinsdag 6, … zondag 1). Met minder
+  // passende avondgerechten dan dagen blijft de laatste dag leeg door "niet twee keer binnen
+  // 7 dagen". Dat is geen datumfout: de uitkomst hangt alleen af van het aantal dagen.
+  const week = (start: string, n = 7): DagRegel[] =>
+    Array.from({ length: n }, (_, i) => {
+      const d = new Date(`${start}T12:00:00Z`);
+      d.setUTCDate(d.getUTCDate() + i);
+      return { ...dag(0), datum: d.toISOString().slice(0, 10) };
+    });
+
+  it("BUG-204: meer dagen dan passende gerechten: de lege dag zegt waarom", () => {
+    const uit = kies(week("2026-11-16", 6));
+    expect(uit.slice(0, 5).every((u) => u.recept)).toBe(true);
+    expect(uit[5]!.recept).toBeNull();
+    expect(uit[5]!.waaromLeeg).toBe("herhaling");
+    expect(uit.slice(0, 5).every((u) => u.waaromLeeg === null)).toBe(true);
+  });
+
+  it("BUG-204: 'Mag een gerecht twee keer in de week' vult de lege dag, nooit onveilig", () => {
+    const uit = kies(week("2026-11-16", 6), { ookHerhaling: true, allergieen: ["vis"] });
+    expect(uit.every((u) => u.recept)).toBe(true);
+    expect(uit.map((u) => u.recept?.id)).not.toContain("zalm");
+    for (const u of uit) expect(["oats", "mousse"]).not.toContain(u.recept?.id);
+  });
+
+  it("BUG-204: overgeslagen dag is leeg zonder reden", () => {
+    const uit = kies([dag(0, { over: true })]);
+    expect(uit[0]!.waaromLeeg).toBeNull();
+  });
+
+  it.each([
+    ["gewone week (maandag)", "2026-11-30"],
+    ["zondag als start", "2026-12-06"],
+    ["jaargrens", "2026-12-28"],
+    ["zomertijd begint (29 maart 2026)", "2026-03-23"],
+    ["wintertijd begint (25 oktober 2026)", "2026-10-19"],
+  ])("BUG-204 datumranden: %s geeft dezelfde uitkomst", (_naam, start) => {
+    const uit = kies(week(start));
+    const datums = uit.map((u) => u.datum);
+    expect(new Set(datums).size).toBe(7);
+    expect(datums[0]).toBe(start);
+    // 5 passende avondgerechten: 5 gevuld, 2 leeg wegens herhaling, nergens tweemaal.
+    expect(uit.filter((u) => u.recept)).toHaveLength(5);
+    expect(uit.filter((u) => u.waaromLeeg === "herhaling")).toHaveLength(2);
+    const ids = uit.flatMap((u) => (u.recept ? [u.recept.id] : []));
+    expect(new Set(ids).size).toBe(ids.length);
+  });
 });

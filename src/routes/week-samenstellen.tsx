@@ -73,6 +73,7 @@ import { lokaleDatum } from "@/lib/tijd";
 import { serverOordeel } from "@/lib/voeding-db";
 import type { EtersContext } from "@/lib/voorstel-eters";
 import { useVoorkeuren } from "@/lib/voorkeuren";
+import { useVastePlekPast } from "@/hooks/useVastePlekPast";
 
 type Zoek = { goedkoper?: 1; week?: string };
 
@@ -174,6 +175,8 @@ function Samenstellen({ week }: { week: string | undefined }) {
   const qc = useQueryClient();
   const { momenten, weekmenu } = useVoorkeuren();
   const plan = usePlanProfiel();
+  // BUG-205: met grote tekst op een klein scherm staat de hoofdknop gewoon in de pagina.
+  const vastePlek = useVastePlekPast();
   const [budget] = useWeekbudget();
   const g = usePlannerGegevens();
   const alleRestjes = useRestjes();
@@ -701,7 +704,13 @@ function Samenstellen({ week }: { week: string | undefined }) {
         )}
       </section>
 
-      <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 -mx-4 bg-background/95 px-4 py-3 backdrop-blur md:bottom-0">
+      <div
+        className={
+          vastePlek
+            ? "sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 -mx-4 bg-background/95 px-4 py-3 backdrop-blur md:bottom-0"
+            : "py-3"
+        }
+      >
         <Button
           className="h-auto min-h-14 w-full py-2 text-lg"
           disabled={!aantal}

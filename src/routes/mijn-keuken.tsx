@@ -8,6 +8,7 @@ import { BudgetInstelling } from "@/components/budget/BudgetInstelling";
 import { ApparatuurKeuze, ErvaringKeuze, VoorraadKeuze } from "@/components/planner/KeukenProfiel";
 import { Button } from "@/components/ui/button";
 import { usePlanProfiel } from "@/hooks/usePlanProfiel";
+import { useVastePlekPast } from "@/hooks/useVastePlekPast";
 import type { Apparaat } from "@/lib/planner/apparatuur";
 import type { Kookervaring, PlanProfiel, Voorraadniveau } from "@/lib/planner/profiel";
 
@@ -36,6 +37,8 @@ function MijnKeukenPagina() {
   const [c, setC] = useState<Concept | null>(null);
   const [aangeraakt, setAangeraakt] = useState(false);
   const [bezig, setBezig] = useState(false);
+  // BUG-205: met grote tekst op een klein scherm staat de hoofdknop gewoon in de pagina.
+  const vastePlek = useVastePlekPast();
 
   useEffect(() => {
     if (plan.laden || c) return;
@@ -124,7 +127,13 @@ function MijnKeukenPagina() {
           zetNiveau={(n) => zet({ voorraadniveau: n })}
           zetBasis={(b) => zet({ basisvoorraad: b })}
         />
-        <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 -mx-4 bg-background/95 px-4 py-3 backdrop-blur md:bottom-0">
+        <div
+          className={
+            vastePlek
+              ? "sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 -mx-4 bg-background/95 px-4 py-3 backdrop-blur md:bottom-0"
+              : "py-3"
+          }
+        >
           <Button onClick={bewaar} disabled={bezig} className="h-14 w-full text-lg">
             {bezig ? "Bezig met bewaren…" : "Bewaar mijn keuken"}
           </Button>

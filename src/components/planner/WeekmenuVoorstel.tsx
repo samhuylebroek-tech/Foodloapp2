@@ -47,7 +47,7 @@ import { maaltijdOordeel, veiligVoorEters } from "@/lib/voorstel-eters";
 import { OordeelMelding } from "@/components/veiligheid/EtersOordeel";
 import { usePlanProfiel } from "@/hooks/usePlanProfiel";
 import { herkenApparatuur, moeilijkheidVan } from "@/lib/planner/apparatuur";
-import { pastInKeuken } from "@/lib/planner/engine";
+import { FILTER_TEKST, pastInKeuken, type Filter } from "@/lib/planner/engine";
 import { onveiligeGerechten } from "@/lib/planner/servercontrole";
 import { serverOordeel } from "@/lib/voeding-db";
 
@@ -107,6 +107,8 @@ type Rij = {
   idee: WeekmenuIdee | null;
   bezet: boolean;
   aan: boolean;
+  /** BUG-204: waarom Foodlo voor deze dag niets vond (bv. alles staat al op een andere dag). */
+  waaromLeeg?: Filter | null;
 };
 
 function weekdagVan(datum: string) {
@@ -355,6 +357,7 @@ export function WeekmenuVoorstel({
             datum: regel.datum,
             moment: regel.moment,
             recept: null,
+            waaromLeeg: null,
           },
       );
       for (const keuze of afgerondeKeuzes) {
@@ -375,6 +378,7 @@ export function WeekmenuVoorstel({
           idee: null,
           bezet: staatAl,
           aan: false,
+          waaromLeeg: k.waaromLeeg,
         };
       });
 
@@ -476,6 +480,42 @@ export function WeekmenuVoorstel({
     );
   }
 
+  /**
+   * BUG-204: "Mag een gerecht twee keer in de week". Alleen op vraag; dezelfde veilige lijst
+   * (allergieën, dieet en mee-eters blijven hard), alleen "niet twee keer binnen 7 dagen" valt weg.
+   */
+  function herhalingToelaten(datum: string, moment: string) {
+    const vast = Object.fromEntries(
+      rijen
+        .filter((r) => r.recept && !(r.datum === datum && r.moment === moment))
+        .map((r) => [`${r.datum}|${r.moment}`, r.recept!.id]),
+    );
+    const [keuze] = kiesViaEngine({
+      allergieen: kennis.allergieen,
+      dieet: kennis.dieet,
+      recepten: voorstelbaar,
+      ingredienten,
+      regels: [{ ...regelVoor(datum), moment }],
+      doelen: { vlees: 0, vis: 0, vega: 0 },
+      vermijd: instelling.vermijd,
+      recentPerRecept: recent,
+      vast,
+      ookHerhaling: true,
+    });
+    if (!keuze?.recept) {
+      toast("Ook zo vond Foodlo geen passend gerecht. Kies hieronder zelf iets.");
+      setKeuzeOpen(true);
+      return;
+    }
+    setRijen((v) =>
+      v.map((r) =>
+        r.datum === datum && r.moment === moment
+          ? { ...r, recept: keuze.recept, idee: null, aan: false, waaromLeeg: null }
+          : r,
+      ),
+    );
+  }
+
   function zetRegel(datum: string, deel: DagVoorkeur, ookRest = false) {
     setRegels((v) => {
       const nieuw = { ...v, [datum]: { ...(v[datum] ?? {}), ...deel } };
@@ -549,6 +589,15 @@ export function WeekmenuVoorstel({
   const actieveRegel = actieveRij ? regelVoor(actieveRij.datum) : null;
   const actieveNaam = actieveRij?.recept?.title ?? actieveRij?.idee?.title ?? null;
   const actieveRecept = actieveRij?.recept ?? null;
+  // BUG-204: een lege dag zegt waarom. Bleef er door de mee-eters niets over, dan zeggen we dat.
+  const waaromLeegTekst =
+    actieveRij && !actieveNaam && !actieveRij.bezet && actieveRegel && !actieveRegel.over
+      ? !voorstelbaar.length && keukenBasis.length
+        ? FILTER_TEKST.eters.waarom
+        : actieveRij.waaromLeeg
+          ? FILTER_TEKST[actieveRij.waaromLeeg].waarom
+          : null
+      : null;
   // Goedkoop (één gerecht): gewoon bij elke weergave berekenen.
   const redenen = (() => {
     if (!actieveRecept || !actieveRij || !actieveRegel || actieveRij.bezet) return [];
@@ -812,6 +861,21 @@ export function WeekmenuVoorstel({
                       ? "Deze dag is overgeslagen"
                       : (actieveNaam ?? "Geen passend gerecht gevonden")}
                 </h4>
+                {waaromLeegTekst ? (
+                  <p className="mt-2 text-base" data-testid="waarom-leeg">
+                    {waaromLeegTekst}
+                  </p>
+                ) : null}
+                {actieveRij.waaromLeeg === "herhaling" && !actieveNaam && !actieveRij.bezet ? (
+                  <Button
+                    variant="outline"
+                    onClick={() => herhalingToelaten(actieveRij.datum, actieveRij.moment)}
+                    disabled={!!bezigMet}
+                    className="mt-3 h-14 w-full whitespace-normal text-base"
+                  >
+                    <RefreshCw className="size-5" /> {FILTER_TEKST.herhaling.versoepel}
+                  </Button>
+                ) : null}
                 {actieveRij.idee?.waarom ? (
                   <p className="mt-2 text-base text-muted-foreground">{actieveRij.idee.waarom}</p>
                 ) : null}
