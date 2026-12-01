@@ -45,6 +45,7 @@ import { leesKennismaking, standaardPersonen } from "@/lib/kennismaking";
 import {
   lijstUitleg,
   planErbij,
+  zetGeplandOpLijst,
   planSamen,
   planVervang,
   wijzigMenu,
@@ -239,6 +240,9 @@ function Samenstellen({ week }: { week: string | undefined }) {
   const [bevestigVervang, setBevestigVervang] = useState(false);
   const [bezig, setBezig] = useState(false);
   const [resultaat, setResultaat] = useState<string | null>(null);
+  /** A-004: wat bewaard werd en verder dan 7 dagen vooruit ligt (de lijst volgt pas later). */
+  const [later, setLater] = useState<{ plan_date: string; recipe_id: string }[]>([]);
+  const [laterStand, setLaterStand] = useState<"vraag" | "bezig" | "klaar" | "nee">("vraag");
 
   const kennis = leesKennismaking(user?.id);
   const ik = huis.leden.find((l) => l.user_id === user?.id) ?? null;
@@ -459,6 +463,13 @@ function Samenstellen({ week }: { week: string | undefined }) {
       const lijst = lijstUitleg(r.effect) || "lijst: niets nieuw";
       const tekst = `Menu bewaard · ${lijst} · ≈ ${euro(menu.kost.totaal)} (schatting)`;
       setResultaat(tekst);
+      const grens = lokaleDatum(new Date(Date.now() + 6 * 86400000));
+      setLater(
+        rijen
+          .filter(({ d }) => d.datum > grens)
+          .map(({ d }) => ({ plan_date: d.datum, recipe_id: d.keuze!.id })),
+      );
+      setLaterStand("vraag");
       setStap("bewaard");
       toast.success(tekst, {
         duration: 15_000,
@@ -483,6 +494,37 @@ function Samenstellen({ week }: { week: string | undefined }) {
     }
   }
 
+  async function zetLaterOpLijst() {
+    if (!user) return;
+    setLaterStand("bezig");
+    try {
+      const r = await zetGeplandOpLijst(user.id, later);
+      void qc.invalidateQueries({ queryKey: ["shopping"] });
+      void qc.invalidateQueries({ queryKey: ["aanvulling"] });
+      const tekst = lijstUitleg(r.effect) || "lijst: alles stond er al op";
+      setResultaat((v) => `${v ?? ""} · Nu op je lijst: ${tekst}`);
+      setLaterStand("klaar");
+      toast.success(`Op je lijst gezet: ${tekst}`, {
+        duration: 15_000,
+        action: {
+          label: "Ongedaan maken",
+          onClick: () => {
+            void r
+              .herstel()
+              .then(() => {
+                void qc.invalidateQueries({ queryKey: ["shopping"] });
+                toast.success("Je lijst staat weer zoals ervoor.");
+              })
+              .catch(() => toast.error("Terugzetten lukte niet helemaal. Kijk je lijst na."));
+          },
+        },
+      });
+    } catch {
+      setLaterStand("vraag");
+      toast.error("Op je lijst zetten lukte niet. Er is niets veranderd. Probeer opnieuw.");
+    }
+  }
+
   if (stap === "bewaard")
     return (
       <section aria-labelledby="bewaard-titel" className="paneel space-y-4 p-5">
@@ -492,10 +534,43 @@ function Samenstellen({ week }: { week: string | undefined }) {
         <p role="status" className="text-base">
           {resultaat}
         </p>
-        <p className="text-[0.95rem] text-muted-foreground">
-          Wat verder dan 7 dagen vooruit ligt, zet Foodlo op je lijst als het dichterbij komt (Slim
-          aanvullen).
-        </p>
+        {later.length && laterStand !== "klaar" ? (
+          <div
+            className="space-y-3 rounded-2xl border-2 border-honing bg-honing-zacht p-4"
+            data-testid="nu-op-lijst"
+          >
+            <h3 className="text-lg font-bold">Nu al op je lijst zetten?</h3>
+            <p className="text-base">
+              {later.length === 1 ? "1 maaltijd ligt" : `${later.length} maaltijden liggen`} verder
+              dan 7 dagen vooruit. Gewoonlijk zet Foodlo die pas later op je lijst. Ga je nu al
+              winkelen, zet ze er dan nu op. Wat je in huis hebt, telt Foodlo af.
+            </p>
+            {laterStand === "nee" ? (
+              <p className="text-base text-muted-foreground">
+                Goed: Foodlo zet ze op je lijst als ze dichterbij komen (Slim aanvullen).
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  className="border-2 border-foreground/40"
+                  disabled={laterStand === "bezig"}
+                  onClick={() => void zetLaterOpLijst()}
+                >
+                  {laterStand === "bezig" ? "Bezig…" : "Ja, zet ze op mijn lijst"}
+                </Button>
+                <Button variant="ghost" onClick={() => setLaterStand("nee")}>
+                  Later
+                </Button>
+              </div>
+            )}
+          </div>
+        ) : !later.length ? (
+          <p className="text-[0.95rem] text-muted-foreground">
+            Wat verder dan 7 dagen vooruit ligt, zet Foodlo op je lijst als het dichterbij komt
+            (Slim aanvullen).
+          </p>
+        ) : null}
         <div className="flex flex-wrap gap-2">
           <Button asChild>
             <Link to="/planner">Naar je weekmenu</Link>

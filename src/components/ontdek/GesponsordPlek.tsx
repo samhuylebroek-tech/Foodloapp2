@@ -11,7 +11,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { leesKennismaking } from "@/lib/kennismaking";
 import { useModuleBeschikbaar } from "@/lib/module-beschikbaar";
-import { gesponsordLabel, kiesGesponsordePlek, magGesponsordTonen } from "@/lib/partners";
+import {
+  campagneLoopt,
+  gesponsordLabel,
+  kiesGesponsordePlek,
+  magGesponsordTonen,
+} from "@/lib/partners";
 import { haalGesponsordeInhoud, haalLopendeCampagnes, telGesponsord } from "@/lib/partners-db";
 import { RecipePhoto } from "@/components/RecipePhoto";
 
@@ -102,5 +107,50 @@ export function GesponsordPlek() {
         )}
       </div>
     </section>
+  );
+}
+
+/**
+ * A-020 — hetzelfde label op het recept zelf (detail en kookstand), zolang de campagne loopt.
+ * Wie via een link of later binnenkomt, ziet zo ook dat het betaalde inhoud is.
+ */
+export function GesponsordReceptLabel({
+  recipeId,
+  className,
+}: {
+  recipeId: string;
+  className?: string;
+}) {
+  const { beschikbaar } = useModuleBeschikbaar("campagnes");
+  const { user } = useAuth();
+  const { data } = useQuery({
+    queryKey: ["gesponsord-recept", recipeId, vandaag()],
+    enabled: beschikbaar && !!user && !!recipeId,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () => {
+      const { campagnes, items } = await haalLopendeCampagnes();
+      const dag = vandaag();
+      const item = items.find(
+        (i) =>
+          i.recipe_id === recipeId &&
+          campagnes.some((c) => c.id === i.campagne_id && campagneLoopt(c, dag)),
+      );
+      if (!item) return null;
+      const campagne = campagnes.find((c) => c.id === item.campagne_id)!;
+      const inhoud = await haalGesponsordeInhoud(item, campagne);
+      return inhoud ? gesponsordLabel(item.label_tekst, inhoud.partner.naam) : null;
+    },
+  });
+  if (!beschikbaar || !data) return null;
+  return (
+    <p
+      data-testid="gesponsord-label"
+      className={`flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl border-2 border-amber-300 bg-amber-50 px-3 py-2 text-[0.95rem] text-amber-950 dark:border-amber-500/50 dark:bg-amber-950/40 dark:text-amber-100 ${className ?? ""}`}
+    >
+      <span className="rounded-full bg-amber-200 px-2.5 py-0.5 font-bold dark:bg-amber-800">
+        {data.label}
+      </span>
+      <span className="font-semibold">{data.partner}</span>
+    </p>
   );
 }

@@ -73,7 +73,7 @@ import { Copy, Lock, Users } from "lucide-react";
 import { KookTimers } from "@/components/KookTimers";
 import { bewaarVoortgang, leesVoortgang, vindTimers, wisVoortgang } from "@/lib/kookstand";
 import { meldMetHerstel, useKringloopVernieuw } from "@/hooks/useAanvulling";
-import { HalfGelukt, lijstUitleg, planErbij, wijzigMenu } from "@/lib/kringloop-db";
+import { HalfGelukt, lijstUitleg, planErbij, planVervang, wijzigMenu } from "@/lib/kringloop-db";
 import { useVoorraadNamen } from "@/hooks/useVoorraadStand";
 import { isBasis, zitInVoorraad } from "@/lib/voorraad-match";
 import { soortLabel } from "@/lib/recept-keuzes";
@@ -94,6 +94,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { AllergieWaarschuwing } from "@/components/AllergieWaarschuwing";
+import { cn } from "@/lib/utils";
+import { GesponsordReceptLabel } from "@/components/ontdek/GesponsordPlek";
 import {
   IngredientMarkering,
   KookWaarschuwing,
@@ -680,6 +682,29 @@ function ReceptPage() {
   }
 
   // V2 (WP4): inplannen stuurt meteen de boodschappenlijst bij, met "Ongedaan maken".
+  async function vervangOp(planId: string) {
+    if (!user) return;
+    try {
+      const r = await wijzigMenu(user.id, planVervang(planId, recipe.id));
+      const uitleg = lijstUitleg(r.effect);
+      meldMetHerstel(
+        uitleg ? `Vervangen in je planning · ${uitleg}` : "Vervangen in je planning",
+        r.herstel,
+        vernieuwKringloop,
+      );
+      vernieuwKringloop();
+      qc.invalidateQueries({ queryKey: ["meal-plan"] });
+      qc.invalidateQueries({ queryKey: ["plan-kiezer-bezet"] });
+      setPlanOpen(false);
+    } catch (fout) {
+      toast.error(
+        fout instanceof HalfGelukt
+          ? "Dat lukte maar half. Kijk je weekmenu en lijst even na."
+          : "Vervangen lukte niet. Er is niets veranderd.",
+      );
+    }
+  }
+
   async function planOp(datum: string, moment: string, personen: number) {
     if (!user) return;
     try {
@@ -695,6 +720,7 @@ function ReceptPage() {
       );
       vernieuwKringloop();
       qc.invalidateQueries({ queryKey: ["meal-plan"] });
+      qc.invalidateQueries({ queryKey: ["plan-kiezer-bezet"] });
       setPlanOpen(false);
     } catch (fout) {
       toast.error(
@@ -998,6 +1024,7 @@ function ReceptPage() {
           {voorbereiding ? (
             <>
               <h2 className="text-paginatitel">{recipe.title}</h2>
+              <GesponsordReceptLabel recipeId={recipe.id} className="mt-3" />
               <p className="mt-3 text-xl leading-relaxed text-muted-foreground">
                 {t("Neem eerst alles wat je nodig hebt. Daarna koken we stap voor stap.")}
                 {schermTip ? (
@@ -1394,7 +1421,17 @@ function ReceptPage() {
             />
 
             {planOpen ? (
-              <PlanKiezer momenten={momenten} servings={recipe.servings} onKies={planOp} />
+              <PlanKiezer
+                momenten={momenten}
+                servings={recipe.servings}
+                onKies={planOp}
+                onVervang={vervangOp}
+                waarschuwing={
+                  veiligOordeel?.hard.some((o) => o.soort !== "dieet")
+                    ? `${veiligOordeel.titel ?? "Niet geschikt voor wie meeëet"}`
+                    : null
+                }
+              />
             ) : null}
 
             {/* Fase 2: recept van een video — alleen de link, geen ingesloten speler. */}
@@ -1438,6 +1475,8 @@ function ReceptPage() {
 
         {/* V2: geen tabbladen meer — ingrediënten en bereiding in één oogopslag.
             Desktop: ingrediënten blijven in beeld terwijl je de stappen leest. */}
+        {/* A-020: betaalde inhoud blijft gelabeld, ook op het recept zelf. */}
+        <GesponsordReceptLabel recipeId={recipe.id} />
         <AllergieWaarschuwing ingredienten={ingredients.map((i) => i.name)} titel={recipe.title} />
         {veiligPlan ? (
           <MaaltijdVeiligheid
@@ -1857,43 +1896,190 @@ function ReceptPage() {
   );
 }
 
+type Bezet = { id: string; plan_date: string; meal_type: string; titel: string };
+
+/**
+ * A-022 — inplannen vanaf een recept: dagknoppen voor deze en volgende week (met wat er al
+ * staat), in plaats van een kaal datumveld. Staat er al iets op dat moment, dan vraagt Foodlo
+ * "vervangen of erbij?". Een andere datum kan nog altijd via het datumveld.
+ */
 function PlanKiezer({
   momenten,
   servings,
   onKies,
+  onVervang,
+  waarschuwing = null,
 }: {
   momenten: string[];
   servings: number;
   onKies: (datum: string, moment: string, personen: number) => void;
+  onVervang: (planId: string) => void;
+  /** A-037: mogelijk een allergie bij wie meeëet → eerst een korte bevestiging. */
+  waarschuwing?: string | null;
 }) {
+  const { user } = useAuth();
+  const [bevestig, setBevestig] = useState<null | (() => void)>(null);
+  const metBevestiging = (doe: () => void) => (waarschuwing ? setBevestig(() => doe) : doe());
   // Lokale datum (niet UTC): anders stond tussen middernacht en 1-2 u 's nachts "gisteren" klaar.
-  const [datum, setDatum] = useState(() => {
+  const dagTekst = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const dagen = useMemo(() => {
     const nu = new Date();
-    return `${nu.getFullYear()}-${String(nu.getMonth() + 1).padStart(2, "0")}-${String(nu.getDate()).padStart(2, "0")}`;
-  });
+    return Array.from({ length: 14 }, (_, i) => {
+      const d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() + i, 12);
+      return dagTekst(d);
+    });
+  }, []);
+  const [datum, setDatum] = useState(dagen[0]!);
   const [moment, setMoment] = useState<string>(momenten[momenten.length - 1] ?? "avondeten");
   const [personen, setPersonen] = useState(servings > 0 ? servings : 4);
+  const [andere, setAndere] = useState(false);
+  const { data: bezet = [] } = useQuery({
+    queryKey: ["plan-kiezer-bezet", user?.id, dagen[0]],
+    enabled: !!user,
+    queryFn: async (): Promise<Bezet[]> => {
+      const { data } = await supabase
+        .from("meal_plan")
+        .select("id, plan_date, meal_type, custom_title, recipes(title)")
+        .eq("user_id", user!.id)
+        .is("group_id", null)
+        .gte("plan_date", dagen[0]!)
+        .lte("plan_date", dagen[dagen.length - 1]!);
+      return (
+        (data ?? []) as unknown as {
+          id: string;
+          plan_date: string;
+          meal_type: string;
+          custom_title: string | null;
+          recipes: { title: string } | null;
+        }[]
+      ).map((r) => ({
+        id: r.id,
+        plan_date: r.plan_date,
+        meal_type: r.meal_type,
+        titel: r.recipes?.title ?? r.custom_title ?? "Iets gepland",
+      }));
+    },
+  });
+  const opDag = (d: string) => bezet.filter((b) => b.plan_date === d);
+  // Standaard de eerste dag waar dit moment nog vrij is (niet stil een tweede gerecht vandaag).
+  const [zelfGekozen, setZelfGekozen] = useState(false);
+  const eersteVrij = dagen.find(
+    (d) => !bezet.some((b) => b.plan_date === d && b.meal_type === moment),
+  );
+  useEffect(() => {
+    if (!zelfGekozen && eersteVrij) setDatum(eersteVrij);
+  }, [zelfGekozen, eersteVrij]);
+  const botsing = bezet.find((b) => b.plan_date === datum && b.meal_type === moment);
+  const naam = (d: string, i: number) => {
+    if (i === 0) return "Vandaag";
+    if (i === 1) return "Morgen";
+    const x = new Date(`${d}T12:00:00`);
+    return x.toLocaleDateString("nl-BE", { weekday: "short", day: "numeric" }).replace(".", "");
+  };
   return (
-    <div className="space-y-3 rounded-2xl border border-border bg-card p-4">
-      <input
-        type="date"
-        value={datum}
-        onChange={(e) => setDatum(e.target.value)}
-        aria-label="Datum"
-        className="h-14 w-full min-w-0 max-w-full rounded-xl border border-input bg-background px-3 text-base"
-      />
-      <select
-        value={moment}
-        onChange={(e) => setMoment(e.target.value)}
-        aria-label="Maaltijd"
-        className="h-14 w-full rounded-xl border border-input bg-background px-3 text-base"
-      >
-        {momenten.map((m) => (
-          <option key={m} value={m}>
-            {m}
-          </option>
-        ))}
-      </select>
+    <div
+      className="space-y-4 rounded-2xl border border-border bg-card p-4"
+      data-testid="plan-kiezer"
+    >
+      <div>
+        <p className="text-base font-semibold" id="plan-dag-titel">
+          Welke dag?
+        </p>
+        <div
+          role="group"
+          aria-labelledby="plan-dag-titel"
+          className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2"
+        >
+          {dagen.map((d, i) => {
+            const al = opDag(d);
+            const aan = !andere && d === datum;
+            return (
+              <button
+                key={d}
+                type="button"
+                aria-pressed={aan}
+                onClick={() => {
+                  setAndere(false);
+                  setZelfGekozen(true);
+                  setDatum(d);
+                }}
+                className={cn(
+                  "flex min-h-14 flex-col items-start rounded-xl px-3 py-2 text-left text-base",
+                  aan ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-muted",
+                )}
+              >
+                <span className="font-semibold first-letter:uppercase">{naam(d, i)}</span>
+                <span
+                  className={cn(
+                    "text-[0.9rem] leading-snug",
+                    aan ? "opacity-90" : "text-muted-foreground",
+                  )}
+                >
+                  {al.length ? `${al.length} gepland` : "Nog vrij"}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <button
+          type="button"
+          onClick={() => setAndere((a) => !a)}
+          aria-expanded={andere}
+          className="mt-2 inline-flex min-h-11 items-center text-base font-semibold text-primary underline underline-offset-4"
+        >
+          Andere datum
+        </button>
+        {andere ? (
+          <input
+            type="date"
+            value={datum}
+            onChange={(e) => {
+              setZelfGekozen(true);
+              setDatum(e.target.value);
+            }}
+            aria-label="Datum"
+            className="mt-1 h-14 w-full min-w-0 max-w-full rounded-xl border border-input bg-background px-3 text-base"
+          />
+        ) : null}
+      </div>
+      {momenten.length > 1 ? (
+        <div>
+          <p className="text-base font-semibold" id="plan-moment-titel">
+            Welke maaltijd?
+          </p>
+          <div
+            role="group"
+            aria-labelledby="plan-moment-titel"
+            className="mt-2 flex flex-wrap gap-2"
+          >
+            {momenten.map((m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={m === moment}
+                onClick={() => setMoment(m)}
+                className={cn(
+                  "min-h-12 rounded-full px-4 text-base font-semibold first-letter:uppercase",
+                  m === moment
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-secondary hover:bg-muted",
+                )}
+              >
+                {m}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      {opDag(datum).length && !botsing ? (
+        <p className="text-[0.95rem] text-muted-foreground">
+          Al op die dag:{" "}
+          {opDag(datum)
+            .map((b) => `${b.titel} (${b.meal_type})`)
+            .join(", ")}
+        </p>
+      ) : null}
       <div className="flex items-center justify-between gap-3 rounded-xl bg-secondary p-2">
         <span className="text-base font-medium">Voor hoeveel personen?</span>
         <div className="flex items-center gap-2">
@@ -1916,9 +2102,72 @@ function PlanKiezer({
           </Button>
         </div>
       </div>
-      <Button onClick={() => onKies(datum, moment, personen)} className="h-16 w-full text-lg">
-        Zet in planning
-      </Button>
+      {botsing ? (
+        <div
+          role="alert"
+          data-testid="plan-bezet"
+          className="space-y-2 rounded-xl border-2 border-honing bg-honing-zacht p-3"
+        >
+          <p className="text-base">
+            Op die dag staat bij {botsing.meal_type} al <strong>{botsing.titel}</strong>. Vervangen
+            of erbij zetten?
+          </p>
+          <div className="grid gap-2 min-[420px]:grid-cols-2">
+            <Button
+              className="h-14 text-base"
+              onClick={() => metBevestiging(() => onVervang(botsing.id))}
+            >
+              Vervang {botsing.titel}
+            </Button>
+            <Button
+              variant="outline"
+              className="h-14 text-base"
+              onClick={() => metBevestiging(() => onKies(datum, moment, personen))}
+            >
+              Zet het erbij
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <Button
+          onClick={() => metBevestiging(() => onKies(datum, moment, personen))}
+          className="h-16 w-full text-lg"
+        >
+          Zet in planning
+        </Button>
+      )}
+      {bevestig ? (
+        <div
+          role="alertdialog"
+          aria-labelledby="plan-bevestig-titel"
+          data-testid="plan-bevestig"
+          className="space-y-2 rounded-xl border-l-4 border-terracotta bg-terracotta-zacht p-3"
+        >
+          <p id="plan-bevestig-titel" className="text-base font-bold">
+            {waarschuwing}. Toch inplannen?
+          </p>
+          <p className="text-[0.95rem]">
+            Er staat mogelijk een allergeen in. Na het inplannen kan je kiezen wie niet meeëet of
+            een vervanger zoeken.
+          </p>
+          <div className="grid gap-2 min-[420px]:grid-cols-2">
+            <Button
+              variant="outline"
+              className="h-14 border-2 text-base"
+              onClick={() => {
+                const doe = bevestig;
+                setBevestig(null);
+                doe();
+              }}
+            >
+              Toch inplannen
+            </Button>
+            <Button variant="ghost" className="h-14 text-base" onClick={() => setBevestig(null)}>
+              Niet inplannen
+            </Button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

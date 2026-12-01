@@ -2,7 +2,7 @@
  * Productaudit V2, deel 2 — de planner: lege dagen zeggen waarom en wat je kan doen (A-002/A-003).
  * Gezin Peeters met maar 3 recepten (nep-databank); klok op een zondag.
  */
-import { expect, meldAan, resetDemo, test } from "./helpers";
+import { expect, meldAan, nepDb, resetDemo, test } from "./helpers";
 import { alleenDeze, naarSamenstellen, RECEPTEN, ZONDAG } from "./planner-scenario";
 
 test.describe.configure({ timeout: 180_000 });
@@ -47,4 +47,25 @@ test("A-002/A-003: lege dagen bovenaan samengevat, per dag waarom, en een uitweg
       .poll(async () => page.locator('li[data-status="leeg"]').count())
       .toBeLessThan(voor);
   }
+});
+
+test("A-004: volgende week bewaren vraagt 'Nu al op je lijst zetten?' en doet het ook", async ({
+  page,
+}) => {
+  await alleenDeze(RECEPTEN);
+  await naarSamenstellen(page);
+  // Twee weken: de tweede week ligt zeker verder dan 7 dagen vooruit.
+  await page.getByRole("button", { name: "Twee weken" }).click();
+  await page.getByRole("button", { name: /^Stel mijn menu samen/ }).click();
+  await expect(page.locator('li[data-status="gekozen"]').first()).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Bewaar dit menu" }).click();
+  const vraag = page.getByTestId("nu-op-lijst");
+  await expect(vraag).toBeVisible({ timeout: 30_000 });
+  await expect(vraag).toContainText("verder dan 7 dagen vooruit");
+  const voor = ((await nepDb())["shopping_items"] ?? []).length;
+  await vraag.getByRole("button", { name: "Ja, zet ze op mijn lijst" }).click();
+  await expect(page.getByText(/Op je lijst gezet/)).toBeVisible({ timeout: 20_000 });
+  await expect
+    .poll(async () => ((await nepDb())["shopping_items"] ?? []).length)
+    .toBeGreaterThan(voor);
 });

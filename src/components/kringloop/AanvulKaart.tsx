@@ -87,8 +87,8 @@ export function AanvulKaart({ toonKlaar = false }: { toonKlaar?: boolean }) {
 }
 
 /**
- * B1 — compacte versie onder je lijst (telefoon en tablet): één regel, één knop.
- * De lijst zelf blijft bovenaan; dit is een voorstel, geen kop.
+ * B1/A-027 — compacte versie bovenaan je lijst (telefoon en tablet): je lijst volgt je weekmenu
+ * niet vanzelf, dus zegt Foodlo hier meteen hoeveel er nog ontbreekt, met één knop.
  */
 export function AanvulRegel() {
   const { data, zetOpLijst } = useAanvulling();
@@ -98,21 +98,20 @@ export function AanvulRegel() {
   return (
     <section
       aria-label="Boodschappen voor je komende maaltijden"
-      className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[1.25rem] bg-honing-zacht px-4 py-3"
+      data-testid="aanvul-regel"
+      className="space-y-2 rounded-[1.25rem] border-2 border-honing bg-honing-zacht px-4 py-3"
     >
-      <p className="min-w-0 flex-1 basis-[12rem] text-base">
+      <p className="text-base">
         <strong className="font-semibold">
-          {aantal} {aantal === 1 ? "ding ontbreekt" : "dingen ontbreken"}
+          Je weekmenu vraagt nog {aantal} {aantal === 1 ? "ding" : "dingen"}
         </strong>{" "}
-        voor je komende maaltijden
+        die niet op je lijst {aantal === 1 ? "staat" : "staan"} (wat je in huis hebt, is al
+        afgetrokken).
       </p>
-      <div className="flex flex-wrap items-center gap-1">
-        <Button asChild variant="ghost" size="sm" className="h-11">
-          <Link to="/aanvullen">Bekijk</Link>
-        </Button>
+      <div className="flex flex-wrap items-center gap-2">
         <Button
-          size="sm"
-          className="h-11"
+          variant="outline"
+          className="h-12 border-2 border-foreground/40 bg-card text-base font-semibold"
           disabled={bezig}
           onClick={async () => {
             setBezig(true);
@@ -121,7 +120,10 @@ export function AanvulRegel() {
           }}
         >
           {bezig ? <Loader2 className="animate-spin" /> : <ShoppingCart />}
-          Zet erop
+          Zet ze op mijn lijst
+        </Button>
+        <Button asChild variant="ghost" className="h-12 text-base">
+          <Link to="/aanvullen">Eerst bekijken</Link>
         </Button>
       </div>
     </section>

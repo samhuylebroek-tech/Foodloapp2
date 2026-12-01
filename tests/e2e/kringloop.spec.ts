@@ -37,7 +37,8 @@ test("S1 slim aanvullen: in huis apart, weglaten met één tik, rest op de lijst
   extern,
 }) => {
   await page.goto("/planner");
-  await page.getByRole("link", { name: "Slim aanvullen" }).click();
+  // A-006: op Week heet de knop nu naar wat hij doet; de pagina blijft "Slim aanvullen".
+  await page.getByRole("link", { name: "Zet wat je nodig hebt op je lijst" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Slim aanvullen" })).toBeVisible();
 
   // Wat in huis is (pompoen) staat apart en niet aangevinkt; niet bij "nog kopen".
@@ -120,7 +121,11 @@ test("de volledige kringloop: aanvullen → winkelen → voorraad → koken → 
   const vinkAlles = page.getByRole("button", { name: /^Alles in .* afvinken$/ });
   await expect(vinkAlles.first()).toBeVisible();
   while ((await vinkAlles.count()) > 0) {
-    await vinkAlles.first().click();
+    // De knop kan verdwijnen tussen tellen en tikken (laatste afdeling afgevinkt): dan opnieuw tellen.
+    await vinkAlles
+      .first()
+      .click({ timeout: 5_000 })
+      .catch(() => undefined);
     await page.waitForTimeout(150);
   }
   await expect.poll(async () => (await open()).length).toBe(0);

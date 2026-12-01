@@ -1706,6 +1706,11 @@ function BoodschappenPage() {
           // B1 — lijst eerst. Telefoon: lijst bovenaan, invoer vast onderaan, de rest ná de lijst.
           // Tablet: invoer bovenaan, dan de lijst. Desktop: lijst links, toevoegen en aanvullen rechts.
           <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8">
+            {/* A-027: de lijst volgt je weekmenu niet vanzelf; zeg het meteen bovenaan (telefoon
+                en tablet; desktop: de volle kaart in de zijkolom). */}
+            <div className="lg:hidden">
+              <AanvulRegel />
+            </div>
             {/* Snel toevoegen: op de telefoon vast onderaan, binnen bereik van de duim. */}
             <section
               aria-label="Iets toevoegen"
@@ -2090,10 +2095,7 @@ function BoodschappenPage() {
               aria-label="Meer voor je lijst"
               className="space-y-5 lg:col-start-2 lg:row-start-2"
             >
-              {/* Aanvullen: compact onder de lijst; op desktop de volle kaart in de zijkolom. */}
-              <div className="lg:hidden">
-                <AanvulRegel />
-              </div>
+              {/* Aanvullen: op desktop de volle kaart in de zijkolom (telefoon: bovenaan, A-027). */}
               <div className="hidden lg:block">
                 <AanvulKaart />
               </div>

@@ -1379,6 +1379,7 @@ function PlannerPage() {
     const datum = new Date(`${dag}T12:00:00`);
     const voorbij = dag < vandaag;
     const alleMomenten = [...new Set([...momenten, ...items.map((p) => p.meal_type)])];
+    const vrijeMomenten = alleMomenten.filter((m) => !items.some((p) => p.meal_type === m));
     const titel = datum.toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long" });
     const kaart = (p: PlanRow) => (
       <li key={p.id} className="paneel @container p-3">
@@ -1476,32 +1477,39 @@ function PlannerPage() {
     );
     return (
       <div className="space-y-4">
-        <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
-          <div className="min-w-0 flex-1 basis-52">
-            {groot ? (
+        {/* A-005: "Hele week" naast het kleine label, niet op een eigen regel onder de titel. */}
+        <div className="space-y-0.5">
+          {groot ? (
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
               <p className="text-base font-semibold text-muted-foreground">
                 {dag === vandaag ? "Vandaag" : voorbij ? "Voorbij" : dag === datumTekst(new Date(Date.now() + 86400000)) ? "Morgen" : "Gepland"}
               </p>
-            ) : null}
-            <h2 id={`dag-${dag}`} className="text-sectietitel first-letter:uppercase">
-              {titel}
-              {!groot && dag === vandaag ? <span className="ml-2 align-middle text-base font-semibold text-honing-foreground"> · vandaag</span> : null}
-            </h2>
-          </div>
-          {groot ? (
-            <Button
-              variant="ghost"
-              onClick={() => setHeleWeek(true)}
-              className="h-11 min-h-11 shrink-0 px-3 text-base md:hidden"
-            >
-              Hele week
-            </Button>
+              <Button
+                variant="ghost"
+                onClick={() => setHeleWeek(true)}
+                className="-my-1 h-11 min-h-11 shrink-0 px-3 text-base md:hidden"
+              >
+                Hele week
+              </Button>
+            </div>
           ) : null}
+          <h2 id={`dag-${dag}`} className="text-sectietitel first-letter:uppercase">
+            {titel}
+            {!groot && dag === vandaag ? (
+              <span className="ml-2 align-middle text-base font-semibold text-honing-foreground">
+                {" "}
+                · vandaag
+              </span>
+            ) : null}
+          </h2>
         </div>
         {alleMomenten.map((m) => {
           const bij = items.filter((p) => p.meal_type === m);
           // Eén algemeen moment en al iets gepland: geen leeg vak erbij.
           if (!bij.length && items.length && momenten.length === 1) return null;
+          // A-005/A-008: staat er al iets op deze dag, dan krijgen lege momenten geen groot vak
+          // meer bovenaan; ze staan als kleine knoppen onder het geplande gerecht ("Nog vrij").
+          if (!bij.length && items.length && !voorbij) return null;
           return (
             <div key={m} className="space-y-2">
               <h3 className="px-1 text-[0.95rem] font-bold text-muted-foreground first-letter:uppercase">{m}</h3>
@@ -1517,6 +1525,23 @@ function PlannerPage() {
             </div>
           );
         })}
+        {items.length && !voorbij && momenten.length > 1 && vrijeMomenten.length ? (
+          <div className="flex flex-wrap items-center gap-2" data-testid="nog-vrij">
+            <span className="px-1 text-[0.95rem] font-bold text-muted-foreground">Nog vrij:</span>
+            {vrijeMomenten.map((m) => (
+              <Button
+                key={m}
+                variant="outline"
+                onClick={() => setKiezen({ datum: dag, moment: m })}
+                aria-label={`Gerecht toevoegen: ${m}`}
+                className="h-12 min-h-12 gap-2 rounded-full border-dashed px-4 text-base"
+              >
+                <Plus className="size-5" aria-hidden />
+                <span className="first-letter:uppercase">{m}</span>
+              </Button>
+            ))}
+          </div>
+        ) : null}
       </div>
     );
   }
@@ -1539,12 +1564,17 @@ function PlannerPage() {
       <div className="space-y-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-x-6 lg:gap-y-6 lg:space-y-0">
         {/* Kopregel: welke planning en opties (desktop: rechts naast de weekkeuze) */}
         {gezin ? (
-          <div className="flex items-center gap-2 lg:col-start-2 lg:row-start-1 lg:self-center">
+          <div className="-my-3 flex items-center gap-2 lg:col-start-2 lg:row-start-1 lg:my-0 lg:self-center">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="h-12 min-w-0 flex-1 justify-start gap-2 px-2 text-base font-semibold">
+                <Button
+                  variant="ghost"
+                  className="h-auto min-h-12 min-w-0 flex-1 justify-start gap-2 whitespace-normal px-2 text-left text-base font-semibold"
+                >
                   {weergave === "gezin" ? <Users className="size-5 shrink-0" /> : <CalendarDays className="size-5 shrink-0" />}
-                  <span className="truncate">{weergave === "gezin" ? gezin.naam : "Mijn planning"}</span>
+                  <span className="min-w-0 break-words">
+                    {weergave === "gezin" ? gezin.naam : "Mijn planning"}
+                  </span>
                   <ChevronRight className="size-4 shrink-0 rotate-90" />
                 </Button>
               </DropdownMenuTrigger>
@@ -1625,7 +1655,11 @@ function PlannerPage() {
             </button>
           ) : null}
           {/* P6: bij grote tekst (smal kader in rem) twee rijen (4 + 3) in plaats van zeven krappe kolommen. */}
-          <div className="mt-2 grid grid-cols-4 gap-1 @[20rem]:grid-cols-7 md:hidden" role="tablist" aria-label="Dag kiezen">
+          <div
+            className="mt-2 grid grid-cols-4 gap-1 @[18rem]:grid-cols-7 md:hidden"
+            role="tablist"
+            aria-label="Dag kiezen"
+          >
             {week.map((dag) => {
               const d = new Date(`${dag}T12:00:00`);
               const actief = !heleWeek && dag === gekozenDag;
@@ -1694,17 +1728,6 @@ function PlannerPage() {
           />
         ) : null}
 
-        {/* Werkstroom F: geschatte kost van de week en waarschuwing boven het weekbudget. */}
-        <WeekBudget
-          plan={plan.map((p) => ({
-            id: p.id,
-            recipe_id: p.recipe_id,
-            personen: p.personen ?? null,
-            servings: p.recipes?.servings ?? null,
-          }))}
-          week={eigenMenu && weekVerschil >= 0 ? datumTekst(weekStart) : undefined}
-        />
-
         {weekRaster()}
         {tablet ? (
           <TabletWeek
@@ -1748,6 +1771,18 @@ function PlannerPage() {
           </section>
         )}
 
+        {/* Werkstroom F: geschatte kost van de week. A-005: onder de dag, zodat het eerste
+            gerecht op een telefoon (390 px) boven de vouw staat. */}
+        <WeekBudget
+          plan={plan.map((p) => ({
+            id: p.id,
+            recipe_id: p.recipe_id,
+            personen: p.personen ?? null,
+            servings: p.recipes?.servings ?? null,
+          }))}
+          week={eigenMenu && weekVerschil >= 0 ? datumTekst(weekStart) : undefined}
+        />
+
         {/* P5: "Wie veranderde wat" deze week — alleen in het gezinsweekmenu (alleen gezinsleden). */}
         {!eigenMenu && gezin ? (
           <WeekActiviteit groupId={gezin.id} van={week[0]!} tot={week[6]!} />
@@ -1781,9 +1816,21 @@ function PlannerPage() {
                 }
                 setKiezen({ datum: startDag, moment: momenten[momenten.length - 1] ?? "avondeten", vraagDag: true });
               }}
-              className="h-auto min-h-16 gap-2 px-3 text-base"
+              aria-describedby="uitleg-toevoegen"
+              className="h-auto min-h-16 gap-2 whitespace-normal px-3 py-2 text-base"
             >
-              <Plus className="size-5 shrink-0" /> Gerecht toevoegen
+              <span className="flex flex-col items-center">
+                <span className="flex items-center gap-2">
+                  <Plus className="size-5 shrink-0" /> Gerecht toevoegen
+                </span>
+                <span
+                  id="uitleg-toevoegen"
+                  aria-hidden
+                  className="text-[0.95rem] font-normal text-muted-foreground"
+                >
+                  Zelf kiezen
+                </span>
+              </span>
             </Button>
             <Button
               variant="outline"
@@ -1794,35 +1841,84 @@ function PlannerPage() {
                 }
                 setVoorstelOpen(true);
               }}
-              className="h-auto min-h-16 gap-2 px-3 text-base"
+              aria-describedby="uitleg-kiezen"
+              className="h-auto min-h-16 gap-2 whitespace-normal px-3 py-2 text-base"
             >
-              <Wand2 className="size-5 shrink-0" /> Laat Foodlo kiezen
+              <span className="flex flex-col items-center">
+                <span className="flex items-center gap-2">
+                  <Wand2 className="size-5 shrink-0" /> Laat Foodlo kiezen
+                </span>
+                <span
+                  id="uitleg-kiezen"
+                  aria-hidden
+                  className="text-[0.95rem] font-normal text-muted-foreground"
+                >
+                  Eén gerecht voor één dag
+                </span>
+              </span>
             </Button>
             {/* P1 Slimme planner: weekcontext (wie eet mee, weinig tijd, niet thuis…) en voorstel. */}
             {eigenMenu && weekVerschil >= 0 ? (
-              <Button asChild variant="outline" className="col-span-full h-auto min-h-16 gap-2 px-3 text-base">
-                <Link to="/week-samenstellen" search={{ week: datumTekst(weekStart) }}>
-                  <CalendarRange className="size-5 shrink-0" aria-hidden /> Stel mijn week samen
+              <Button
+                asChild
+                variant="outline"
+                className="col-span-full h-auto min-h-16 gap-2 whitespace-normal px-3 py-2 text-base"
+              >
+                <Link
+                  to="/week-samenstellen"
+                  search={{ week: datumTekst(weekStart) }}
+                  aria-describedby="uitleg-samenstellen"
+                >
+                  <span className="flex flex-col items-center">
+                    <span className="flex items-center gap-2">
+                      <CalendarRange className="size-5 shrink-0" aria-hidden /> Stel mijn week samen
+                    </span>
+                    <span
+                      id="uitleg-samenstellen"
+                      aria-hidden
+                      className="text-[0.95rem] font-normal text-muted-foreground"
+                    >
+                      Alle lege dagen in één keer
+                    </span>
+                  </span>
                 </Link>
               </Button>
             ) : null}
             {/* P4: assistent met acties; voorstel met verschillen, pas na "Doe maar" uitgevoerd. */}
             {eigenMenu && weekVerschil >= 0 ? (
-              <Button asChild variant="outline" className="col-span-full h-auto min-h-16 gap-2 px-3 text-base">
-                <Link to="/assistent" search={{ van: "week" }}>
-                  <MessageCircleQuestion className="size-5 shrink-0" aria-hidden /> Vraag de assistent
+              <Button
+                asChild
+                variant="outline"
+                className="col-span-full h-auto min-h-16 gap-2 whitespace-normal px-3 py-2 text-base"
+              >
+                <Link to="/assistent" search={{ van: "week" }} aria-describedby="uitleg-assistent">
+                  <span className="flex flex-col items-center">
+                    <span className="flex items-center gap-2">
+                      <MessageCircleQuestion className="size-5 shrink-0" aria-hidden /> Vraag de assistent
+                    </span>
+                    <span
+                      id="uitleg-assistent"
+                      aria-hidden
+                      className="text-[0.95rem] font-normal text-muted-foreground"
+                    >
+                      In je eigen woorden
+                    </span>
+                  </span>
                 </Link>
               </Button>
             ) : null}
           </div>
           {/* V2-kringloop: wat nog nodig is, min voorraad en lijst — één tik. */}
-          <Button asChild className="h-auto min-h-16 w-full flex-col gap-0.5 py-3 text-lg">
-            <Link to="/aanvullen">
-              <span className="flex items-center gap-3">
-                <ShoppingCart className="size-6 shrink-0" /> Slim aanvullen
+          <Button
+            asChild
+            className="h-auto min-h-16 w-full flex-col gap-0.5 whitespace-normal py-3 text-lg"
+          >
+            <Link to="/aanvullen" aria-describedby="uitleg-aanvullen">
+              <span className="flex items-center gap-3 text-center">
+                <ShoppingCart className="size-6 shrink-0" /> Zet wat je nodig hebt op je lijst
               </span>
-              <span className="text-base font-normal opacity-90">
-                Wat je deze week nog nodig hebt, op je lijst
+              <span id="uitleg-aanvullen" aria-hidden className="text-base font-normal opacity-90">
+                Slim aanvullen: wat je weekmenu vraagt, min wat je in huis hebt
               </span>
             </Link>
           </Button>

@@ -980,6 +980,28 @@ async function stuurLijstBij(
 }
 
 /**
+ * A-004 — "Nu op je lijst zetten?" na het bewaren van een menu dat verder dan 7 dagen vooruit
+ * ligt (bv. op zondag de volgende week plannen). Zelfde berekening als het bijsturen (voorraad en
+ * wat al op de lijst staat gaan eraf), maar tot de laatste geplande dag. Met ongedaan maken.
+ */
+export async function zetGeplandOpLijst(
+  userId: string,
+  stappen: PlanStap[],
+): Promise<{ effect: LijstEffect; herstel: Herstel }> {
+  const vandaag = lokaleDatum();
+  const relevant = stappen.filter((e) => e.recipe_id && e.plan_date >= vandaag);
+  const toegevoegd = [...new Set(relevant.map((e) => e.recipe_id!))];
+  if (!toegevoegd.length) return { effect: { ...GEEN_EFFECT }, herstel: async () => undefined };
+  const tot = relevant
+    .map((e) => e.plan_date)
+    .sort()
+    .at(-1)!;
+  const listId = (await vindLijst(userId)) ?? (await zorgVoorLijst(userId));
+  const r = await bijstuurRonde({ userId, listId, vandaag, tot, toegevoegd, weggehaald: [] });
+  return { effect: r.effect, herstel: eenmalig(() => draaiTerug([r.herstel])) };
+}
+
+/**
  * Weekmenu wijzigen én de lijst meteen bijsturen, als één actie:
  * - lukt de lijst niet, dan wordt de menuwijziging teruggedraaid (niets half);
  * - "Ongedaan maken" zet menu én lijst terug, en werkt maar één keer.

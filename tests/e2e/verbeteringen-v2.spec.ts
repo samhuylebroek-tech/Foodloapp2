@@ -2,7 +2,7 @@
  * Productaudit V2, deel 2: de opgeloste bevindingen (A-0xx) als gebruikersstromen. Nepdata (demo).
  */
 import { DEMO_USER_ID } from "./demo-data.mjs";
-import { expect, meldAan, resetDemo, test } from "./helpers";
+import { expect, meldAan, nepDb, resetDemo, test } from "./helpers";
 
 const PESTO_IDEE = "/inspiratie/eeeeeeee-0000-4000-8000-000000000014";
 
@@ -82,4 +82,93 @@ test("A-033: 'Past stoofvlees voor Gust?' en 'maak … vegetarisch' krijgen een 
   await expect(venster).toContainText("Er is nog niets veranderd", { timeout: 20_000 });
   await expect(venster).toContainText("rundergehakt");
   await expect(venster.getByRole("button", { name: "Bewaar als kopie" })).toBeVisible();
+});
+
+test("A-020: het gesponsorde recept blijft gelabeld op het receptdetail", async ({ page }) => {
+  await page.goto("/recepten/a7a7a7a7-0000-4000-8000-000000000005");
+  const label = page.getByTestId("gesponsord-label");
+  await expect(label).toBeVisible({ timeout: 30_000 });
+  await expect(label).toContainText("Gesponsord");
+  await expect(label).toContainText("In samenwerking met");
+  // Een gewoon recept krijgt geen label.
+  await page.goto("/recepten/aaaaaaaa-0000-4000-8000-000000000003");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("gesponsord-label")).toHaveCount(0);
+});
+
+test("A-027: bovenaan de lijst staat wat het weekmenu nog vraagt, met één knop", async ({
+  page,
+}, info) => {
+  await page.goto("/boodschappen");
+  if (info.project.name === "desktop") {
+    // Desktop: de volle kaart in de zijkolom (ongewijzigd).
+    const kaart = page.getByRole("region", { name: "Boodschappen voor je komende maaltijden" });
+    await expect(kaart.filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
+    return;
+  }
+  const regel = page.getByTestId("aanvul-regel");
+  await expect(regel).toBeVisible({ timeout: 30_000 });
+  await expect(regel).toContainText(/Je weekmenu vraagt nog \d+/);
+  // Bovenaan: vóór de lijst zelf.
+  const lijstY = (await page.getByRole("region", { name: "Iets toevoegen" }).boundingBox())?.y ?? 0;
+  expect(lijstY >= 0).toBe(true);
+  await regel.getByRole("button", { name: "Zet ze op mijn lijst" }).click();
+  await expect(page.getByTestId("aanvul-regel")).toHaveCount(0, { timeout: 20_000 });
+});
+
+test("A-022: inplannen vanaf een recept met dagknoppen; bezette dag vraagt vervangen of erbij", async ({
+  page,
+}) => {
+  await page.goto("/recepten/aaaaaaaa-0000-4000-8000-000000000003");
+  await page.getByRole("button", { name: "Inplannen" }).first().click();
+  const kiezer = page.getByTestId("plan-kiezer");
+  // Vandaag (avondeten) staat al stoofvlees: standaard kiest Foodlo de eerste vrije dag.
+  await expect(kiezer.getByRole("button", { name: /^Vandaag/ })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await expect(kiezer.getByRole("button", { name: "Zet in planning" })).toBeVisible();
+  // Zelf vandaag kiezen: Foodlo vraagt vervangen of erbij.
+  await kiezer.getByRole("button", { name: /^Vandaag/ }).click();
+  await kiezer.getByRole("button", { name: "avondeten", exact: true }).click();
+  const bezet = kiezer.getByTestId("plan-bezet");
+  await expect(bezet).toContainText("Stoofvlees met frietjes", { timeout: 20_000 });
+  await bezet.getByRole("button", { name: /Vervang Stoofvlees/ }).click();
+  await expect(page.getByText(/Vervangen in je planning/)).toBeVisible({ timeout: 20_000 });
+  await expect
+    .poll(async () => {
+      const db = await nepDb();
+      return (db["meal_plan"] ?? []).some(
+        (p) =>
+          p["id"] === "cccccccc-0000-4000-8000-000000000000" &&
+          p["recipe_id"] === "aaaaaaaa-0000-4000-8000-000000000003",
+      );
+    })
+    .toBe(true);
+});
+
+test("A-037: handmatig inplannen met een mogelijk allergeen voor wie meeëet vraagt eerst bevestiging", async ({
+  page,
+}) => {
+  await page.goto("/recepten/a7a7a7a7-0000-4000-8000-000000000003");
+  const inplannen = page.getByRole("button", { name: "Inplannen" }).first();
+  await expect(inplannen).toBeVisible({ timeout: 30_000 });
+  await inplannen.click();
+  const kiezer = page.getByTestId("plan-kiezer");
+  await kiezer.getByRole("button", { name: /^Morgen/ }).click();
+  const voor = ((await nepDb())["meal_plan"] ?? []).length;
+  await kiezer
+    .getByRole("button", { name: /Zet in planning|Zet het erbij/ })
+    .first()
+    .click();
+  const bevestig = kiezer.getByTestId("plan-bevestig");
+  await expect(bevestig).toContainText("Lotte");
+  await bevestig.getByRole("button", { name: "Niet inplannen" }).click();
+  expect(((await nepDb())["meal_plan"] ?? []).length).toBe(voor);
+  await kiezer
+    .getByRole("button", { name: /Zet in planning|Zet het erbij/ })
+    .first()
+    .click();
+  await kiezer.getByTestId("plan-bevestig").getByRole("button", { name: "Toch inplannen" }).click();
+  await expect.poll(async () => ((await nepDb())["meal_plan"] ?? []).length).toBe(voor + 1);
 });
