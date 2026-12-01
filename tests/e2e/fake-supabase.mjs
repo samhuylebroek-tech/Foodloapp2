@@ -276,7 +276,14 @@ const server = http.createServer((req, res) => {
       )
         ? String(body.refresh_token).slice("nep-refresh:".length).split(":")
         : [undefined, undefined];
-      const aanmeldSub = demoLogin ? TEST_USER.id : extraSub;
+      // A-039: wie in de demo een account maakte, kan zich daarmee ook weer aanmelden.
+      const eigenAccount = db
+        .t("__accounts")
+        .find(
+          (a) =>
+            a.email === String(body?.email ?? "").toLowerCase() && a.password === body?.password,
+        );
+      const aanmeldSub = demoLogin ? TEST_USER.id : (extraSub ?? eigenAccount?.id);
       if (aanmeldSub && verwijderd(aanmeldSub)) {
         return stuur(res, 400, {
           code: 400,
@@ -359,10 +366,41 @@ const server = http.createServer((req, res) => {
           msg: "User already registered",
         });
       }
-      return stuur(res, 422, {
-        code: 422,
-        error_code: "weak_password",
-        msg: "Password should be at least 6 characters.",
+      // A-039: een echte (verzonnen) registratie: een nieuwe, lege gebruiker met een sessie
+      // (zoals Supabase zonder e-mailbevestiging). Alleen een te kort wachtwoord wordt geweigerd.
+      const email = String(body?.email ?? "")
+        .trim()
+        .toLowerCase();
+      if (String(body?.password ?? "").length < 6) {
+        return stuur(res, 422, {
+          code: 422,
+          error_code: "weak_password",
+          msg: "Password should be at least 6 characters.",
+        });
+      }
+      if (email === TEST_USER.email || db.t("__accounts").some((a) => a.email === email)) {
+        return stuur(res, 422, {
+          code: 422,
+          error_code: "user_already_exists",
+          msg: "User already registered",
+        });
+      }
+      const id = randomUUID();
+      const meta = body?.data ?? {};
+      db.t("__accounts").push({ id, email, password: body?.password });
+      db.t("profiles").push({
+        id,
+        display_name: meta.display_name ?? email.split("@")[0],
+        created_at: new Date().toISOString(),
+      });
+      const sessie = nieuweSessie(id);
+      return stuur(res, 200, {
+        access_token: maakToken(id, { sessie }),
+        refresh_token: `nep-refresh:${id}:${sessie}`,
+        token_type: "bearer",
+        expires_in: 86400,
+        expires_at: Math.floor(Date.now() / 1000) + 86400,
+        user: { ...TEST_USER, id, email, user_metadata: meta },
       });
     }
     if (url.pathname === "/auth/v1/recover") return stuur(res, 200, {});
@@ -399,7 +437,13 @@ const server = http.createServer((req, res) => {
           .t("__factoren")
           .filter((f) => f.user_id === sub)
           .map(({ user_id: _u, ...f }) => f);
-        return stuur(res, 200, { ...TEST_USER, id: sub, factors });
+        const account = db.t("__accounts").find((a) => a.id === sub);
+        return stuur(res, 200, {
+          ...TEST_USER,
+          id: sub,
+          ...(account ? { email: account.email, user_metadata: {} } : {}),
+          factors,
+        });
       }
       return stuur(res, 401, { code: 401, error_code: "bad_jwt", msg: "invalid JWT" });
     }

@@ -7,8 +7,11 @@ import {
   Check,
   Clock3,
   Coins,
+  Compass,
   Info,
   PartyPopper,
+  Plus,
+  Repeat2,
   Soup,
   Sparkles,
   Users,
@@ -27,6 +30,7 @@ import {
   type AlternatiefSoort,
   type DagChip,
   type DagUitkomst,
+  type LegeDagUitleg,
   type MenuVoorstel,
 } from "@/lib/planner/engine";
 import { cn } from "@/lib/utils";
@@ -175,8 +179,18 @@ export function DagContextKaart({
   );
 }
 
+/** Gevulde en lege plaatsen (dagen of maaltijden) in een voorstel; niet thuis/restjes tellen niet. */
+function plaatsen(menu: MenuVoorstel) {
+  const gevuld = menu.dagen.filter((d) => d.status === "gekozen").length;
+  const leeg = menu.dagen.filter((d) => d.status === "leeg").length;
+  const datums = new Set(menu.dagen.map((d) => d.datum));
+  const woord = datums.size === menu.dagen.length ? "dagen" : "maaltijden";
+  return { gevuld, leeg, woord, enkel: woord === "dagen" ? "dag" : "maaltijd" };
+}
+
 export function MenuSamenvatting({ menu }: { menu: MenuVoorstel }) {
   const over = menu.budget?.status === "over";
+  const { gevuld, leeg, woord } = plaatsen(menu);
   return (
     <section
       aria-label="Kost van dit menu"
@@ -193,6 +207,7 @@ export function MenuSamenvatting({ menu }: { menu: MenuVoorstel }) {
           {menu.kost.geschat + menu.kost.nietGeschat === 0
             ? "Nog geen gerecht gekozen"
             : `Dit menu ≈ ${euro(menu.kost.totaal)} (schatting)`}
+          {leeg > 0 && gevuld > 0 ? ` voor ${gevuld} van ${gevuld + leeg} ${woord}` : ""}
           {menu.budget ? ` · budget ${euro(menu.budget.bedrag)}` : ""}
         </p>
         {menu.budget ? (
@@ -220,6 +235,64 @@ export function MenuSamenvatting({ menu }: { menu: MenuVoorstel }) {
   );
 }
 
+/**
+ * A-002/A-003 — bovenaan het voorstel: hoeveel dagen leeg bleven en wat je kan doen. Allergie
+ * en dieet versoepelt Foodlo nooit; "twee keer" en nieuwe recepten wel.
+ */
+export function LegeDagenSamenvatting({
+  menu,
+  onTweeKeer,
+}: {
+  menu: MenuVoorstel;
+  /** Alleen als minstens één dag leeg bleef door "niet twee keer". */
+  onTweeKeer?: (() => void) | undefined;
+}) {
+  const { leeg, woord, enkel } = plaatsen(menu);
+  if (!leeg) return null;
+  const herhaling = menu.dagen.some((d) => d.status === "leeg" && d.krapste === "herhaling");
+  return (
+    <section
+      aria-labelledby="lege-dagen-titel"
+      data-testid="lege-dagen"
+      className="space-y-3 rounded-2xl border-2 border-dashed border-[var(--honing)] bg-[var(--honing-zacht)] p-4 text-[var(--honing-foreground)]"
+    >
+      <h2 id="lege-dagen-titel" className="text-lg font-bold leading-snug">
+        {leeg === 1
+          ? `Voor 1 ${enkel} vond Foodlo niets`
+          : `Voor ${leeg} ${woord} vond Foodlo niets`}
+      </h2>
+      <p className="text-base">
+        Foodlo kiest alleen uit je eigen recepten, en alleen wat past voor wie meeëet. Zo vul je de
+        lege {leeg === 1 ? enkel : woord}:
+      </p>
+      <div className="flex flex-col gap-2 min-[480px]:flex-row min-[480px]:flex-wrap">
+        {herhaling && onTweeKeer ? (
+          <Button variant="outline" onClick={onTweeKeer}>
+            <Repeat2 className="size-5" aria-hidden />
+            Mag een gerecht twee keer
+          </Button>
+        ) : null}
+        <Button asChild variant="outline">
+          <Link to="/inspiratie">
+            <Compass className="size-5" aria-hidden />
+            Ideeën uit Ontdek
+          </Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link to="/recepten/nieuw">
+            <Plus className="size-5" aria-hidden />
+            Recept toevoegen
+          </Link>
+        </Button>
+      </div>
+      <p className="text-[0.95rem]">
+        Bewaar je een idee uit Ontdek in je kookboek, dan kan Foodlo het daarna voorstellen.
+        Allergieën en dieet versoepelt Foodlo nooit.
+      </p>
+    </section>
+  );
+}
+
 export function DagVoorstelKaart({
   uitkomst,
   momentLabel,
@@ -228,8 +301,11 @@ export function DagVoorstelKaart({
   onAlternatief,
   onVersoepel,
   restjes,
+  uitleg,
 }: {
   uitkomst: DagUitkomst;
+  /** A-003: bij een lege dag, hoeveel recepten passen en voor wie het krapst is. */
+  uitleg?: LegeDagUitleg | null | undefined;
   momentLabel: string | null;
   /** P3: geregistreerde restjes die op deze restjesdag nog goed zijn (richtwaarde). */
   restjes?: readonly { id: string; titel: string; porties: number }[] | undefined;
@@ -276,13 +352,21 @@ export function DagVoorstelKaart({
       ) : uitkomst.status === "leeg" ? (
         <div className="space-y-2" role="status">
           <p className="text-base">{FILTER_TEKST[uitkomst.krapste ?? "herhaling"].waarom}</p>
+          {uitleg ? (
+            <p className="text-[0.95rem] text-muted-foreground" data-testid="lege-dag-uitleg">
+              {uitleg.krapsteEter
+                ? `Voor ${uitleg.krapsteEter.naam} ${uitleg.krapsteEter.passend === 1 ? "past" : "passen"} ${uitleg.krapsteEter.passend} van je ${uitleg.totaal} recepten.`
+                : `Op deze dag ${uitleg.passend === 1 ? "past" : "passen"} ${uitleg.passend} van je ${uitleg.totaal} recepten.`}
+            </p>
+          ) : null}
           {uitkomst.krapste && VERSOEPELBAAR.includes(uitkomst.krapste) ? (
             <Button variant="outline" onClick={onVersoepel}>
               {FILTER_TEKST[uitkomst.krapste].versoepel}
             </Button>
           ) : (
             <p className="text-[0.95rem] text-muted-foreground">
-              Allergieën en dieet versoepelt Foodlo nooit. Voeg een recept toe of kies zelf in Week.
+              Allergieën en dieet versoepelt Foodlo nooit. Voeg een recept toe of kies een idee uit
+              Ontdek (zie bovenaan).
             </p>
           )}
         </div>

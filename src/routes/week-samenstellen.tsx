@@ -22,6 +22,7 @@ import { EmptyState } from "@/components/EmptyState";
 import {
   DagContextKaart,
   DagVoorstelKaart,
+  LegeDagenSamenvatting,
   MenuSamenvatting,
   type DagInstelling,
 } from "@/components/planner/SlimmePlanner";
@@ -56,6 +57,7 @@ import {
   filterVoorDag,
   GEEN_ALTERNATIEF,
   keuzeVoor,
+  legeDagUitleg,
   maakGoedkoper,
   menuUit,
   sleutelVan,
@@ -378,12 +380,17 @@ function Samenstellen({ week }: { week: string | undefined }) {
     return (
       <EmptyState
         icon={<CalendarRange className="size-8" aria-hidden />}
-        title="Nog geen recepten"
-        description="Foodlo stelt je week samen uit je eigen recepten. Voeg er eerst een paar toe."
+        title="Je kookboek is nog leeg"
+        description="Foodlo stelt je week samen uit je eigen recepten. Kies een paar ideeën uit Ontdek of voeg een recept toe dat je al graag maakt."
         action={
-          <Button asChild>
-            <Link to="/recepten/nieuw">Recept toevoegen</Link>
-          </Button>
+          <div className="grid gap-2" data-testid="leeg-kookboek-week">
+            <Button asChild className="h-14 text-base">
+              <Link to="/inspiratie">Kies ideeën uit Ontdek</Link>
+            </Button>
+            <Button asChild variant="outline" className="h-14 text-base">
+              <Link to="/recepten/nieuw">Recept toevoegen</Link>
+            </Button>
+          </div>
         }
       />
     );
@@ -503,6 +510,10 @@ function Samenstellen({ week }: { week: string | undefined }) {
   if (stap === "voorstel" && menu)
     return (
       <div className="space-y-5">
+        <LegeDagenSamenvatting
+          menu={menu}
+          onTweeKeer={() => setVersoepel((v) => [...new Set([...v, "herhaling" as const])])}
+        />
         <MenuSamenvatting menu={menu} />
         {controle.bezig ? (
           <p role="status" className="flex items-center gap-2 text-base text-muted-foreground">
@@ -528,6 +539,11 @@ function Samenstellen({ week }: { week: string | undefined }) {
               onAlternatief={(s) => kiesAlternatief(i, s)}
               onVersoepel={() => d.krapste && setVersoepel((v) => [...new Set([...v, d.krapste!])])}
               restjes={d.status === "restjes" ? restjesOpDag(alleRestjes, d.datum) : undefined}
+              uitleg={
+                ctx && d.status === "leeg" && ctx.dagen[i]
+                  ? legeDagUitleg(ctx, ctx.dagen[i]!)
+                  : null
+              }
             />
           ))}
         </ul>

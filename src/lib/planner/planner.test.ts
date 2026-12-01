@@ -15,6 +15,7 @@ import {
   alternatief,
   bekendeKost,
   filterVoorDag,
+  legeDagUitleg,
   maakGoedkoper,
   stelMenuSamen,
   vervangDag,
@@ -494,5 +495,29 @@ describe("planprofiel", () => {
     expect(Object.keys(naarRij(p)).sort()).toEqual(
       ["apparatuur", "basisvoorraad", "kookervaring", "voorraadniveau", "weekbudget"].sort(),
     );
+  });
+});
+
+describe("A-003: waarom een dag leeg blijft, in gewone woorden", () => {
+  const dagX: PlanDag = { datum: "2026-11-23", moment: "avondeten" };
+  it("telt wat past zonder 'niet twee keer' en noemt wie het krapst is (zonder reden)", () => {
+    const ctx: PlanContext = {
+      dagen: [{ ...dagX, eters: eters(MARIE_LID, GUST) }],
+      kandidaten: RECEPTEN,
+    };
+    const u = legeDagUitleg(ctx, ctx.dagen[0]!);
+    expect(u.totaal).toBe(RECEPTEN.length);
+    const vega = RECEPTEN.filter((k) => !VLEES.has(k.id)).length;
+    expect(u.passend).toBeLessThanOrEqual(vega);
+    expect(u.krapsteEter?.naam).toBe("Gust");
+    expect(u.krapsteEter?.passend).toBeLessThan(RECEPTEN.length);
+    expect(JSON.stringify(u)).not.toContain("vegetarisch");
+  });
+  it("alleen eters zonder beperkingen: geen krapste eter", () => {
+    const ctx: PlanContext = {
+      dagen: [{ ...dagX, eters: eters(MARIE_LID, JAN) }],
+      kandidaten: RECEPTEN,
+    };
+    expect(legeDagUitleg(ctx, ctx.dagen[0]!).krapsteEter).toBeNull();
   });
 });

@@ -332,6 +332,36 @@ export function pastInKeuken(
   return slaagt("apparatuur", k, dag, c, []) && slaagt("ervaring", k, dag, c, []);
 }
 
+/**
+ * A-003 — waarom een dag leeg bleef, in getallen: hoeveel recepten er (zonder de regel "niet
+ * twee keer") passen, en voor wie van de mee-eters het krapst is. Alleen namen en aantallen,
+ * nooit de reden (allergie of dieet blijft privé).
+ */
+export type LegeDagUitleg = {
+  totaal: number;
+  passend: number;
+  krapsteEter: { naam: string; passend: number } | null;
+};
+
+export function legeDagUitleg(ctx: PlanContext, dag: PlanDag): LegeDagUitleg {
+  const totaal = ctx.kandidaten.length;
+  const passend = filterVoorDag(
+    { ...ctx, versoepel: [...new Set([...(ctx.versoepel ?? []), "herhaling" as const])] },
+    dag,
+  ).over.length;
+  let krapsteEter: { naam: string; passend: number } | null = null;
+  const eters = dag.eters?.eters ?? [];
+  if (eters.length > 1) {
+    for (const e of eters) {
+      const alleen = { ...dag.eters!, eters: [e] };
+      const n = ctx.kandidaten.filter((k) => !nietGeschikt(k, alleen)).length;
+      if (n < totaal && (!krapsteEter || n < krapsteEter.passend))
+        krapsteEter = { naam: e.naam, passend: n };
+    }
+  }
+  return { totaal, passend, krapsteEter };
+}
+
 /** Wat de harde filters overlaten, en anders de filter waarna niets overbleef. */
 export function filterVoorDag(
   ctx: PlanContext,
