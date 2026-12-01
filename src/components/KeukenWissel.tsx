@@ -14,7 +14,10 @@ export function KeukenWissel() {
     { to: "/voorraad" as const, label: t("Voorraad"), icon: Refrigerator },
   ];
   return (
-    <nav aria-label={t("Recepten en voorraad")} className="grid grid-cols-2 gap-1 rounded-full bg-muted p-1">
+    <nav
+      aria-label={t("Recepten en voorraad")}
+      className="grid grid-cols-2 gap-1 rounded-full bg-muted p-1"
+    >
       {items.map((i) => {
         const actief = pad === i.to;
         return (
