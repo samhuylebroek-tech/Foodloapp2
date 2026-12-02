@@ -12,6 +12,9 @@ import {
 } from "@/lib/gezin-veiligheid";
 import { heeftVoeding } from "@/lib/persoonlijke-voeding";
 import { serverOordeel, useHuishouden } from "@/lib/voeding-db";
+import { useAuth } from "@/hooks/useAuth";
+import { leesKennismaking } from "@/lib/kennismaking";
+import { metEigenRegels } from "@/lib/maaltijd-eters";
 import { etiketVoorEters } from "@/lib/voorstel-eters";
 
 /**
@@ -20,6 +23,7 @@ import { etiketVoorEters } from "@/lib/voorstel-eters";
  */
 export function useMeeEters(gezinId: string | null | undefined) {
   const { data } = useHuishouden(gezinId);
+  const { user } = useAuth();
   const leden = useMemo(() => (data?.beschikbaar ? data.data.leden : []), [data]);
   const [gekozen, setGekozen] = useState<string[] | null>(null);
   const [gasten, setGasten] = useState(0);
@@ -32,7 +36,14 @@ export function useMeeEters(gezinId: string | null | undefined) {
     leden,
     eters,
     gekozen: gekozen ?? [],
-    voeding: data?.data.voeding ?? new Map(),
+    // M2 (A-051): jouw eigen allergieën en dieet (toestel + account) gelden ook voor jouw lid,
+    // zoals op Vandaag en in de kookstand. Vroeger telde hier alleen een aparte lid-voeding.
+    voeding: metEigenRegels(
+      data?.data.voeding ?? new Map(),
+      leden.find((l) => l.user_id === user?.id),
+      user?.id,
+      user ? leesKennismaking(user.id) : null,
+    ),
     gasten,
     setGasten,
     wissel: (id: string) =>

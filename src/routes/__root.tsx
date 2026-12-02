@@ -8,7 +8,9 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { toast } from "sonner";
+import { abonneerVoeding, laatsteWijzigingEigen, leesVoedingVersie } from "@/lib/kennismaking";
 import { Toaster } from "@/components/ui/sonner";
 import { Rondleiding } from "@/components/Rondleiding";
 import { VoorkeurenProvider } from "@/lib/voorkeuren";
@@ -229,11 +231,19 @@ function RootComponent() {
     };
   }, []);
 
+  // M2 (A-035): veranderen je allergieën of dieet op je account (ook vanaf een ander toestel), dan
+  // tekent het scherm opnieuw, zodat elke waarschuwing en elk voorstel meteen de nieuwe stand volgt.
+  const voedingVersie = useSyncExternalStore(abonneerVoeding, leesVoedingVersie, () => 0);
+  useEffect(() => {
+    if (voedingVersie > 0 && !laatsteWijzigingEigen())
+      toast.info("Je allergieën en voorkeuren zijn bijgewerkt vanaf je account.");
+  }, [voedingVersie]);
+
   return (
     <QueryClientProvider client={queryClient}>
       <VoorkeurenProvider>
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-        <Outlet />
+        <Outlet key={`voeding-${voedingVersie}`} />
         <Rondleiding />
         <Toaster position="top-center" />
       </VoorkeurenProvider>

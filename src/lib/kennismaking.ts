@@ -8,6 +8,7 @@
  * dieet alleen als je dat zelf aanvinkt.
  */
 import type { WeekmenuInstelling } from "@/lib/voorkeuren";
+import { KOPIE_VOORVOEGSEL, leesKopie, zelfdeKopie } from "@/lib/gezondheid/voeding-sync";
 
 export type Ervaring = "nieuw" | "soms" | "graag";
 export type Dieet = "alles" | "weinig-vlees" | "pescotarisch" | "vegetarisch" | "veganistisch";
@@ -49,23 +50,86 @@ export function standaardPersonen(k: Pick<Kennismaking, "gezin">): number {
 const sleutel = (userId: string) => `foodlo:kennismaking:${userId}`;
 
 /**
- * Persoonlijke voeding op het account (voorstel 0009), alleen na toestemming. In het geheugen,
- * nooit in localStorage: de veiligheidsregels lezen toestel en account samen (strengste kant).
+ * Persoonlijke voeding op het account (voorstel 0009), alleen na toestemming. In het geheugen;
+ * daarnaast een offline kopie (alleen allergeencodes en dieet) onder hetzelfde voorvoegsel als de
+ * kennismaking, zodat de waarschuwingen ook werken als je zonder internet start (M2, A-035). Bij
+ * afmelden gewist. De veiligheidsregels lezen toestel en account samen (strengste kant).
  */
-const accountVoeding = new Map<string, { allergieen: string[]; dieet?: Dieet }>();
+type AccountKopie = { allergieen: string[]; dieet?: Dieet };
+const accountVoeding = new Map<string, AccountKopie | null>();
+const kopieSleutel = (userId: string) => `${KOPIE_VOORVOEGSEL}${userId}`;
+
+/** Versie van je accountvoeding in dit tabblad: verandert alleen als de inhoud verandert. */
+let voedingVersie = 0;
+const luisteraars = new Set<() => void>();
+let eigenWijzigingTot = 0;
+let laatsteWasEigen = false;
+
+export function abonneerVoeding(f: () => void): () => void {
+  luisteraars.add(f);
+  return () => luisteraars.delete(f);
+}
+export const leesVoedingVersie = () => voedingVersie;
+/** Was de laatste wijziging van dit toestel of de eerste keer laden (dan geen melding)? */
+export const laatsteWijzigingEigen = () => laatsteWasEigen;
+/** Roep dit vlak vóór je zelf bewaart: dan meldt de app geen wijziging "van elders". */
+export function markeerEigenWijziging(ms = 8000) {
+  eigenWijzigingTot = Date.now() + ms;
+}
+
+function leesKopieVan(userId: string): AccountKopie | null {
+  try {
+    return leesKopie(window.localStorage.getItem(kopieSleutel(userId)));
+  } catch {
+    return null;
+  }
+}
+
+/** Wat de veiligheid nu van je account weet: geheugen, anders de offline kopie. */
+function accountVan(userId: string): AccountKopie | null {
+  if (accountVoeding.has(userId)) return accountVoeding.get(userId) ?? null;
+  return leesKopieVan(userId);
+}
 
 export function zetAccountVoeding(
   userId: string,
-  v: { allergieen: string[]; dieet?: Dieet } | null,
+  v: AccountKopie | null,
+  opties: { bijgewerkt_op?: string | undefined } = {},
 ) {
-  if (v) accountVoeding.set(userId, v);
-  else accountVoeding.delete(userId);
+  const voor = accountVan(userId);
+  // "Bekend": in dit tabblad al geladen (ook "niets") of een offline kopie op het toestel.
+  const bekend = accountVoeding.has(userId) || !!voor;
+  accountVoeding.set(userId, v);
+  try {
+    if (v) {
+      window.localStorage.setItem(
+        kopieSleutel(userId),
+        JSON.stringify({
+          ...v,
+          ...(opties.bijgewerkt_op ? { bijgewerkt_op: opties.bijgewerkt_op } : {}),
+        }),
+      );
+    } else window.localStorage.removeItem(kopieSleutel(userId));
+  } catch {
+    /* privévenster: alleen in het geheugen */
+  }
+  if (!zelfdeKopie(voor, v)) {
+    // Melden alleen als de stand al bekend was en de wijziging niet van dit toestel kwam.
+    laatsteWasEigen = Date.now() < eigenWijzigingTot || !bekend;
+    voedingVersie++;
+    for (const f of luisteraars) f();
+  }
+}
+
+/** Staat er een (offline) kopie van je accountvoeding op dit toestel? */
+export function heeftAccountKopie(userId: string | null | undefined): boolean {
+  return !!userId && !!accountVan(userId);
 }
 
 /** Toestel + account samen; dit gebruiken alle veiligheidsregels. */
 export function leesKennismaking(userId: string | null | undefined): Kennismaking {
   const k = leesToestelKennismaking(userId);
-  const a = userId ? accountVoeding.get(userId) : undefined;
+  const a = userId ? accountVan(userId) : undefined;
   if (!a) return k;
   const uit: Kennismaking = { ...k, allergieen: [...new Set([...k.allergieen, ...a.allergieen])] };
   const dieet = a.dieet ?? k.dieet;

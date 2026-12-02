@@ -49,6 +49,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { QrDeelKaart } from "@/components/QrDeelKaart";
 import { useLimiet } from "@/lib/limiet";
+import { useVoedingStand } from "@/lib/voeding-db";
+import { standTekst } from "@/lib/gezondheid/voeding-sync";
 import {
   ALLE_MOMENTEN,
   EEN_BLOK,
@@ -81,6 +83,7 @@ function InstellingenPage() {
     useVoorkeuren();
   const creditFn = useServerFn(creditOverzicht);
   const { user: ingelogd } = useAuth();
+  const voedingStand = useVoedingStand();
   const credits = useQuery({
     queryKey: ["credits"],
     queryFn: () => creditFn(),
@@ -314,7 +317,7 @@ function InstellingenPage() {
               icoon={ShieldCheck}
               tint="groen"
               titel={t("Mijn allergieën en voorkeuren")}
-              uitleg={t("Alleen voor jou. Nooit naar de AI.")}
+              uitleg={`${t("Alleen voor jou. Nooit naar de AI.")}${voedingStand ? ` ${t(standTekst(voedingStand))}.` : ""}`}
             />
           </Groep>
           <Groep titel={t("Weekmenu")} voet={t("Kies welke momenten je per dag wil inplannen.")}>

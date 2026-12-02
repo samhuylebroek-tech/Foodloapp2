@@ -9,7 +9,17 @@
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { db, isOntbrekendeTabel } from "@/lib/module-beschikbaar";
-import { zetAccountVoeding } from "@/lib/kennismaking";
+import {
+  leesToestelKennismaking,
+  markeerEigenWijziging,
+  zetAccountVoeding,
+} from "@/lib/kennismaking";
+import {
+  beslisBewaren,
+  opslagStand,
+  type Bewaarbesluit,
+  type OpslagStand,
+} from "@/lib/gezondheid/voeding-sync";
 import {
   normaliseerVoeding,
   teVermijdenAllergenen,
@@ -66,29 +76,74 @@ export async function bewaarPersoonlijkeVoeding(userId: string, v: Voeding, toes
 
 /** Toestemming intrekken = de rij wissen (AVG art. 7.3). */
 export async function wisPersoonlijkeVoeding(userId: string) {
+  markeerEigenWijziging();
   const { error } = await db.from("persoonlijke_voeding").delete().eq("user_id", userId);
   if (error) throw error;
 }
 
-/** Laadt je accountvoeding en geeft ze door aan de veiligheidsregels (in het geheugen). */
+/**
+ * Laadt je accountvoeding en geeft ze door aan de veiligheidsregels (geheugen + offline kopie).
+ * M2: opnieuw laden als je terugkomt naar de app en elke 2 minuten zolang ze open staat, zodat
+ * een allergie die je op een ander toestel toevoegt hier snel geldt. Eén kleine rij: goedkoop.
+ * Zonder internet blijft de laatst bekende kopie gelden (nooit stil "geen allergieën").
+ */
 export function usePersoonlijkeVoeding() {
   const { user } = useAuth();
   const q = useQuery({
     queryKey: ["persoonlijke-voeding", user?.id],
     enabled: !!user,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: "always",
+    refetchInterval: 2 * 60 * 1000,
     retry: 1,
     queryFn: () => haalPersoonlijkeVoeding(user!.id),
   });
   const v = q.data?.data ?? null;
+  const klaar = q.isSuccess;
   useEffect(() => {
-    if (!user) return;
+    if (!user || !klaar) return;
     zetAccountVoeding(
       user.id,
       v ? { allergieen: teVermijdenAllergenen(v), ...(v.dieet ? { dieet: v.dieet } : {}) } : null,
+      { bijgewerkt_op: v?.bijgewerkt_op },
     );
-  }, [user, v]);
+  }, [user, v, klaar]);
   return q;
+}
+
+export type BewaarUitkomst = Bewaarbesluit;
+
+/**
+ * Bewaren met controle op gelijktijdige wijzigingen (M2): eerst vers lezen, dan beslissen
+ * (`beslisBewaren`): jouw versie, samengevoegd (unie, met melding) of — als de toestemming
+ * intussen ingetrokken werd — niets bewaren tot je opnieuw toestemming geeft.
+ */
+export async function bewaarPersoonlijkeVoedingMetControle(o: {
+  userId: string;
+  mijn: Voeding;
+  toestemmingOp: string;
+  verwacht: string | null | undefined;
+}): Promise<BewaarUitkomst> {
+  markeerEigenWijziging();
+  const nu = await haalPersoonlijkeVoeding(o.userId);
+  if (!nu.beschikbaar) throw new Error("tabel ontbreekt");
+  const besluit = beslisBewaren({ verwacht: o.verwacht, huidig: nu.data, mijn: o.mijn });
+  if (besluit.soort === "ingetrokken") return besluit;
+  await bewaarPersoonlijkeVoeding(o.userId, besluit.voeding, o.toestemmingOp);
+  return besluit;
+}
+
+/** Waar staan je allergieën nu? ("Op al je toestellen" / "Alleen op dit toestel …") */
+export function useVoedingStand(): OpslagStand | null {
+  const { user } = useAuth();
+  const q = usePersoonlijkeVoeding();
+  if (!user || q.isLoading) return null;
+  const k = leesToestelKennismaking(user.id);
+  return opslagStand({
+    beschikbaar: q.data?.beschikbaar !== false,
+    account: q.data?.data ?? null,
+    toestel: normaliseerVoeding({ allergieen: k.allergieen, dieet: k.dieet ?? null }),
+  });
 }
 
 /** Onzichtbaar: zet bij het openen van de app je accountvoeding klaar voor de veiligheid. */

@@ -60,7 +60,7 @@ export function VoedingKeuze({
         <p className="mt-1 text-base text-muted-foreground">
           Tik alles aan waar {wie === "je" ? "je" : wie} niet tegen kan.
         </p>
-        <div className="mt-3 grid grid-cols-1 gap-2 min-[22rem]:grid-cols-2">
+        <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-2">
           {ALLERGENEN.map((a) =>
             knop(
               waarde.allergieen.includes(a.id),
@@ -74,7 +74,7 @@ export function VoedingKeuze({
 
       <fieldset>
         <legend className="text-lg font-semibold">Intoleranties</legend>
-        <div className="mt-3 grid grid-cols-1 gap-2 min-[22rem]:grid-cols-2">
+        <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-2">
           {INTOLERANTIES.map((i) =>
             knop(
               waarde.intoleranties.includes(i.id),

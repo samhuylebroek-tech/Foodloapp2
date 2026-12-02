@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Lock, ShieldCheck, Smartphone } from "lucide-react";
+import { ArrowLeft, Cloud, Lock, ShieldCheck, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { PageSkeleton } from "@/components/PageSkeleton";
@@ -11,13 +11,22 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { bewaarKennismaking, leesToestelKennismaking, type Kennismaking } from "@/lib/kennismaking";
 import {
+  allergeenNaam,
+  gelijkeVoeding,
+  opslagStand,
+  opsomming,
+  standTekst,
+  vergelijkToestelAccount,
+} from "@/lib/gezondheid/voeding-sync";
+import {
+  DIEETEN,
   LEGE_VOEDING,
   normaliseerVoeding,
   toestemmingDatum,
   type Voeding,
 } from "@/lib/persoonlijke-voeding";
 import {
-  bewaarPersoonlijkeVoeding,
+  bewaarPersoonlijkeVoedingMetControle,
   usePersoonlijkeVoeding,
   wisPersoonlijkeVoeding,
 } from "@/lib/voeding-db";
@@ -44,37 +53,101 @@ function MijnVoedingPagina() {
   const account = q.data?.data ?? null;
   const opAccountMogelijk = q.data?.beschikbaar !== false;
   const [v, setV] = useState<Voeding | null>(null);
+  /** De accountversie waarmee je begon te bewerken (M2: gelijktijdige wijzigingen herkennen). */
+  const [basis, setBasis] = useState<string | null>(null);
+  const [begin, setBegin] = useState<Voeding | null>(null);
   const [vraagToestemming, setVraagToestemming] = useState(false);
   const [bezig, setBezig] = useState(false);
+  const [toestelVersie, setToestelVersie] = useState(0);
+  const toestel = useMemo(
+    () => leesToestelKennismaking(user?.id),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [user?.id, toestelVersie],
+  );
 
   // Beginwaarde: wat op je account staat, anders wat op dit toestel staat (zoals voorheen).
   useEffect(() => {
     if (!user || q.isLoading || v) return;
     if (account) {
-      setV(account);
+      const n = normaliseerVoeding(account);
+      setV(n);
+      setBegin(n);
+      setBasis(account.bijgewerkt_op ?? null);
       return;
     }
     const k = leesToestelKennismaking(user.id);
     setV(normaliseerVoeding({ ...LEGE_VOEDING, allergieen: k.allergieen, dieet: k.dieet ?? null }));
   }, [user, q.isLoading, account, v]);
 
-  function opToestel(w: Voeding) {
+  // Kwam er intussen een nieuwere versie binnen (ander toestel) en veranderde je hier nog niets?
+  // Dan die tonen. Veranderde je wel iets, dan voegt "Bewaren" beide samen (beslisBewaren).
+  useEffect(() => {
+    if (!account || !v || !begin) return;
+    const nieuw = account.bijgewerkt_op ?? null;
+    if (basis === nieuw) return;
+    if (gelijkeVoeding(v, begin)) {
+      const n = normaliseerVoeding(account);
+      setV(n);
+      setBegin(n);
+      setBasis(nieuw);
+    }
+  }, [account, v, begin, basis]);
+
+  const stand = opslagStand({
+    beschikbaar: opAccountMogelijk,
+    account,
+    toestel: normaliseerVoeding({ allergieen: toestel.allergieen, dieet: toestel.dieet ?? null }),
+  });
+  const verschil = account
+    ? vergelijkToestelAccount(toestel, account)
+    : { soort: "gelijk" as const };
+
+  function opToestel(w: Pick<Voeding, "allergieen" | "dieet">) {
     if (!user) return;
     const k = leesToestelKennismaking(user.id);
-    const nieuw: Kennismaking = { ...k, allergieen: w.allergieen };
+    const nieuw: Kennismaking = { ...k, allergieen: [...w.allergieen] };
     if (w.dieet) nieuw.dieet = w.dieet;
     else delete nieuw.dieet;
     bewaarKennismaking(user.id, nieuw);
+    setToestelVersie((n) => n + 1);
   }
 
   async function naarAccount(w: Voeding, toestemmingOp: string, eersteKeer: boolean) {
     if (!user) return;
     setBezig(true);
     try {
-      await bewaarPersoonlijkeVoeding(user.id, w, toestemmingOp);
+      const uit = await bewaarPersoonlijkeVoedingMetControle({
+        userId: user.id,
+        mijn: w,
+        toestemmingOp,
+        verwacht: eersteKeer ? null : basis,
+      });
+      if (uit.soort === "ingetrokken") {
+        toast.warning(
+          "Op een ander toestel werd je toestemming net ingetrokken. Wil je het toch op je account bewaren?",
+        );
+        // Bewust niet opnieuw laden: dan blijft wat je net koos staan tot je opnieuw toestemt.
+        setBasis(null);
+        setVraagToestemming(true);
+        return;
+      }
+      // Dit toestel volgt je account: wat je hier weghaalt, geldt dan ook echt niet meer.
+      opToestel(uit.voeding);
+      setV(uit.voeding);
+      setBegin(uit.voeding);
       await qc.invalidateQueries({ queryKey: ["persoonlijke-voeding", user.id] });
+      const vers = qc.getQueryData<{ data: { bijgewerkt_op?: string } | null }>([
+        "persoonlijke-voeding",
+        user.id,
+      ]);
+      setBasis(vers?.data?.bijgewerkt_op ?? null);
       setVraagToestemming(false);
-      if (eersteKeer) {
+      if (uit.soort === "samengevoegd") {
+        toast.warning(
+          `Op een ander toestel werd intussen ook iets gewijzigd. We hebben beide samengevoegd: ${opsomming(uit.vanAnder)} staat er nu ook bij. Kijk het even na.`,
+          { duration: 12000 },
+        );
+      } else if (eersteKeer) {
         toast.success("Bewaard op je account. Ook op je andere toestellen.", {
           action: {
             label: "Ongedaan maken",
@@ -85,7 +158,7 @@ function MijnVoedingPagina() {
             },
           },
         });
-      } else toast.success("Bewaard");
+      } else toast.success("Bewaard op al je toestellen");
     } catch {
       toast.error("Bewaren lukte niet. Je keuzes staan nog op dit toestel.");
       opToestel(w);
@@ -106,6 +179,35 @@ function MijnVoedingPagina() {
     }
     opToestel(v);
     toast.success("Bewaard op dit toestel");
+  }
+
+  /** Verschil toestel ↔ account: jij kiest (nooit stil overschrijven). */
+  function verschilOpAccount() {
+    if (!account || verschil.soort === "gelijk") return;
+    const erbij = normaliseerVoeding({
+      ...account,
+      allergieen: [
+        ...account.allergieen,
+        ...(verschil.soort === "toestel-heeft-meer" ? verschil.allergieen : []),
+      ],
+      dieet: verschil.dieet ?? account.dieet,
+    });
+    void naarAccount(erbij, account.toestemming_op, false);
+  }
+
+  function verschilVanToestel() {
+    if (!account || !user) return;
+    const oud = leesToestelKennismaking(user.id);
+    opToestel(account);
+    toast.success("Dit toestel volgt nu je account", {
+      action: {
+        label: "Ongedaan maken",
+        onClick: () => {
+          bewaarKennismaking(user.id, oud);
+          setToestelVersie((n) => n + 1);
+        },
+      },
+    });
   }
 
   async function trekIn() {
@@ -138,9 +240,9 @@ function MijnVoedingPagina() {
           </Link>
         </Button>
 
-        <div className="paneel flex items-start gap-3 p-4">
+        <div className="paneel flex flex-wrap items-start gap-3 p-4">
           <Lock className="mt-0.5 size-6 shrink-0 text-primary" aria-hidden />
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1 hyphens-auto">
             <p className="text-lg font-semibold">{BELOFTE}</p>
             {account ? (
               <p className="mt-1 text-base text-muted-foreground">
@@ -153,7 +255,55 @@ function MijnVoedingPagina() {
               </p>
             )}
           </div>
+          <p
+            data-testid="voeding-stand"
+            className={`flex basis-full items-start gap-2 rounded-2xl px-3 py-1 text-base font-semibold ${
+              stand === "account"
+                ? "bg-secondary text-secondary-foreground"
+                : "bg-honing-zacht text-honing-foreground"
+            }`}
+          >
+            {stand === "account" ? (
+              <Cloud className="mt-0.5 size-5 shrink-0" aria-hidden />
+            ) : (
+              <Smartphone className="mt-0.5 size-5 shrink-0" aria-hidden />
+            )}
+            <span className="min-w-0">{standTekst(stand)}</span>
+          </p>
         </div>
+
+        {account && verschil.soort !== "gelijk" ? (
+          <section
+            aria-labelledby="verschil-titel"
+            className="rounded-[1.25rem] bg-honing-zacht p-4 ring-1 ring-honing/40"
+          >
+            <h2 id="verschil-titel" className="text-lg font-semibold text-honing-foreground">
+              Dit toestel weet iets meer dan je account
+            </h2>
+            <p className="mt-2 text-base text-honing-foreground">
+              {verschil.soort === "toestel-heeft-meer"
+                ? `Op dit toestel staat ook: ${opsomming(verschil.allergieen.map(allergeenNaam))}. `
+                : ""}
+              {verschil.dieet
+                ? `Op dit toestel staat het dieet "${DIEETEN.find((d) => d.id === verschil.dieet)?.naam ?? verschil.dieet}". `
+                : ""}
+              Voor je veiligheid geldt dat hier nog. Wat wil je?
+            </p>
+            <div className="mt-4 grid gap-2">
+              <Button onClick={verschilOpAccount} disabled={bezig} className="w-full">
+                <Cloud className="size-5" aria-hidden /> Ook op mijn account zetten
+              </Button>
+              <Button
+                variant="zacht"
+                onClick={verschilVanToestel}
+                disabled={bezig}
+                className="w-full"
+              >
+                Hier weghalen, mijn account volgen
+              </Button>
+            </div>
+          </section>
+        ) : null}
 
         {!opAccountMogelijk ? <ModuleNietBeschikbaar compact naam="Bewaren op je account" /> : null}
 
