@@ -90,7 +90,7 @@ test.describe("Persona A — moeder van 70, telefoon", () => {
   test("A5: voorraad vinden via Nieuw", async ({ page, extern }) => {
     const s = teller(page);
     await page.goto("/");
-    await s.tik(page.getByRole("button", { name: "Nieuw" }));
+    await s.tik(page.getByRole("button", { name: "Nieuw", exact: true }));
     await s.tik(page.getByRole("link", { name: /Iets in de voorraad/ }));
     await expect(
       page.getByRole("list", { name: "In huis", exact: true }).getByText("pompoen"),
@@ -132,7 +132,7 @@ test.describe("Persona B — foodcreator van 20, desktop", () => {
   test("B1: recept-import starten (link, foto of tekst)", async ({ page, extern }) => {
     const s = teller(page);
     await page.goto("/");
-    await s.tik(page.getByRole("button", { name: "Nieuw" }));
+    await s.tik(page.getByRole("button", { name: "Nieuw", exact: true }));
     await s.tik(page.getByRole("link", { name: /Recept toevoegen/ }));
     await expect(page.getByRole("button", { name: /Link plakken/ })).toHaveAttribute(
       "aria-pressed",

@@ -42,7 +42,7 @@ test("vandaag en navigatie", async ({ page }, info) => {
   await foto(page, p, "01-vandaag-gepland", true);
 
   // 2. Het Nieuw-menu in de kop.
-  await page.getByRole("button", { name: "Nieuw" }).click();
+  await page.getByRole("button", { name: "Nieuw", exact: true }).click();
   await page.waitForTimeout(500);
   await foto(page, p, "02-nieuw-menu");
   await page.keyboard.press("Escape");

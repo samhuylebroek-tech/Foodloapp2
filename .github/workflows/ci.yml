@@ -51,7 +51,7 @@ jobs:
     # Lokale dev-server + NEP-Supabase op 127.0.0.1. Externe requests worden geblokkeerd.
     # Per schermformaat een eigen taak (parallel): de volledige suite duurt anders > 30 min.
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
