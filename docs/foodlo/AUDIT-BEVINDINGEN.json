@@ -20,11 +20,16 @@
       "inspanning": "M",
       "afhankelijkheden": "catalogusrecepten moeten hoeveelheden hebben (zie A-021)",
       "prioriteit": "P0",
-      "status": "ROOD",
+      "status": "GROEN",
       "veiligInAppCode": true,
       "screenshot": "docs/foodlo/audit-schermen/07-week-samenstellen-5-dagen-leeg.jpg",
-      "opgelost": false,
-      "herstel": "Niet gebouwd: hangt af van A-018 (catalogus zonder hoeveelheden) en beslissing 1 van de eigenaar. Tussenstap: lege-dagen-uitweg (A-003/A-040)."
+      "opgelost": true,
+      "herstel": "M1: de engine krijgt kandidaten uit het eigen kookboek (+3 voorrang), gevolgde makers (+1, 'Van <maker>', na 0008) en de Foodlo-startcatalogus ('Nieuw voor jou'); dezelfde harde filters. Bij bewaren kopie naar het kookboek (ongedaan maken haalt ze weg). Leeg kookboek → 7/7. Schakelaar 'Vul aan met nieuwe recepten'.",
+      "m1": {
+        "stand": "VERIFIED",
+        "tests": "planner/bronnen.test (10), nieuwe-gebruiker-volledig.spec (telefoon, desktop, mobiel-360)",
+        "datum": "2026-12-01"
+      }
     },
     {
       "id": "A-002",
@@ -158,8 +163,15 @@
       "inspanning": "S",
       "afhankelijkheden": "",
       "prioriteit": "P2",
-      "status": "ORANJE",
-      "veiligInAppCode": true
+      "status": "GROEN",
+      "veiligInAppCode": true,
+      "opgelost": true,
+      "herstel": "M1: koud gerecht (salade, gazpacho) −6 in nov–feb of bij ≤ 10 °C; seizoenslabel van het recept +2; 'Goedkoper' kiest in de winter liever een warm gerecht; variatie: niet twee dagen na elkaar hetzelfde eiwit/keuken, hoogstens twee soepen/salades.",
+      "m1": {
+        "stand": "VERIFIED",
+        "tests": "planner/bronnen.test (A-009 ×2, variatie)",
+        "datum": "2026-12-01"
+      }
     },
     {
       "id": "A-010",
@@ -297,9 +309,16 @@
       "inspanning": "L",
       "afhankelijkheden": "inhoudelijk werk en beeldbeleid (beslissing eigenaar)",
       "prioriteit": "P1",
-      "status": "ROOD",
+      "status": "GROEN",
       "veiligInAppCode": false,
-      "screenshot": "docs/foodlo/audit-schermen/30-ontdek-recept-zonder-hoeveelheden.jpg"
+      "screenshot": "docs/foodlo/audit-schermen/30-ontdek-recept-zonder-hoeveelheden.jpg",
+      "opgelost": true,
+      "herstel": "M1: 66 eigen recepten in src/lib/startcatalogus-data.ts (statisch, werkt in productie zonder migratie), elk met hoeveelheden, eenheden, stappen, tijd, porties, soort, seizoen; glutenvrij/notenvrij/snel/budget berekend; kost via de bestaande richtprijzen. De demo-ideeën hebben nu hoeveelheden (behalve één bewust ongecontroleerd idee voor de test). Foto's: ontworpen omslag (beeldbeleid N-3 open).",
+      "m1": {
+        "stand": "VERIFIED",
+        "tests": "startcatalogus.test (6), veiligheid.spec, seizoen-ontdek.spec",
+        "datum": "2026-12-01"
+      }
     },
     {
       "id": "A-019",
@@ -440,12 +459,17 @@
       "inspanning": "S",
       "afhankelijkheden": "",
       "prioriteit": "P1",
-      "status": "ORANJE",
+      "status": "GROEN",
       "veiligInAppCode": true,
       "screenshot": "docs/foodlo/audit-schermen/19-slim-aanvullen-24-ontbrekend.jpg",
       "opgelost": true,
       "commit": "e82f484",
-      "herstel": "Bovenaan de lijst (telefoon): 'Je weekmenu vraagt nog N dingen — Zet ze op mijn lijst'."
+      "herstel": "M1 (beslissing 5): de lijst volgt elke menuwijziging automatisch met 'Ongedaan maken'; handmatige en afgevinkte items blijven; instelling 'Lijst volgt mijn weekmenu automatisch' (uit = eerst vragen); voorraad telt alleen als je ze bijhoudt.",
+      "m1": {
+        "stand": "VERIFIED",
+        "tests": "lijst-sync.test (7), kringloop/lijst/weekmenu-lijst.spec, nieuwe-gebruiker-volledig.spec",
+        "datum": "2026-12-01"
+      }
     },
     {
       "id": "A-028",
@@ -502,8 +526,15 @@
       "inspanning": "S",
       "afhankelijkheden": "beslissing eigenaar (naamgeving)",
       "prioriteit": "P1",
-      "status": "ORANJE",
-      "veiligInAppCode": false
+      "status": "GROEN",
+      "veiligInAppCode": false,
+      "opgelost": true,
+      "herstel": "M1 (beslissing 3): onderbalk 'Recepten' (boek-icoon), 'Mijn kookprofiel' overal (teksten, help, rondleiding, tests). Voorraad blijft een tab binnen Recepten.",
+      "m1": {
+        "stand": "VERIFIED",
+        "tests": "navigatie.spec, vandaag.spec, voorraad.spec, personas.spec",
+        "datum": "2026-12-01"
+      }
     },
     {
       "id": "A-032",
@@ -583,7 +614,14 @@
       "prioriteit": "P1",
       "status": "ORANJE",
       "veiligInAppCode": false,
-      "screenshot": "docs/foodlo/audit-schermen/28-gezin.jpg"
+      "screenshot": "docs/foodlo/audit-schermen/28-gezin.jpg",
+      "opgelost": false,
+      "herstel": "M1: duidelijke melding 'waarschijnlijk dezelfde persoon' op het profiel; allergieën van het profiel blijven gelden. Echt koppelen vraagt RLS: voorstel 0027 (stel voor + akkoord van het account), PGlite 20/20; wacht op akkoord (G2).",
+      "m1": {
+        "stand": "FIXED",
+        "tests": "gezin-dubbel.test (3), nieuwe-gebruiker-volledig.spec (A-036), tests/rls/lid-koppelen-0027.mjs",
+        "datum": "2026-12-01"
+      }
     },
     {
       "id": "A-037",
@@ -630,12 +668,17 @@
       "inspanning": "S",
       "afhankelijkheden": "",
       "prioriteit": "P1",
-      "status": "ROOD",
+      "status": "GROEN",
       "veiligInAppCode": true,
       "screenshot": "docs/foodlo/audit-schermen/37-registratie-demo-geweigerd.jpg",
       "opgelost": true,
       "commit": "0421f9d",
-      "herstel": "Nep-databank maakt een nieuwe, lege gebruiker; E2E eerste keer."
+      "herstel": "M1: na registratie welkom → 'Je eerste week' (5 schermen) → voorstel → bewaren → lijst → Vandaag.",
+      "m1": {
+        "stand": "VERIFIED",
+        "tests": "nieuwe-gebruiker-volledig.spec, verbeteringen-start.spec, onboarding-hulp.spec",
+        "datum": "2026-12-01"
+      }
     },
     {
       "id": "A-040",
@@ -648,12 +691,17 @@
       "inspanning": "S",
       "afhankelijkheden": "",
       "prioriteit": "P1",
-      "status": "ROOD",
+      "status": "GROEN",
       "veiligInAppCode": true,
       "screenshot": "docs/foodlo/audit-schermen/10-lege-bibliotheek-verkeerde-lege-toestand.jpg",
       "opgelost": true,
       "commit": "0421f9d",
-      "herstel": "'Je kookboek is nog leeg' met Ontdek / link of tekst / zelf typen; ook in Stel je week samen."
+      "herstel": "M1: een leeg kookboek krijgt een volle week uit de Foodlo-keuken; de lege toestand blijft alleen als 'aanvullen' uit staat, met één knop om het aan te zetten.",
+      "m1": {
+        "stand": "VERIFIED",
+        "tests": "verbeteringen-start.spec, planner/bronnen.test",
+        "datum": "2026-12-01"
+      }
     },
     {
       "id": "A-041",
@@ -777,6 +825,43 @@
       "status": "GRIJS",
       "veiligInAppCode": false,
       "screenshot": "docs/foodlo/audit-schermen/35-bcc-uitbetalingen-testmodus.jpg"
+    },
+    {
+      "id": "A-049",
+      "module": "Slimme planner",
+      "titel": "Voorstel kon even zonder de regels van een gezinslid berekend worden",
+      "probleem": "Na het maken van een gezin stond 'geen gezin' nog in de cache; het weekvoorstel toonde één keer kipcurry terwijl Gust vegetarisch is.",
+      "gebruikerservaring": "Een onveilig voorstel dat even zichtbaar (en te bewaren) was.",
+      "impact": "Veiligheid (allergie/dieet).",
+      "oplossing": "Voorstel pas tonen als bekend is wie meeëet; cache wissen na de onboarding.",
+      "inspanning": "S",
+      "afhankelijkheden": "",
+      "prioriteit": "P0",
+      "status": "GROEN",
+      "veiligInAppCode": true,
+      "opgelost": true,
+      "herstel": "BUG-211",
+      "m1": {
+        "stand": "VERIFIED",
+        "tests": "nieuwe-gebruiker-volledig.spec",
+        "datum": "2026-12-01"
+      }
+    },
+    {
+      "id": "A-050",
+      "module": "Gezin",
+      "titel": "Gezin bij tekst 200 % op 390 px: namen breken letter per letter",
+      "probleem": "'Wie hoort erbij' laat te weinig breedte voor de naam naast avatar en knoppen.",
+      "gebruikerservaring": "Onleesbaar voor wie grote tekst gebruikt.",
+      "impact": "Toegankelijkheid.",
+      "oplossing": "Rij stapelen onder 400 px of bij grote tekst.",
+      "inspanning": "S",
+      "afhankelijkheden": "",
+      "prioriteit": "P2",
+      "status": "ORANJE",
+      "veiligInAppCode": true,
+      "opgelost": false,
+      "herstel": "Open (BUG-213)"
     }
   ],
   "modules": [

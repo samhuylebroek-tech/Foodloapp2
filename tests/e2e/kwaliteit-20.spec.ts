@@ -31,6 +31,8 @@ import {
   voorstel,
   ZONDAG,
 } from "./planner-scenario";
+import { allergenenIn } from "../../src/lib/allergenen";
+import { pastBijDieet } from "../../src/lib/veiligheid";
 
 const NEP = "http://127.0.0.1:54439/rest/v1";
 const MARIE = "11111111-1111-4111-8111-111111111111";
@@ -219,14 +221,34 @@ test("1. Een weekmenu maken", async ({ page, extern }) => {
   expect(gepland.length).toBeGreaterThanOrEqual(5);
   expect(new Set(gepland.map((p) => p["recipe_id"])).size).toBe(gepland.length);
   expect((await tabel("shopping_items")).length).toBeGreaterThan(0);
-  // Veiligheid: eet Gust mee, dan vegetarisch; eet Lotte mee, dan geen hazelnootpesto.
+  // Veiligheid: eet Gust mee, dan vegetarisch; eet Lotte mee, dan geen noten. Sinds M1 kan een
+  // gerecht ook een nieuwe kopie uit de Foodlo-keuken zijn: daarom op de ingrediënten nagekeken.
   const eters = await tabel("maaltijd_eters");
+  const recepten = await tabel("recipes");
+  const regels = await tabel("recipe_ingredients");
   for (const p of gepland) {
     const rijen = eters.filter((e) => e["meal_plan_id"] === p["id"]).map((e) => e["lid_id"]);
     // Geen rijen = het hele gezin eet mee (zo leest de app het ook).
     const wie = rijen.length ? rijen : [HL(1), HL(2), LOTTE, GUST];
-    if (wie.includes(GUST)) expect(VEGETARISCH_PEETERS.has(String(p["recipe_id"]))).toBe(true);
-    if (wie.includes(LOTTE)) expect(p["recipe_id"]).not.toBe(rid(11));
+    const recept = recepten.find((r) => r["id"] === p["recipe_id"])!;
+    const namen = regels
+      .filter((i) => i["recipe_id"] === p["recipe_id"])
+      .map((i) => String(i["name"]));
+    const titel = String(recept["title"]);
+    if (wie.includes(GUST)) {
+      if (!VEGETARISCH_PEETERS.has(String(p["recipe_id"])))
+        expect(
+          pastBijDieet(
+            { title: titel, tags: recept["tags"] as string[], ingredienten: namen },
+            "vegetarisch",
+          ),
+          titel,
+        ).toBe(true);
+    }
+    if (wie.includes(LOTTE)) {
+      expect(p["recipe_id"]).not.toBe(rid(11));
+      expect(allergenenIn([...namen, titel], ["noten"]), titel).toEqual([]);
+    }
   }
   void extern;
 });
