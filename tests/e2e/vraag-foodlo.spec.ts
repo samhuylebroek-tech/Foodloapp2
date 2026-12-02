@@ -124,6 +124,8 @@ test("'wat kan ik maken met kip en paprika' → idee → Plan dit → Doe maar �
   await expect(kaart.getByRole("heading", { name: "Met kip en paprika" })).toBeVisible({
     timeout: 30_000,
   });
+  // BUG-217: Gust (vegetarisch) eet mee, ook als de vraag meteen via een link komt: geen kip.
+  await expect(kaart).not.toContainText(/wraps met kip|kipcurry|kip met|kippenbouten/i);
   const ideeen = kaart.getByRole("list", { name: "Ideeën uit je recepten" });
   await expect(ideeen.getByRole("listitem").first()).toBeVisible();
   await kaart

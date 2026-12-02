@@ -332,7 +332,7 @@ export function maakSamengesteld(
     delen.push(
       stap.soort === "vegetarisch"
         ? "vegetarisch"
-        : `zonder ${ALLERGEEN_NAAM.get(stap.allergeen) ?? stap.allergeen}`,
+        : `zonder ${(ALLERGEEN_NAAM.get(stap.allergeen) ?? stap.allergeen).replace(/\s*\(.*\)$/, "")}`,
     );
   }
   for (const woord of o.weglaten) {
@@ -369,7 +369,12 @@ export function maakSamengesteld(
       { soort: "personen", personen: o.personen },
       eters,
     );
-    wijzigingen.push(...v.wijzigingen);
+    // Eén regel per ingrediënt: was het al vervangen, dan krijgt die regel de nieuwe hoeveelheid.
+    for (const w of v.wijzigingen) {
+      const eerder = wijzigingen.find((x) => x.soort === "vervangen" && x.naar === w.van);
+      if (eerder && eerder.soort === "vervangen" && w.soort === "hoeveelheid") eerder.naar = w.naar;
+      else wijzigingen.push(w);
+    }
     waarschuwingen.push(...v.waarschuwingen);
     huidig = v.ingredienten;
     personen = v.personen;

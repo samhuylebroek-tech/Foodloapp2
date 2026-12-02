@@ -197,6 +197,24 @@ describe("recept aanpassen in het gesprek", () => {
     expect(onveiligInVoorstel(v, context())).toEqual([]);
   });
 
+  it("vervangen én porties: één regel per ingrediënt (geen dubbele rij)", () => {
+    const ctx = context();
+    const v = voorstel("maak dit voor 6 zonder melk", ctx, { id: "melkrecept", title: "Pap" });
+    expect(v.recept).toBeUndefined(); // onbekend recept: niets
+    const k = r("pap", "Rijstpap", 30, [
+      ["melk", 1, "l"],
+      ["rijst", 100, "g"],
+    ]);
+    const v2 = voorstel("maak dit voor 8 zonder melk", context({}, { kandidaten: [...EIGEN, k] }), {
+      id: "pap",
+      title: "Rijstpap",
+    });
+    const melk = v2.recept!.aanpassing.wijzigingen.filter((w) => /melk/.test(w.van));
+    expect(melk).toHaveLength(1);
+    expect(melk[0]).toMatchObject({ soort: "vervangen", van: "1 l melk" });
+    expect(v2.recept!.aanpassing.titelKopie).toBe("Rijstpap (voor 8, zonder melk)");
+  });
+
   it("zonder ui: weggelaten met reden; basis en wat in huis is komt niet op de lijst", () => {
     const v = voorstel("zonder ui", context(), { id: "kip", title: "Kip met paprika en rijst" });
     expect(v.recept!.aanpassing.wijzigingen).toContainEqual(

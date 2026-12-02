@@ -101,7 +101,9 @@ export function useAssistentContext() {
     .join("|");
 
   const ctx: AssistentContext | null = useMemo(() => {
-    if (!user || !g.klaar || !menuKlaar || !ruw || plan.laden) return null;
+    // M3 (BUG-217): pas klaar als bekend is wie er meeëet; anders kan een vraag via een link
+    // (?vraag=…) even zonder de regels van de gezinsleden beantwoord worden.
+    if (!user || !g.klaar || !menuKlaar || !ruw || plan.laden || !huis.klaar) return null;
     const titel = (r: Rij) =>
       r.custom_title ?? g.recepten.find((x) => x.id === r.recipe_id)?.title ?? "Een maaltijd";
     const rijen: MenuRij[] = ruw.map((r) => ({
@@ -166,6 +168,7 @@ export function useAssistentContext() {
     budget,
     voeding,
     huis.leden,
+    huis.klaar,
     hoofdMoment,
     weekmenu.vermijd,
     weekmenu.perDag,

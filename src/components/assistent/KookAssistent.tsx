@@ -505,7 +505,8 @@ export function KookAssistent({
         side="bottom"
         className="mx-auto max-h-[92dvh] w-full max-w-2xl overflow-y-auto"
       >
-        <SheetHeader className="pr-12">
+        {/* M3: op een smal scherm met grote tekst staat de titel onder de sluitknop (niet ernaast). */}
+        <SheetHeader className="pt-12 sm:pr-12 sm:pt-0">
           <SheetTitle className="text-sectietitel">Vraag het Foodlo</SheetTitle>
           <SheetDescription className="text-base">
             Vervangers en aanpassingen houden rekening met jouw allergieën en dieet

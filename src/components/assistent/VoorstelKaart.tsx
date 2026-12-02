@@ -105,7 +105,7 @@ export function VoorstelKaart({
                   className="flex min-h-14 items-center gap-3 rounded-2xl bg-secondary p-3 text-base"
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold break-words">{i.title}</span>
+                    <span className="block font-semibold break-words hyphens-auto">{i.title}</span>
                     <span className="block text-muted-foreground">
                       {i.label ? `${i.label} · ` : ""}
                       {i.minuten ? `${i.minuten} min · ` : ""}
@@ -117,7 +117,7 @@ export function VoorstelKaart({
               ) : i.geenLink ? (
                 <span className="flex min-h-14 items-center gap-3 rounded-2xl bg-secondary p-3 text-base">
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold break-words">{i.title}</span>
+                    <span className="block font-semibold break-words hyphens-auto">{i.title}</span>
                     <span className="block text-muted-foreground">{i.reden}</span>
                   </span>
                 </span>
@@ -129,7 +129,7 @@ export function VoorstelKaart({
                   className="flex min-h-14 items-center gap-3 rounded-2xl bg-secondary p-3 text-base"
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold break-words">{i.title}</span>
+                    <span className="block font-semibold break-words hyphens-auto">{i.title}</span>
                     <span className="block text-muted-foreground">
                       {i.label ? `${i.label} · ` : ""}
                       {i.minuten ? `${i.minuten} min · ` : ""}
