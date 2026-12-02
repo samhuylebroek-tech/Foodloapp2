@@ -1,9 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
+import { hintVoorAI, voorAI } from "@/lib/ai/privacy";
 import { z } from "zod";
 import { begrensdeLijst } from "@/lib/zod-hulp";
 import { belgischeMaat, parseIngredientLine } from "@/lib/ingredienten";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { metCredits, type AiMeter } from "@/lib/credits.server";
+import { aiUitVoor, metCredits, type AiMeter } from "@/lib/credits.server";
+import { AI_UIT_MELDING } from "@/lib/privacy/ai-toestemming";
 import {
   adapterVoor,
   detecteerPlatform,
@@ -16,6 +18,24 @@ import {
   type Platform,
 } from "@/lib/import.server";
 import { leesBeperkt, TeGrootFout, veiligeUrl, veiligOphalen } from "@/lib/veilige-url";
+import { DagBudget, KleineCache, Venster } from "@/lib/kostrem";
+import {
+  berichtenVoor,
+  kiesProvider,
+  leesAiUitkomst,
+  schatKostEur,
+  stagingConfig,
+  type AiUitkomst,
+  type TaalInvoer,
+  type TaalModelProvider,
+  type TaalUitvoer,
+} from "@/lib/assistent/taalmodel";
+import {
+  isDemoOmgeving,
+  TestAssistentAdapter,
+  type HulpAntwoord,
+  type HulpVraag,
+} from "@/lib/assistent/adapter";
 
 
 const GATEWAY = "https://ai.gateway.lovable.dev/v1/chat/completions";
@@ -65,7 +85,10 @@ async function askAI(messages: unknown[], kind = "chat", meter?: AiMeter, model 
       if (res.status === 429) throw new Error("Het is even te druk. Probeer het zo opnieuw.");
       if (res.status === 402)
         throw new Error("De slimme functies zijn tijdelijk niet beschikbaar. Probeer het later opnieuw.");
-      throw new Error(`AI-fout: ${res.status} ${text.slice(0, 200)}`);
+      // Fase 8 (SECURITY-REVIEW-V2 S-07): ruwe foutinhoud alleen naar ai_events, nooit naar de gebruiker.
+      throw Object.assign(new Error("De slimme hulp gaf een fout. Probeer het straks opnieuw."), {
+        intern: `AI-fout ${res.status}: ${text.slice(0, 200)}`,
+      });
     }
     if (!res.body) throw new Error("AI gaf geen antwoord.");
 
@@ -103,7 +126,10 @@ async function askAI(messages: unknown[], kind = "chat", meter?: AiMeter, model 
     void logAi(kind, true, Date.now() - start, undefined, model);
     return antwoord;
   } catch (e) {
-    void logAi(kind, false, Date.now() - start, e instanceof Error ? e.message : String(e), model);
+    const intern = (e as { intern?: unknown } | null)?.intern;
+    const bericht =
+      typeof intern === "string" ? intern : e instanceof Error ? e.message : String(e);
+    void logAi(kind, false, Date.now() - start, bericht, model);
     throw e;
   }
 }
@@ -818,7 +844,12 @@ export const receptVanNaam = createServerFn({ method: "POST" })
   .inputValidator((data) =>
     z.object({ titel: z.string().min(2).max(160), hint: z.string().max(300).default("") }).parse(data),
   )
-  .handler(async ({ data, context }): Promise<ImportedRecipe> => {
+  .handler(async ({ data: invoer, context }): Promise<ImportedRecipe> => {
+    // BUG-142: een persoonlijke "Vermijd: …"-hint gaat alleen opgeschoond naar de AI (privacylaag).
+    const data = {
+      ...invoer,
+      hint: /^vermijd:/i.test(invoer.hint.trim()) ? hintVoorAI(invoer.hint) : invoer.hint,
+    };
     const { resultaat } = await metCredits(
       {
         userId: context.userId,
@@ -1136,7 +1167,10 @@ export const weekmenuIdeeen = createServerFn({ method: "POST" })
       })
       .parse(data),
   )
-  .handler(async ({ data, context }): Promise<WeekmenuIdee[]> => {
+  .handler(async ({ data: invoer, context }): Promise<WeekmenuIdee[]> => {
+    // BUG-142: "liever niet" kan allergieën of gezondheid bevatten. Alleen neutrale smaakwensen gaan
+    // naar de AI en in de cachesleutel; de volledige tekst filtert op het toestel (vermijdWoorden).
+    const data = { ...invoer, vermijd: voorAI(invoer.vermijd).tekst };
     const maand = new Date().toLocaleDateString("nl-BE", { month: "long" });
     const { resultaat } = await metCredits(
       {
@@ -1261,4 +1295,218 @@ export const verbeterStappen = createServerFn({ method: "POST" })
       },
     );
     return resultaat;
+  });
+
+// ---------- Kookassistent (werkstroom F) ----------
+// Volgorde: testadapter in demo/tests → echte AI als er een sleutel is → anders "regels" (de app
+// gebruikt dan de vaste tabel). Alle tekst gaat eerst door voorAI(): geen allergie, dieet of
+// gezondheid naar de AI. De vervangers worden op het toestel nog eens getoetst (veiligheid.ts).
+const assistentPerGebruiker = new Venster(30, 24 * 60 * 60_000);
+
+export const assistentHulp = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) =>
+    z
+      .object({
+        soort: z.enum(["vervang", "vraag"]),
+        tekst: z.string().trim().min(1).max(200),
+        recept: z.string().max(160).optional(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }): Promise<HulpAntwoord> => {
+    const tekst = voorAI(data.tekst).tekst;
+    const recept = voorAI(data.recept ?? "").tekst;
+    const vraag: HulpVraag =
+      data.soort === "vervang"
+        ? { soort: "vervang", ingredient: tekst, recept }
+        : { soort: "vraag", vraag: tekst, recept };
+    // Fase 8: AI uitgezet (Privacy & toestemmingen) → vaste tips, ook in de demo.
+    if (await aiUitVoor(context.userId)) return { bron: "regels", melding: AI_UIT_MELDING };
+    if (isDemoOmgeving(process.env)) return new TestAssistentAdapter().vraag(vraag);
+    if (!process.env["LOVABLE_API_KEY"])
+      return { bron: "regels", melding: "De slimme hulp is nog niet aangesloten." };
+    if (!tekst)
+      return { bron: "regels", melding: "Deze vraag beantwoordt Foodlo alleen met vaste tips." };
+    if (!assistentPerGebruiker.neem(context.userId))
+      return { bron: "regels", melding: "Je hebt vandaag al veel gevraagd. Morgen kan het weer." };
+    try {
+      const { resultaat } = await metCredits(
+        {
+          userId: context.userId,
+          feature: "assistent",
+          cacheSleutel: `${data.soort}|${tekst}|${recept}`,
+          model: MODEL,
+        },
+        async (meter) => {
+          const systeem =
+            data.soort === "vervang"
+              ? 'Je bent een Belgische kookhulp. Geef maximaal 4 gangbare vervangers voor het gevraagde ingrediënt in dit gerecht, elk met een korte reden (max. 12 woorden), in het Nederlands. Antwoord uitsluitend met JSON: {"vervangers":[{"naam":"...","reden":"..."}]}'
+              : 'Je bent een Belgische kookhulp. Beantwoord de kookvraag kort en praktisch (max. 3 zinnen), in gewone taal, met Belgische maten. Geef geen medisch of allergieadvies. Antwoord uitsluitend met JSON: {"antwoord":"..."}';
+          const raw = await askAI(
+            [
+              { role: "system", content: systeem },
+              { role: "user", content: recept ? `Gerecht: ${recept}\n${tekst}` : tekst },
+            ],
+            "assistent",
+            meter,
+          );
+          const uit = parseJson<{ vervangers?: unknown; antwoord?: unknown }>(raw, {});
+          if (data.soort === "vervang") {
+            const lijst = Array.isArray(uit.vervangers) ? uit.vervangers : [];
+            return {
+              bron: "ai" as const,
+              vervangers: lijst
+                .filter(
+                  (x): x is { naam: string; reden?: string } =>
+                    !!x && typeof (x as { naam?: unknown }).naam === "string",
+                )
+                .slice(0, 4)
+                .map((x) => ({
+                  naam: x.naam.slice(0, 60),
+                  reden: String(x.reden ?? "").slice(0, 140),
+                })),
+            };
+          }
+          return {
+            bron: "ai" as const,
+            antwoord: typeof uit.antwoord === "string" ? uit.antwoord.slice(0, 500) : "",
+          };
+        },
+      );
+      return resultaat;
+    } catch {
+      return {
+        bron: "regels",
+        melding: "De slimme hulp is nu niet bereikbaar. Hier zijn de vaste tips.",
+      };
+    }
+  });
+
+// ---------------------------------------------------------------- M3: Vraag Foodlo (taalmodel)
+
+/**
+ * De bestaande Lovable-gateway als taalmodel-aanbieder (zelfde `askAI`, ongewijzigd). Voor deze
+ * functie standaard uit: alleen met FOODLO_AI_ASSISTENT_LOVABLE=aan (zie taalmodel.ts).
+ */
+class LovableTaalModel implements TaalModelProvider {
+  readonly naam = "lovable" as const;
+  readonly model = MODEL;
+  constructor(private readonly meter?: AiMeter) {}
+  async interpreteer(invoer: TaalInvoer): Promise<TaalUitvoer> {
+    const voor = { in: this.meter?.tokens_in ?? 0, uit: this.meter?.tokens_out ?? 0 };
+    const tekst = await askAI(berichtenVoor(invoer), "vraag-foodlo", this.meter);
+    return {
+      tekst,
+      tokensIn: (this.meter?.tokens_in ?? 0) - voor.in,
+      tokensUit: (this.meter?.tokens_out ?? 0) - voor.uit,
+    };
+  }
+}
+
+const taalPerGebruiker = new Map<number, Venster>();
+const taalCache = new KleineCache<AiUitkomst>(500);
+let taalBudget: { eur: number; rem: DagBudget } | null = null;
+
+export type TaalModelAntwoord =
+  | {
+      bron: "ai" | "test";
+      omgeving: "test" | "staging" | "productie";
+      uitkomst: AiUitkomst;
+      cache?: boolean;
+    }
+  | { bron: "geen"; reden: "uit" | "niet-ingesteld" | "limiet" | "budget" | "onleesbaar" | "fout" };
+
+/**
+ * M3 — "Vraag Foodlo": vrije tekst die de vaste regels niet kennen, laten omzetten naar dezelfde
+ * gestructureerde opdracht. Krijgt alleen de opgeschoonde zin (namen al weg op het toestel; hier
+ * nog eens `voorAI`). Daglimiet per gebruiker, dagbudget in euro (staging), cache, metering via
+ * `metCredits` (ai_usage). Zonder sleutel: `{ bron: "geen" }` en de app werkt op vaste regels.
+ */
+export const vraagFoodloTaalmodel = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) =>
+    z
+      .object({
+        zin: z.string().trim().min(1).max(200),
+        scherm: z.enum(["vandaag", "week", "lijst", "recept", "kookstand", "algemeen"]),
+        recept: z.string().max(120).nullable().optional(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }): Promise<TaalModelAntwoord> => {
+    const invoer: TaalInvoer = {
+      zin: voorAI(data.zin).tekst,
+      scherm: data.scherm,
+      recept: data.recept ? voorAI(data.recept).tekst || null : null,
+    };
+    if (!invoer.zin) return { bron: "geen", reden: "onleesbaar" };
+    const keuze = kiesProvider({
+      env: process.env,
+      demo: isDemoOmgeving(process.env),
+      aiUit: await aiUitVoor(context.userId),
+      lovable: () => new LovableTaalModel(),
+    });
+    if (!keuze.provider) return { bron: "geen", reden: keuze.reden };
+    const { provider, omgeving } = keuze;
+    if (provider.naam === "test") {
+      const u = leesAiUitkomst((await provider.interpreteer(invoer)).tekst);
+      return u ? { bron: "test", omgeving, uitkomst: u } : { bron: "geen", reden: "onleesbaar" };
+    }
+    const staging = stagingConfig(process.env);
+    const max = staging?.perGebruiker ?? 20;
+    const venster = taalPerGebruiker.get(max) ?? new Venster(max, 24 * 60 * 60_000);
+    taalPerGebruiker.set(max, venster);
+    const sleutel = `${invoer.scherm}|${invoer.recept ?? ""}|${invoer.zin.toLowerCase()}`;
+    const bewaard = taalCache.get(sleutel);
+    if (bewaard) return { bron: "ai", omgeving, uitkomst: bewaard, cache: true };
+    if (!venster.neem(context.userId)) return { bron: "geen", reden: "limiet" };
+    if (staging) {
+      if (!taalBudget || taalBudget.eur !== staging.dagbudgetEur)
+        taalBudget = { eur: staging.dagbudgetEur, rem: new DagBudget(staging.dagbudgetEur) };
+      if (!taalBudget.rem.mag()) return { bron: "geen", reden: "budget" };
+    }
+    try {
+      const { resultaat } = await metCredits(
+        {
+          userId: context.userId,
+          // Zelfde kostenregel als de bestaande kookhulp (credit_costs "assistent").
+          feature: "assistent",
+          cacheSleutel: sleutel,
+          model: provider.model,
+        },
+        async (meter) => {
+          const p = provider.naam === "lovable" ? new LovableTaalModel(meter) : provider;
+          const uit = await p.interpreteer(invoer);
+          if (provider.naam === "staging") {
+            meter.tokens_in += uit.tokensIn;
+            meter.tokens_out += uit.tokensUit;
+            if (staging && taalBudget) taalBudget.rem.tel(schatKostEur(uit, staging));
+          }
+          return leesAiUitkomst(uit.tekst);
+        },
+      );
+      if (!resultaat) return { bron: "geen", reden: "onleesbaar" };
+      taalCache.set(sleutel, resultaat);
+      return { bron: "ai", omgeving, uitkomst: resultaat };
+    } catch {
+      return { bron: "geen", reden: "fout" };
+    }
+  });
+
+/**
+ * M3 — Welke taalhulp staat aan voor jou? Alleen voor een eerlijke tekst in de app ("Werkt zonder
+ * AI" / "Testmodus" / "Slimme hulp (AI, testomgeving)"). Roept geen model aan; geeft geen namen
+ * van sleutels of waarden.
+ */
+export const vraagFoodloStand = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<{ omgeving: "test" | "staging" | "productie" | null }> => {
+    const keuze = kiesProvider({
+      env: process.env,
+      demo: isDemoOmgeving(process.env),
+      aiUit: await aiUitVoor(context.userId),
+      lovable: () => new LovableTaalModel(),
+    });
+    return { omgeving: keuze.provider ? keuze.omgeving : null };
   });

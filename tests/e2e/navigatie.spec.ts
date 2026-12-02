@@ -13,10 +13,10 @@ const VERWACHT: [string, string | null, boolean][] = [
   ["/planner", "Week", false],
   ["/boodschappen", "Lijst", false],
   ["/aanvullen", "Lijst", true],
-  ["/gerechten", "Keuken", false],
-  ["/voorraad", "Keuken", false],
-  [`/recepten/${RECEPT}`, "Keuken", true],
-  ["/recepten/nieuw", "Keuken", true],
+  ["/gerechten", "Recepten", false],
+  ["/voorraad", "Recepten", false],
+  [`/recepten/${RECEPT}`, "Recepten", true],
+  ["/recepten/nieuw", "Recepten", true],
   ["/inspiratie", "Ontdek", false],
   ["/meer", null, false],
   ["/instellingen", null, true],
@@ -60,16 +60,18 @@ test("Keuken: recepten en voorraad één tik van elkaar, voorraad stuurt naar re
 }) => {
   await page.goto("/");
   await page
-    .getByRole("link", { name: /^Keuken/ })
+    .getByRole("link", { name: /^Recepten \(/ })
     .first()
     .click();
-  const keuken = page.getByRole("navigation", { name: "Keuken" });
+  const keuken = page.getByRole("navigation", { name: "Recepten en voorraad" });
   await expect(keuken.getByRole("link", { name: "Recepten" })).toHaveAttribute(
     "aria-current",
     "page",
   );
   await keuken.getByRole("link", { name: "Voorraad" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Voorraadkast" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Voorraad", exact: true }),
+  ).toBeVisible();
   // Vanuit de voorraad naar een recept dat je ermee kan maken.
   await page
     .getByRole("list", { name: "Recepten met wat je in huis hebt" })

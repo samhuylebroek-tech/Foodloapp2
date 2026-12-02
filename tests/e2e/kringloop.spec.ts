@@ -24,6 +24,11 @@ const voorraad = async () => ((await nepDb()).pantry_items ?? []).map((p) => Str
 
 test.beforeEach(async ({ page }) => {
   await resetDemo();
+  // Deze tests gaan over Maries eigen lijst; de demo-gezinslijst (P6) telt hier niet mee.
+  await fetch(
+    "http://127.0.0.1:54439/rest/v1/shopping_items?list_id=eq.c9c9c9c9-0000-4000-8000-000000000000",
+    { method: "DELETE" },
+  );
   await meldAan(page);
 });
 
@@ -32,7 +37,8 @@ test("S1 slim aanvullen: in huis apart, weglaten met één tik, rest op de lijst
   extern,
 }) => {
   await page.goto("/planner");
-  await page.getByRole("link", { name: "Slim aanvullen" }).click();
+  // A-006: op Week heet de knop nu naar wat hij doet; de pagina blijft "Slim aanvullen".
+  await page.getByRole("link", { name: "Zet wat je nodig hebt op je lijst" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Slim aanvullen" })).toBeVisible();
 
   // Wat in huis is (pompoen) staat apart en niet aangevinkt; niet bij "nog kopen".
@@ -95,6 +101,8 @@ test("de volledige kringloop: aanvullen → winkelen → voorraad → koken → 
   page,
   extern,
 }) => {
+  // P3: "Voorraad bijwerken?" na het koken verschijnt alleen als je je voorraad bijhoudt.
+  await voorraadBijhouden(page);
   // 1. Vandaag (WP3) zegt wat er voor vanavond ontbreekt; één tik zet het op de lijst.
   await zetKlok(page);
   await page.goto("/");
@@ -113,7 +121,11 @@ test("de volledige kringloop: aanvullen → winkelen → voorraad → koken → 
   const vinkAlles = page.getByRole("button", { name: /^Alles in .* afvinken$/ });
   await expect(vinkAlles.first()).toBeVisible();
   while ((await vinkAlles.count()) > 0) {
-    await vinkAlles.first().click();
+    // De knop kan verdwijnen tussen tellen en tikken (laatste afdeling afgevinkt): dan opnieuw tellen.
+    await vinkAlles
+      .first()
+      .click({ timeout: 5_000 })
+      .catch(() => undefined);
     await page.waitForTimeout(150);
   }
   await expect.poll(async () => (await open()).length).toBe(0);
@@ -130,19 +142,24 @@ test("de volledige kringloop: aanvullen → winkelen → voorraad → koken → 
   // Gekocht "rundvlees (stoofvlees)" krijgt een eigen regel naast het algemene "rundvlees".
   await expect.poll(stoofvlees).toBe(1000);
 
-  // 4. Koken: de voorraad wordt vanzelf bijgewerkt; het specifieke product gaat eerst op.
+  // 4. Koken: Foodlo stelt voor wat eraf gaat (P3: pas na bevestiging); het specifieke product
+  //    gaat eerst op.
   await page.goto(STOOFVLEES);
   await page.getByRole("button", { name: "Start koken" }).first().click();
   await page.getByRole("button", { name: "Begin met koken" }).click();
   for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowRight");
   await page.getByRole("button", { name: "Klaar met koken" }).click();
   await page.getByRole("button", { name: "5 sterren" }).click();
-  await expect(page.getByText(/Voorraad bijgewerkt/)).toBeVisible();
+  await expect.poll(stoofvlees).toBe(1000);
+  await page
+    .getByRole("button", { name: /^Haal \d+ (product|producten) uit je voorraad$/ })
+    .click();
+  await expect(page.getByText(/Voorraad bijgewerkt/).first()).toBeVisible();
   await expect.poll(stoofvlees).toBeUndefined();
   expect(await voorraad()).toContain("rundvlees");
 
   // 5. Vergissing? Eén tik zet het terug.
-  await page.getByRole("button", { name: "Ongedaan maken", exact: true }).click();
+  await page.getByRole("button", { name: "Ongedaan maken", exact: true }).first().click();
   await expect.poll(stoofvlees).toBe(1000);
   void extern;
 });

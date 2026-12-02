@@ -5,6 +5,7 @@
 import { Link } from "@tanstack/react-router";
 import { TriangleAlert } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { trefferRegel } from "@/lib/allergenen";
 import { leesKennismaking } from "@/lib/kennismaking";
 import { allergieOordeel } from "@/lib/veiligheid";
 
@@ -59,7 +60,7 @@ export function AllergieWaarschuwing({
         <ul className="space-y-0.5">
           {treffers.map((t) => (
             <li key={t.id} className="[overflow-wrap:anywhere]">
-              {t.naam}: {t.ingredienten.join(", ")}
+              {t.naam}: {trefferRegel(t)}
             </li>
           ))}
         </ul>

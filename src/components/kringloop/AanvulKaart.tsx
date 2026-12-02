@@ -8,6 +8,8 @@ import { useState } from "react";
 import { Check, ChevronRight, Loader2, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAanvulling } from "@/hooks/useAanvulling";
+import { useAuth } from "@/hooks/useAuth";
+import { useLijstSync } from "@/lib/lijst-sync";
 
 export function AanvulKaart({ toonKlaar = false }: { toonKlaar?: boolean }) {
   const { data, zetOpLijst, haalWeg } = useAanvulling();
@@ -87,43 +89,65 @@ export function AanvulKaart({ toonKlaar = false }: { toonKlaar?: boolean }) {
 }
 
 /**
- * B1 — compacte versie onder je lijst (telefoon en tablet): één regel, één knop.
- * De lijst zelf blijft bovenaan; dit is een voorstel, geen kop.
+ * B1/A-027 — compacte versie bovenaan je lijst (telefoon en tablet): je lijst volgt je weekmenu
+ * niet vanzelf, dus zegt Foodlo hier meteen hoeveel er nog ontbreekt, met één knop.
  */
 export function AanvulRegel() {
   const { data, zetOpLijst } = useAanvulling();
   const [bezig, setBezig] = useState(false);
+  const { user } = useAuth();
+  const sync = useLijstSync(user?.id);
   const aantal = data?.aanvulling.kopen.length ?? 0;
-  if (!aantal) return null;
+  // Beslissing 5: zeg kort hoe de lijst zich gedraagt, met de weg naar de instelling.
+  const stand = (
+    <p className="text-[0.95rem] text-muted-foreground" data-testid="lijst-sync-stand">
+      {sync === "automatisch"
+        ? "Je lijst volgt je weekmenu vanzelf (de komende 7 dagen)."
+        : "Je lijst volgt je weekmenu niet vanzelf: Foodlo vraagt het eerst."}{" "}
+      <Link
+        to="/instellingen"
+        hash="maaltijden"
+        className="inline-flex min-h-11 items-center underline underline-offset-4"
+      >
+        Wijzigen
+      </Link>
+    </p>
+  );
+  if (!aantal) return stand;
   return (
-    <section
-      aria-label="Boodschappen voor je komende maaltijden"
-      className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[1.25rem] bg-honing-zacht px-4 py-3"
-    >
-      <p className="min-w-0 flex-1 basis-[12rem] text-base">
-        <strong className="font-semibold">
-          {aantal} {aantal === 1 ? "ding ontbreekt" : "dingen ontbreken"}
-        </strong>{" "}
-        voor je komende maaltijden
-      </p>
-      <div className="flex flex-wrap items-center gap-1">
-        <Button asChild variant="ghost" size="sm" className="h-11">
-          <Link to="/aanvullen">Bekijk</Link>
-        </Button>
-        <Button
-          size="sm"
-          className="h-11"
-          disabled={bezig}
-          onClick={async () => {
-            setBezig(true);
-            await zetOpLijst("alles");
-            setBezig(false);
-          }}
-        >
-          {bezig ? <Loader2 className="animate-spin" /> : <ShoppingCart />}
-          Zet erop
-        </Button>
-      </div>
-    </section>
+    <>
+      {stand}
+      <section
+        aria-label="Boodschappen voor je komende maaltijden"
+        data-testid="aanvul-regel"
+        className="space-y-2 rounded-[1.25rem] border-2 border-honing bg-honing-zacht px-4 py-3"
+      >
+        <p className="text-base">
+          <strong className="font-semibold">
+            Je weekmenu vraagt nog {aantal} {aantal === 1 ? "ding" : "dingen"}
+          </strong>{" "}
+          die niet op je lijst {aantal === 1 ? "staat" : "staan"} (wat je in huis hebt, is al
+          afgetrokken).
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            className="h-12 border-2 border-foreground/40 bg-card text-base font-semibold"
+            disabled={bezig}
+            onClick={async () => {
+              setBezig(true);
+              await zetOpLijst("alles");
+              setBezig(false);
+            }}
+          >
+            {bezig ? <Loader2 className="animate-spin" /> : <ShoppingCart />}
+            Zet ze op mijn lijst
+          </Button>
+          <Button asChild variant="ghost" className="h-12 text-base">
+            <Link to="/aanvullen">Eerst bekijken</Link>
+          </Button>
+        </div>
+      </section>
+    </>
   );
 }

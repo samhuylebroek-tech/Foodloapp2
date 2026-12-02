@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
   await resetDemo();
   await meldAan(page);
   await page.goto("/voorraad");
-  await expect(page.getByRole("heading", { name: "Voorraadkast" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Voorraad", exact: true })).toBeVisible();
 });
 
 test("toont de voorraad en recepten die je ermee kan maken", async ({ page, extern }) => {
@@ -75,11 +75,11 @@ test("vanaf Vandaag in twee tikken bij je voorraad (Keuken → Voorraad)", async
 }) => {
   await page.goto("/");
   await page
-    .getByRole("link", { name: /^Keuken/ })
+    .getByRole("link", { name: /^Recepten \(/ })
     .first()
     .click();
   await page
-    .getByRole("navigation", { name: "Keuken" })
+    .getByRole("navigation", { name: "Recepten en voorraad" })
     .getByRole("link", { name: /Voorraad/ })
     .click();
   await expect(page).toHaveURL(/\/voorraad$/);

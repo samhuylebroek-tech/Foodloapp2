@@ -1,3 +1,4 @@
+import { controleerSessie } from "@/lib/privacy/sessie-bewaker";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -7,7 +8,9 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { toast } from "sonner";
+import { abonneerVoeding, laatsteWijzigingEigen, leesVoedingVersie } from "@/lib/kennismaking";
 import { Toaster } from "@/components/ui/sonner";
 import { Rondleiding } from "@/components/Rondleiding";
 import { VoorkeurenProvider } from "@/lib/voorkeuren";
@@ -191,6 +194,25 @@ function RootComponent() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
+  // Fase 8: afgemeld vanaf een ander toestel (of account verwijderd)? Dan hier ook afmelden.
+  useEffect(() => {
+    const kijk = () =>
+      void controleerSessie().then((af) => {
+        if (af && !window.location.pathname.startsWith("/aanmelden"))
+          window.location.href = "/aanmelden?afgemeld=1";
+      });
+    kijk();
+    const zichtbaar = () => {
+      if (document.visibilityState === "visible") kijk();
+    };
+    window.addEventListener("focus", kijk);
+    document.addEventListener("visibilitychange", zichtbaar);
+    return () => {
+      window.removeEventListener("focus", kijk);
+      document.removeEventListener("visibilitychange", zichtbaar);
+    };
+  }, []);
+
   // Fouten die een gebruiker echt ervaart, komen in het Control Center terecht.
   useEffect(() => {
     const opFout = (e: ErrorEvent) =>
@@ -209,11 +231,19 @@ function RootComponent() {
     };
   }, []);
 
+  // M2 (A-035): veranderen je allergieën of dieet op je account (ook vanaf een ander toestel), dan
+  // tekent het scherm opnieuw, zodat elke waarschuwing en elk voorstel meteen de nieuwe stand volgt.
+  const voedingVersie = useSyncExternalStore(abonneerVoeding, leesVoedingVersie, () => 0);
+  useEffect(() => {
+    if (voedingVersie > 0 && !laatsteWijzigingEigen())
+      toast.info("Je allergieën en voorkeuren zijn bijgewerkt vanaf je account.");
+  }, [voedingVersie]);
+
   return (
     <QueryClientProvider client={queryClient}>
       <VoorkeurenProvider>
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-        <Outlet />
+        <Outlet key={`voeding-${voedingVersie}`} />
         <Rondleiding />
         <Toaster position="top-center" />
       </VoorkeurenProvider>

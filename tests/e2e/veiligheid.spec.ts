@@ -6,6 +6,11 @@
 import type { Page } from "@playwright/test";
 import { DEMO_USER_ID } from "./demo-data.mjs";
 import { axeErnstig, expect, meldAan, resetDemo, test, zetKlok } from "./helpers";
+import { STARTCATALOGUS } from "../../src/lib/startcatalogus";
+
+/** A-018: naast de demo-ideeën staat de Foodlo-startcatalogus in Ontdek (labels berekend). */
+const catalogusMet = (label: string) =>
+  STARTCATALOGUS.filter((r) => r.tags.includes(label)).map((r) => r.title);
 
 const NEP = "http://127.0.0.1:54439/rest/v1";
 
@@ -52,8 +57,12 @@ test("Ontdek met glutenallergie: labels op de kaartjes, Verras mij alleen gecont
   for (const t of titels)
     expect([
       "Romige pompoensoep met gember",
+      "Stoemp met spinazie en spek",
+      "Witloofgratin met hesp en kaas",
       "Linzensoep met komijn",
+      "Zalm uit de oven met citroen",
       "Shakshuka met feta",
+      ...catalogusMet("glutenvrij"),
     ]).toContain(t);
   await page.keyboard.press("Escape");
 
@@ -89,7 +98,8 @@ test("Ontdek met glutenallergie: labels op de kaartjes, Verras mij alleen gecont
 test("Ontdek veganistisch: Verras mij nooit met kaas, room of ei", async ({ page, extern }) => {
   await kennismaking(page, { allergieen: [], dieet: "veganistisch" });
   const titels = await verrassingen(page, 4);
-  expect(titels).toEqual(["Linzensoep met komijn"]);
+  expect(titels.length).toBeGreaterThan(0);
+  for (const t of titels) expect(["Linzensoep met komijn", ...catalogusMet("vegan")]).toContain(t);
   void extern;
 });
 

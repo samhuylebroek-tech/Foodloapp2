@@ -98,7 +98,23 @@ const WARM = [
   "gratin",
   "lasagne",
 ];
-const FRIS = ["salade", "koud", "gazpacho", "poke", "carpaccio", "tartaar", "wrap"];
+// Fase 7: "warm → lichte gerechten"; drempel 22 °C, gelijk aan het weersignaal op Vandaag.
+const FRIS = [
+  "salade",
+  "slaatje",
+  "koud",
+  "gazpacho",
+  "poke",
+  "carpaccio",
+  "tartaar",
+  "wrap",
+  "licht",
+  "lichte",
+  "zomers",
+  "tabouleh",
+];
+/** Vanaf deze temperatuur krijgen lichte gerechten voorrang (zelfde grens als weerSignaal). */
+export const WARME_DAG = 22;
 const OVEN = ["oven", "stoof", "stoverij", "ovenschotel", "gratin", "lasagne"];
 
 function soortVanKandidaat(k: Kandidaat) {
@@ -113,6 +129,32 @@ function titelTekst(k: Kandidaat) {
 }
 function heeftWoord(tekst: string, woorden: string[]) {
   return woorden.find((w) => new RegExp(`(^|[^a-z])${normaliseerTekst(w)}`).test(tekst)) ?? null;
+}
+
+const SEIZOEN_LABEL: Record<string, string> = {
+  winter: "winter",
+  lente: "lente",
+  zomer: "zomer",
+  herfst: "herfst",
+};
+/** Koude maanden: november tot en met februari (zelfde als het seizoensthema "Soep en stoofpot"). */
+const KOUDE_MAANDEN = new Set([10, 11, 0, 1]);
+
+/**
+ * A-009 — een koud of licht gerecht (salade, gazpacho, wrap) op een koude dag: in de koude maanden
+ * zonder weerbericht, of bij een weerbericht van hooguit 10 °C. Een warm weerbericht in de winter
+ * (zeldzaam) wint.
+ */
+export function koudInDeKou(
+  k: Pick<Kandidaat, "title" | "category" | "tags">,
+  c: Context,
+): boolean {
+  const tekst = normaliseerTekst([k.title, k.category ?? "", ...k.tags].join(" "));
+  const koudeSoep = !!heeftWoord(tekst, ["gazpacho", "koude soep"]);
+  if (!koudeSoep && !heeftWoord(tekst, FRIS)) return false;
+  if (!koudeSoep && heeftWoord(tekst, WARM)) return false;
+  if (c.weer) return c.weer.temp <= 10;
+  return KOUDE_MAANDEN.has(Number(c.datum.slice(5, 7)) - 1);
 }
 
 /** Mag dit recept volgens de harde regels voorgesteld worden? */
@@ -197,12 +239,23 @@ export function beoordeel(k: Kandidaat, i: Invoer): Aanbeveling {
   if (c.weer) {
     if (c.weer.temp <= 8 && heeftWoord(tekst, WARM))
       plus("weer", 4, `Warm eten voor een koude dag (${Math.round(c.weer.temp)} °C)`);
-    if (c.weer.temp >= 25) {
+    if (c.weer.temp >= WARME_DAG) {
       if (heeftWoord(tekst, FRIS))
         plus("weer", 4, `Fris voor een warme dag (${Math.round(c.weer.temp)} °C)`);
       else if (heeftWoord(tekst, OVEN)) score -= 4;
     }
+    // Werkstroom F: regen zonder kou: zacht naar een comfortgerecht.
+    if (c.weer.regen && c.weer.temp > 8 && c.weer.temp < WARME_DAG && heeftWoord(tekst, WARM))
+      plus("weer", 3, "Iets warms voor een regendag");
   }
+
+  // A-009: in de koude maanden (of bij ≤ 10 °C) zakt een koud gerecht (salade, gazpacho) duidelijk,
+  // zodat "goedkoper" of het weekvoorstel geen Griekse salade kiest in december.
+  if (koudInDeKou(k, c)) score -= 6;
+  // Het seizoen van het recept zelf (startcatalogus-labels "winter", "zomer" …).
+  const seizoenLabel = SEIZOEN_LABEL[c.seizoen.id];
+  if (seizoenLabel && k.tags.some((t) => normaliseerTekst(t) === seizoenLabel))
+    plus("seizoen", 2, `Past bij de ${seizoenLabel}`);
 
   // Seizoen en feestdag.
   // Eerst concreet (usecase 16): seizoensproducten van eigen bodem; anders het seizoensthema.
@@ -263,23 +316,5 @@ export function beoordeel(k: Kandidaat, i: Invoer): Aanbeveling {
   return { id: k.id, title: k.title, score, redenen: redenen.slice(0, 2), aanwezig, ontbreekt };
 }
 
-/** De beste voorstellen, elk met 1 à 2 redenen. Zonder reden geen voorstel. */
-export function beveelAan(i: Invoer): Aanbeveling[] {
-  return (
-    i.kandidaten
-      .filter((k) => toegelaten(k, i))
-      .map((k) => beoordeel(k, i))
-      // Geen gegevens (geen voorraad, geschiedenis of sterren)? Dan toch een eerlijk voorstel:
-      // de basiservaring hangt nooit af van uitgebreide invoer.
-      .map((a) =>
-        a.redenen.length
-          ? a
-          : {
-              ...a,
-              redenen: [{ soort: "eigen" as const, tekst: "Uit je eigen recepten", gewicht: 0 }],
-            },
-      )
-      .sort((a, b) => b.score - a.score || a.title.localeCompare(b.title))
-      .slice(0, i.max ?? 3)
-  );
-}
+// De beste voorstellen voor één moment (`beveelAan`) staan in de planning-engine
+// (src/lib/planner/engine.ts): Vanavond, Vul aan en het weekmenu gebruiken die ene engine.

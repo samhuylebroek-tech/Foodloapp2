@@ -1,5 +1,7 @@
 # Migratievoorstel 0002: recepten, foto's, beheerrechten en feedback
 
+> Samengevat in [`docs/foodlo/DATABASE_ARCHITECTURE.md`](../foodlo/DATABASE_ARCHITECTURE.md) (bron van waarheid sinds 2026-11-13). Dit document blijft als bron en geschiedenis.
+
 Stand 2026-11-11. **Voorstel, niet uitgevoerd.** De SQL staat in `migratie-voorstel/` en **niet** in `supabase/migrations/`, zodat Lovable ze niet kan oppikken.
 - Heen: [`0002_rollen_en_rls.up.sql`](migratie-voorstel/0002_rollen_en_rls.up.sql)
 - Terug: [`0002_rollen_en_rls.down.sql`](migratie-voorstel/0002_rollen_en_rls.down.sql)
@@ -85,6 +87,8 @@ Teamleden toelaten vraagt een **aparte** migratie (0004) **na** 0002 en **na** d
 | system.view | ✓ | ✓ | – | ✓ | – | ✓ |
 | audit.view | ✓ | ✓ | ✓ | – | – | – |
 | settings.manage, admins.manage | ✓ | – | – | – | – | – |
+| partners.view (partners, aanvragen en campagnes bekijken) | ✓ | ✓ | – | – | ✓ | ✓ |
+| partners.manage (aanvraag goedkeuren = geverifieerde partner, campagne met testfactuur) | ✓ | ✓ | – | – | – (S-11, fase 9) | – |
 | private.view | alleen met de vlag `can_view_private_content`, altijd gelogd |  |  |  |  |  |
 
 **Gegevens per rol:**

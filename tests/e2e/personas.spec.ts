@@ -36,7 +36,7 @@ test.describe("Persona A — moeder van 70, telefoon", () => {
     const s = teller(page);
     await page.goto("/");
     // V2: recepten zitten in "Keuken" (onderbalk).
-    await s.tik(page.getByRole("link", { name: /^Keuken/ }));
+    await s.tik(page.getByRole("link", { name: /^Recepten \(/ }));
     await s.typ(page.getByLabel("Zoeken"), "zalm");
     await s.tik(page.getByRole("link", { name: /Zalm met citroen en dille/ }).first());
     await expect(
@@ -90,7 +90,7 @@ test.describe("Persona A — moeder van 70, telefoon", () => {
   test("A5: voorraad vinden via Nieuw", async ({ page, extern }) => {
     const s = teller(page);
     await page.goto("/");
-    await s.tik(page.getByRole("button", { name: "Nieuw" }));
+    await s.tik(page.getByRole("button", { name: "Nieuw", exact: true }));
     await s.tik(page.getByRole("link", { name: /Iets in de voorraad/ }));
     await expect(
       page.getByRole("list", { name: "In huis", exact: true }).getByText("pompoen"),
@@ -132,7 +132,7 @@ test.describe("Persona B — foodcreator van 20, desktop", () => {
   test("B1: recept-import starten (link, foto of tekst)", async ({ page, extern }) => {
     const s = teller(page);
     await page.goto("/");
-    await s.tik(page.getByRole("button", { name: "Nieuw" }));
+    await s.tik(page.getByRole("button", { name: "Nieuw", exact: true }));
     await s.tik(page.getByRole("link", { name: /Recept toevoegen/ }));
     await expect(page.getByRole("button", { name: /Link plakken/ })).toHaveAttribute(
       "aria-pressed",
@@ -146,7 +146,7 @@ test.describe("Persona B — foodcreator van 20, desktop", () => {
   test("B2: collecties gebruiken om recepten te ordenen", async ({ page, extern }) => {
     const s = teller(page);
     await page.goto("/");
-    await s.tik(page.getByRole("link", { name: /^Keuken/ }).first());
+    await s.tik(page.getByRole("link", { name: /^Recepten \(/ }).first());
     await s.tik(page.getByRole("button", { name: /^Snel klaar/ }));
     await expect(page.getByRole("button", { name: /^Snel klaar/ })).toHaveAttribute(
       "aria-pressed",
@@ -162,6 +162,7 @@ test.describe("Persona B — foodcreator van 20, desktop", () => {
     const s = teller(page);
     await page.goto("/recepten/aaaaaaaa-0000-4000-8000-000000000001");
     await s.tik(page.getByRole("button", { name: "Delen" }));
+    await s.tik(page.getByRole("button", { name: "Link kopiëren" }));
     await expect(page.getByText("Link gekopieerd")).toBeVisible();
     s.meld("B4 delen");
     void extern;

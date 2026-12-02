@@ -77,4 +77,17 @@ for (const thema of ["licht", "extra-duidelijk"] as const)
     await foto("ontdek");
     await page.goto("/instellingen");
     await foto("instellingen");
+    // Fase 9: de belangrijkste nieuwe schermen (fase 3–8).
+    await page.goto("/week-samenstellen");
+    await foto("week-samenstellen");
+    await page.goto("/mijn-keuken");
+    await foto("mijn-keuken");
+    await page.goto("/assistent");
+    await foto("assistent");
+    await page.goto("/abonnement");
+    await foto("abonnement");
+    await page.goto("/makers/chef-ahmed");
+    await foto("maker");
+    await page.goto("/instellingen/privacy");
+    await foto("privacy");
   });

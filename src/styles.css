@@ -265,6 +265,9 @@
   font-family: "Fraunces Variable", "Fraunces", Georgia, serif;
   /* Vloeiend: 2,15rem vanaf ±400 px, iets kleiner op 320 px (ontwerpkeuze, geen noodgreep). */
   font-size: clamp(1.8rem, 1.05rem + 3.4vw, 2.15rem);
+  /* Bij 200 % tekst op een telefoon: hoogstens 11vw (± 43 px op 390 px, nog altijd groter dan
+     normaal), zodat een woord als "Boodschappen" niet in lettergrepen uiteenvalt (BUG-197). */
+  font-size: min(clamp(1.8rem, 1.05rem + 3.4vw, 2.15rem), 11vw);
   line-height: 1.12;
   font-weight: 600;
   letter-spacing: -0.015em;

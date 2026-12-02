@@ -1,12 +1,14 @@
 import { useMemo, useRef, useState } from "react";
+import { meldVerwijderd, verwijderReceptZacht } from "@/lib/recept-verwijderen";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Heart, Search, Clock, RotateCcw, Plus, Trash2, X, SlidersHorizontal } from "lucide-react";
+import { BookOpen, Check, Compass, Heart, Link2, Search, Clock, RotateCcw, Plus, Trash2, X, SlidersHorizontal } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { zichtbareEigenaren } from "@/lib/zichtbare-eigenaren";
 import { useAuth } from "@/hooks/useAuth";
 import { AppShell } from "@/components/AppShell";
 import { KeukenWissel } from "@/components/KeukenWissel";
+import { MijnVerzamelingen } from "@/components/makers/MijnVerzamelingen";
 import { useVoorraadStand } from "@/hooks/useVoorraadStand";
 import { RecipePhoto } from "@/components/RecipePhoto";
 import { CollectieOmslag } from "@/components/ontdek/CollectieOmslag";
@@ -338,20 +340,21 @@ function GerechtenPage() {
 
   async function verwijder(r: Recipe) {
     setBezig(true);
-    const { error } = await supabase
-      .from("recipes")
-      .update({ deleted_at: new Date().toISOString() })
-      .eq("id", r.id);
+    const gelukt = await verwijderReceptZacht(r.id);
     setBezig(false);
-    if (error) {
+    if (!gelukt) {
       toast.error(t("Verwijderen lukte niet"));
       return;
     }
-    toast.success(t("Gerecht verwijderd"));
     setTeVerwijderen(null);
-    qc.invalidateQueries({ queryKey: ["recipes"] });
-    qc.invalidateQueries({ queryKey: ["alle-ingredienten"] });
-    qc.invalidateQueries({ queryKey: ["meal-plan"] });
+    const ververs = () => {
+      qc.invalidateQueries({ queryKey: ["recipes"] });
+      qc.invalidateQueries({ queryKey: ["alle-ingredienten"] });
+      qc.invalidateQueries({ queryKey: ["meal-plan"] });
+    };
+    ververs();
+    // BUG-146: zelfde verwijderen als op de receptpagina, met "Ongedaan maken".
+    meldVerwijderd(r.id, t, ververs);
   }
 
   return (
@@ -394,6 +397,9 @@ function GerechtenPage() {
             aria-label={t("Zoeken")}
           />
         </div>
+
+        {/* Module B: eigen verzamelingen (pas zichtbaar na migratie 0008 of in de demo). */}
+        <MijnVerzamelingen />
 
         {collecties.length ? (
           <section aria-labelledby="collecties-titel">
@@ -546,6 +552,34 @@ function GerechtenPage() {
 
         {isLoading ? (
           <PageSkeleton rows={3} />
+        ) : recipes.length === 0 ? (
+          // A-040: een leeg kookboek is geen zoekresultaat. Drie manieren om te beginnen.
+          <EmptyState
+            icon={<BookOpen className="size-7" />}
+            title={t("Je kookboek is nog leeg")}
+            description={t(
+              "Begin met een recept dat je al graag maakt, of kies een paar ideeën uit Ontdek. Daarna kan Foodlo je week samenstellen.",
+            )}
+            action={
+              <div className="grid gap-2" data-testid="leeg-kookboek">
+                <Button asChild className="h-14 text-base">
+                  <Link to="/inspiratie">
+                    <Compass className="size-5" aria-hidden /> {t("Kies ideeën uit Ontdek")}
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" className="h-14 text-base">
+                  <Link to="/recepten/nieuw">
+                    <Link2 className="size-5" aria-hidden /> {t("Plak een link of tekst")}
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" className="h-14 text-base">
+                  <Link to="/recepten/nieuw">
+                    <Plus className="size-5" aria-hidden /> {t("Zelf een recept typen")}
+                  </Link>
+                </Button>
+              </div>
+            }
+          />
         ) : zichtbaar.length === 0 ? (
           <EmptyState icon={<Search className="size-7" />} title={t("Geen recepten gevonden")} description={t("Probeer een andere zoekterm of maak je filters leeg.")} action={<Button onClick={wisFilters}>{t("Filters wissen")}</Button>} />
         ) : (

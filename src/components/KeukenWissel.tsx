@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { useT } from "@/lib/voorkeuren";
 import { useVoorraadNamen } from "@/hooks/useVoorraadStand";
 
-/** Keuken = je recepten en je voorraad, één tik van elkaar. */
+/** Recepten (onderbalk) = je recepten en je voorraad, één tik van elkaar. */
 export function KeukenWissel() {
   const t = useT();
   const pad = useRouterState({ select: (s) => s.location.pathname });
@@ -14,7 +14,10 @@ export function KeukenWissel() {
     { to: "/voorraad" as const, label: t("Voorraad"), icon: Refrigerator },
   ];
   return (
-    <nav aria-label={t("Keuken")} className="grid grid-cols-2 gap-1 rounded-full bg-muted p-1">
+    <nav
+      aria-label={t("Recepten en voorraad")}
+      className="grid grid-cols-2 gap-1 rounded-full bg-muted p-1"
+    >
       {items.map((i) => {
         const actief = pad === i.to;
         return (

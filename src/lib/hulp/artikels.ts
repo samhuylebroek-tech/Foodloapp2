@@ -65,12 +65,12 @@ export const ARTIKELS: Artikel[] = [
       'Na de laatste stap in de kookstand vraagt Foodlo "Blijft er iets over?". Tik op het aantal porties.',
       'Staat er de volgende dagen nog niets gepland, dan zie je op Vandaag "Nog restjes". Tik op "Eet vanavond restjes": het staat dan op vanavond, en er komt niets op je lijst.',
       'In Week, bij "Vul aan met voorstellen", komen je restjes eerst: op de eerste lege dag waarop ze nog goed zijn. Tik op "Plan restjes".',
-      'In Keuken zie je onder "Restjes" wat je nog hebt, wanneer je het kookte en of het al gepland is. Tik op "Is op" als het op is.',
+      'In Recepten zie je onder "Restjes" wat je nog hebt, wanneer je het kookte en of het al gepland is. Tik op "Opgegeten" of "Weggegooid": dat telt mee in een klein overzicht van de maand.',
       "Ongedaan maken kan altijd meteen.",
     ],
     tips: [
       "Foodlo stelt restjes hooguit 3 dagen na het koken voor. Bewaar ze in de koelkast en kijk zelf of ze nog goed zijn.",
-      "Je restjes staan voorlopig alleen op dit toestel, niet bij je gezin.",
+      "Je restjes staan op dit toestel; zodra je account het ondersteunt, ook bij je gezin.",
       "Heb je allergieën of een dieet aangeduid, dan stelt Foodlo een restje alleen voor als het de ingrediënten kent en ze veilig zijn.",
     ],
     functies: ["koken.restjes"],
@@ -169,7 +169,8 @@ export const ARTIKELS: Artikel[] = [
       'Kies een dag bovenaan. Met "Vorige week" en "Volgende week" blader je.',
       'Tik op "Gerecht toevoegen" bij het moment dat je wil plannen en kies een recept.',
       'Vanuit een recept kan het ook: tik op "Inplannen".',
-      'Klaar met plannen? Tik op "Alles van deze week op de lijst".',
+      'Klaar met plannen? Tik op "Slim aanvullen". Wat je al hebt, laat Foodlo weg.',
+      'Liever zelf kiezen welke dagen? Tik op "Of kies zelf welke dagen op de lijst komen".',
     ],
     tips: [
       'Met "Laat Foodlo kiezen" krijg je een voorstel voor de week. Je beslist zelf wat je houdt.',
@@ -264,7 +265,7 @@ export const ARTIKELS: Artikel[] = [
       "Je voorraad bijhouden is niet nodig. Doe je het wel, dan helpt het Foodlo om niet te kopen wat je al hebt, en toont het wat je ermee kan koken.",
     stappen: [
       'Houd je je voorraad niet bij, dan gaat Foodlo er niet van uit dat iets nog in huis is. Zet je zelf iets in je voorraad, dan staat "Ik houd mijn voorraad bij" aan. Je kan dat altijd uitzetten, ook in Instellingen.',
-      'Open Keuken en kies Voorraad, of tik op "Nieuw" en kies "Iets in de voorraad".',
+      'Open Recepten en kies Voorraad, of tik op "Nieuw" en kies "Iets in de voorraad".',
       'Typ bij "Nieuw product" wat je hebt, bijvoorbeeld ‘500 g rijst’, en tik op "Toevoegen".',
       "Met de plus- en minknoppen pas je de hoeveelheid aan.",
       'Onder "Wat kan ik koken?" zie je recepten met wat je in huis hebt. Met "Ontbrekende op mijn lijst" zet je de rest op je lijst.',
@@ -307,7 +308,7 @@ export const ARTIKELS: Artikel[] = [
     samenvatting:
       "Zoek op naam of ingrediënt, ook met een tikfout. Filter op soort, tijd en moeilijkheid, of markeer je lievelingsrecepten.",
     stappen: [
-      "Open Keuken.",
+      "Open Recepten.",
       'Typ in "Zoek een recept…" een naam of ingrediënt. Een kleine tikfout is geen probleem.',
       'Tik op "Filters" om te kiezen op soort, duurtijd of moeilijkheid.',
       'Onder "Collecties" vind je je recepten per groep, zoals "Favorieten".',
@@ -543,7 +544,7 @@ export const ARTIKELS: Artikel[] = [
     samenvatting:
       "Je kan bij de kennismaking allergieën aanduiden. Foodlo waarschuwt dan bij een recept als een ingrediënt mogelijk een allergeen bevat. Dat is een hulp, geen garantie.",
     stappen: [
-      "Je allergieën blijven alleen op dit toestel. Ze gaan niet naar je gezin of naar Foodlo, en worden gewist als je je afmeldt.",
+      "Je allergieën staan op dit toestel, en alleen op je account als je daar zelf toestemming voor geeft. Ze gaan nooit naar de AI of naar makers. Je gezin ziet alleen dat een gerecht niet past voor jou, niet waarom, tenzij je dat zelf deelt.",
       "Op een recept zie je een waarschuwing als een ingrediënt mogelijk een allergeen bevat.",
       'Foodlo stelt nooit vanzelf een gerecht voor met een allergeen dat je koos: niet op Vandaag, niet in je weekmenu, niet bij "Wat kan ik koken?" en niet bij "Verras mij".',
       'Staan er geen ingrediënten bij een gerecht, dan kan Foodlo het niet nakijken. Je ziet dan "Niet gecontroleerd op allergieën", en Foodlo stelt het niet vanzelf voor.',

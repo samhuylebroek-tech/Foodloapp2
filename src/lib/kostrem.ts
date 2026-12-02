@@ -4,6 +4,9 @@
  * - `Venster`: hoeveel oproepen per sleutel (bv. IP of gebruiker) binnen een tijdvenster.
  * - `KleineCache`: begrensde cache (oudste eruit), zodat dezelfde tekst niet opnieuw betaald wordt.
  *
+ * Let op: dit gaat over AI-kosten van Foodlo zelf, niet over prijzen van eten. De enige
+ * kostenbron voor eten (weekmenu, budget, lijst, winkelmodus) is `budget.ts`.
+ *
  * Werkt per serverinstantie (in het geheugen). Dat is een vangnet, geen boekhouding: de echte
  * meting en de credits per gebruiker zitten in `credits.server.ts` en `ai_usage`.
  */
@@ -79,3 +82,42 @@ export const VERTAAL_GRENZEN = {
   /** Vertaalde teksten in de gedeelde cache. */
   cache: 20_000,
 } as const;
+
+/**
+ * M3 — Dagbudget in euro voor de staging-taalhulp (per serverinstantie, in het geheugen). Een
+ * vangnet bovenop de daglimiet per gebruiker en het maandbudget in `credits.server.ts`: is de
+ * geschatte kost van vandaag op, dan antwoordt alleen de vaste regels nog. Nieuwe dag = opnieuw.
+ */
+export class DagBudget {
+  private dag = "";
+  private uitgegeven = 0;
+  constructor(
+    private readonly budgetEur: number,
+    private readonly nu: () => Date = () => new Date(),
+  ) {}
+
+  private bij() {
+    const d = this.nu().toISOString().slice(0, 10);
+    if (d !== this.dag) {
+      this.dag = d;
+      this.uitgegeven = 0;
+    }
+  }
+
+  /** Mag er nog een oproep? (budget 0 = nooit) */
+  mag(): boolean {
+    this.bij();
+    return this.budgetEur > 0 && this.uitgegeven < this.budgetEur;
+  }
+
+  /** Telt de (geschatte) kost van een oproep. */
+  tel(eur: number) {
+    this.bij();
+    this.uitgegeven += Math.max(0, eur);
+  }
+
+  get vandaag(): number {
+    this.bij();
+    return Math.round(this.uitgegeven * 10000) / 10000;
+  }
+}
