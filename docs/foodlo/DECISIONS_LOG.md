@@ -86,3 +86,11 @@ Op volgorde van wat de lancering het meest blokkeert. De nummers #1–#33 komen 
 | T11 | `@capacitor/ios` zonder iOS-project | RELEASE_PLAN M1 | gepland |
 | T12 | Growth OS staat nergens | INDUSTRY_AND_GROWTH_FUTURE | opgelost |
 | T13 | De masteropdracht vraagt een document over het Growth OS in de Foodlo-documentatie, maar de aanvulling zegt documentatie niet te vermengen | Het document blijft, maar beschrijft alleen de grens vanuit Foodlo (D-2026-11-13-6). De visie van het Growth OS hoort in een eigen project. | opgelost; eigenaar kan anders beslissen |
+
+## 2026-12-02 — M2: allergieën op al je toestellen (eigen beslissingen)
+- **Bij gelijktijdig bewaren**: allergieën, intoleranties en "liever niet" samenvoegen (unie, veiligste kant), dieet van de laatste wijziging, met melding van wat er van het andere toestel bij kwam. Geen keuzevenster: de unie verliest nooit een allergie.
+- **Toestel ↔ account verschillend**: de gebruiker kiest ("Ook op mijn account zetten" / "Hier weghalen, mijn account volgen"); tot dan geldt de unie.
+- **Offline kopie**: alleen allergeencodes en dieet van het account op het toestel (`foodlo:kennismaking:account:<id>`), gewist bij afmelden en bij account verwijderen. Nodig om zonder internet veilig te blijven.
+- **Schermen opnieuw tekenen** bij een wijziging van je accountvoeding (ook vanaf een ander toestel), met melding; een open venster sluit dan. Veiligheid boven gemak.
+- **"Niet nu" / "Niet voor mij"** gaan naar `aanbeveling_feedback` (0006) zodra die bestaat; toestel blijft terugval.
+- **Voorstel 0028** (servercheck leest ook persoonlijke_voeding van een gezinslid met account; serverklok voor `bijgewerkt_op`): alleen voorstel, apart akkoord nodig.

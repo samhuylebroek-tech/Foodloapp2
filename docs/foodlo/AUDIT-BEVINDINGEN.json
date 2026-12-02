@@ -599,7 +599,13 @@
       "prioriteit": "P0",
       "status": "ROOD",
       "veiligInAppCode": false,
-      "screenshot": "docs/foodlo/audit-schermen/29-mijn-allergieen-alleen-toestel.jpg"
+      "screenshot": "docs/foodlo/audit-schermen/29-mijn-allergieen-alleen-toestel.jpg",
+      "herstel": "M2: één gegevenslaag (account eerst via persoonlijke_voeding, toestel als terugval en offline kopie), toestemming vóór de eerste overzet, keuze bij verschil toestel/account, samenvoegen (unie) bij gelijktijdige wijziging, label 'Op al je toestellen' / 'Alleen op dit toestel (wacht op activatie)', opnieuw laden bij terugkeer en elke 2 min, schermen tekenen opnieuw bij een wijziging. Servercheck leest dezelfde bron via voorstel 0028 (akkoord nodig). VERIFIED pas na 0009/0010 (+0028) op staging volgens docs/foodlo/MIGRATIE-RUNBOOK.md.",
+      "m2": {
+        "stand": "FIXED (app-code); VERIFIED pas na migratie op staging",
+        "tests": "voeding-sync.test (21), feedback-sync.test, twee-toestellen.spec (6 tests), tests/rls/voeding-sync-0028.mjs 15/15",
+        "datum": "2026-12-02"
+      }
     },
     {
       "id": "A-036",
@@ -621,6 +627,11 @@
         "stand": "FIXED",
         "tests": "gezin-dubbel.test (3), nieuwe-gebruiker-volledig.spec (A-036), tests/rls/lid-koppelen-0027.mjs",
         "datum": "2026-12-01"
+      },
+      "m2": {
+        "stand": "FIXED (melding); koppelen OPEN tot 0027 op staging",
+        "opmerking": "Runbook-sectie 'Staging: 0009, 0010, 0027' toegevoegd; eigenaar gaf GO enkel voor staging.",
+        "datum": "2026-12-02"
       }
     },
     {
@@ -862,6 +873,46 @@
       "veiligInAppCode": true,
       "opgelost": false,
       "herstel": "Open (BUG-213)"
+    },
+    {
+      "id": "A-051",
+      "module": "Week (planner)",
+      "titel": "Receptkiezer negeerde je eigen allergieën bij 'Wie eet mee?'",
+      "probleem": "In Week › gerecht toevoegen telde alleen een aparte lid-voeding; je eigen allergie (toestel of account) gaf geen waarschuwing bij spaghetti en gluten.",
+      "gebruikerservaring": "Vandaag en de kookstand waarschuwen wel, de planner niet: verwarrend en onveilig.",
+      "impact": "Onveilig gerecht zonder waarschuwing ingepland.",
+      "oplossing": "useMeeEters past metEigenRegels toe (BUG-214).",
+      "inspanning": "S",
+      "afhankelijkheden": "geen",
+      "prioriteit": "P0",
+      "status": "GROEN",
+      "veiligInAppCode": true,
+      "opgelost": true,
+      "m2": {
+        "stand": "VERIFIED",
+        "tests": "twee-toestellen.spec test 2 (telefoon/desktop)",
+        "datum": "2026-12-02"
+      }
+    },
+    {
+      "id": "A-052",
+      "module": "Gezin (server)",
+      "titel": "Servercheck kende de allergieën van een gezinslid met account niet",
+      "probleem": "maaltijd_veilig_voor (0010) las alleen lid_voeding; wie zijn allergie alleen op zijn eigen account zette (0009), kreeg van de server 'veilig'.",
+      "gebruikerservaring": "Wie voor Jan plant, krijgt geen waarschuwing voor zijn notenallergie.",
+      "impact": "Gat in de veiligheidscontrole na 0009+0010.",
+      "oplossing": "Voorstel 0028: functie leest ook persoonlijke_voeding (alleen waar/onwaar, nooit waarom); serverklok voor bijgewerkt_op.",
+      "inspanning": "S",
+      "afhankelijkheden": "0009, 0010, akkoord eigenaar (SECURITY DEFINER)",
+      "prioriteit": "P0",
+      "status": "ORANJE",
+      "veiligInAppCode": false,
+      "opgelost": false,
+      "m2": {
+        "stand": "OPEN tot 0028 op staging",
+        "tests": "tests/rls/voeding-sync-0028.mjs 15/15 (gat aangetoond vóór, dicht na, heen+terug)",
+        "datum": "2026-12-02"
+      }
     }
   ],
   "modules": [

@@ -102,7 +102,7 @@ Beslissingen "#n" verwijzen naar `BESLISSINGEN-EIGENAAR.md`.
 | **Instellingen** | Profiel, kleuren, taal, etenstijden, momenten, voorraad, slimme voorstellen, export, verwijderen | Behouden | F1 | — | `instellingen.tsx` |
 | | 24-uurstijden, Nederlandse namen | Opgelost (ronde 1) | F1 | — | BUG-135 |
 | | Opdelen in onderdelen | Verbeterd (ronde 2) | F1 | Drie delen (Weergave, Maaltijden, Account en privacy) met een sprongmenu; echte subpagina's zijn een optie voor later | — |
-| | Persoonlijke allergieën, intoleranties, dieet en uitsluitingen op het account | Gebouwd (marathon), getest met gezin-leden.spec (telefoon/desktop) en tests/rls/huishouden-voeding.mjs; actief in productie na migratie 0009 | **F1** | `/mijn-voeding` met toestemmingsvraag en datum; zonder toestemming of zonder 0009 op het toestel. AVG-export neemt de nieuwe tabellen mee (avg-export.test, avg-export.spec), lege sectie zolang een tabel ontbreekt | voorstel 0009 (vroeger 0004b), FR-I-03 |
+| | Persoonlijke allergieën, intoleranties, dieet en uitsluitingen op het account | Gebouwd (marathon); M2: op al je toestellen (offline kopie, keuze bij verschil, samenvoegen bij gelijktijdig bewaren, label "Op al je toestellen"/"wacht op activatie"), getest met twee-toestellen.spec, voeding-sync.test, gezin-leden.spec en tests/rls/huishouden-voeding.mjs + voeding-sync-0028.mjs; actief in productie na migratie 0009 (servercheck voor gezinsleden met account na 0028) | **F1** | `/mijn-voeding` met toestemmingsvraag en datum; zonder toestemming of zonder 0009 op het toestel. AVG-export neemt de nieuwe tabellen mee (avg-export.test, avg-export.spec), lege sectie zolang een tabel ontbreekt | voorstel 0009 (vroeger 0004b), FR-I-03 |
 
 ## A2. Recepten toevoegen en beheren (verplicht volledig)
 

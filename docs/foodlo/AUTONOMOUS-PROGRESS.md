@@ -7,7 +7,7 @@ Branch `claude/sleepy-euler-eghoc3` (draft-PR #1, nooit mergen). Alles getest te
 | Onderdeel | Stand | Commits |
 |---|---|---|
 | **M1 — Kernketen nieuwe gebruiker** | **Af** (2026-12-01/02) | 06580fa, 942fb5b, 96b05de, 8c4cbcf + afronding |
-| M2 — Allergieën persistent en gesynchroniseerd | Open | — |
+| **M2 — Allergieën persistent en gesynchroniseerd** | **Af in app-code** (2026-12-02); actief na 0009/0010 (+0028) op staging | zie commits M2 |
 | M3–M5 | Open | — |
 
 ### M1 in het kort
@@ -24,6 +24,29 @@ Branch `claude/sleepy-euler-eghoc3` (draft-PR #1, nooit mergen). Alles getest te
   lijst → Vandaag. Gasten per dag in "Stel je week samen".
 - **Dubbel gezinslid (A-036)**: duidelijke melding; koppelen via voorstel 0027 (RLS, akkoord nodig).
 
+
+### M2 in het kort
+- **Eén gegevenslaag voor je gezondheidsprofiel (A-035)**: account eerst (`persoonlijke_voeding`, 0009),
+  toestel als terugval, offline kopie van wat op je account staat (alleen allergeencodes + dieet, gewist
+  bij afmelden). Label "Op al je toestellen" / "Alleen op dit toestel (wacht op activatie)" in
+  "Mijn allergieën" en Instellingen.
+- **Nooit stil overschrijven**: eerste overzet alleen na toestemming; staat er op een toestel meer dan op
+  het account, dan kies je. Gelijktijdig bewaren op twee toestellen → samengevoegd (unie) met melding;
+  toestemming intussen ingetrokken → opnieuw vragen. Bewaren op het account zet het toestel gelijk
+  (weghalen werkt nu echt, BUG-216).
+- **Tweede toestel volgt meteen**: opnieuw laden bij terugkeren naar de app en elke 2 min; de schermen
+  tekenen opnieuw zodra je allergieën veranderen (BUG-215), met melding.
+- **Planner**: "Wie eet mee?" telde je eigen allergie niet mee (A-051/BUG-214, veiligheid) — opgelost.
+- **Servercheck (A-052)**: `maaltijd_veilig_voor` kende de allergie van een gezinslid met account niet.
+  Voorstel **0028** sluit dat (alleen waar/onwaar, nooit waarom) + serverklok voor `bijgewerkt_op`.
+- **Feedback op het account**: "Niet nu"/"Niet voor mij" naar `aanbeveling_feedback` (0006) zodra die
+  bestaat; planner leert dan op alle toestellen. Sterren (recipe_ratings) en kookmomenten (0015) waren
+  al account-gebonden; sterren ≥ 4 en ≤ 2 sturen de score, "Waarom" noemt "Je gaf dit N sterren".
+- **Weekmenu, lijst, voorraad**: bestaande refetch + conflictkeuze (P5) + offline-wachtrij (P6) nagekeken
+  over twee toestellen in E2E; geen codewijziging nodig.
+- **Runbook**: `docs/foodlo/MIGRATIE-RUNBOOK.md`, sectie "Staging: 0009, 0010, 0027" (GO eigenaar,
+  enkel staging; staging bestaat nog niet). Niets uitgevoerd.
+
 ## Audit-ID's
 | ID | Stand | Test |
 |---|---|---|
@@ -37,6 +60,10 @@ Branch `claude/sleepy-euler-eghoc3` (draft-PR #1, nooit mergen). Alles getest te
 | A-040 | VERIFIED | verbeteringen-start.spec, planner/bronnen.test |
 | A-049 (nieuw) | VERIFIED — voorstel wachtte niet op de gezinsleden (BUG-211, veiligheid) | nieuwe-gebruiker-volledig.spec |
 | A-050 (nieuw) | OPEN — Gezin bij 200 % tekst breekt namen (BUG-213, bestond al) | — |
+| **A-035** | **FIXED (app-code)**; VERIFIED pas na 0009/0010 op staging (runbook stap 5) | voeding-sync.test, twee-toestellen.spec, voeding-sync-0028.mjs |
+| A-036 | FIXED (melding); koppelen OPEN tot 0027 op staging | runbook |
+| A-051 (nieuw) | VERIFIED — planner negeerde je eigen allergie (BUG-214) | twee-toestellen.spec test 2 |
+| A-052 (nieuw) | OPEN tot 0028 op staging (akkoord nodig) — servercheck kende allergie van gezinslid met account niet | voeding-sync-0028.mjs 15/15 |
 
 ## Testresultaten (echte aantallen, M1)
 - tsc 0 fouten; vitest 112 bestanden / 1365 tests groen; lint-ratchet 0 ✗.
@@ -48,16 +75,34 @@ Branch `claude/sleepy-euler-eghoc3` (draft-PR #1, nooit mergen). Alles getest te
 - Schermen zelf bekeken op 390 px licht en "Extra duidelijk" 200 %: horizontaal scrollen in
   "Je eerste week" gevonden en opgelost; te veel soep in de week gevonden en opgelost.
 
+## Testresultaten (echte aantallen, M2)
+- tsc 0 fouten; vitest 114 bestanden / 1391 tests groen; lint-ratchet 0 ✗.
+- PGlite `tests/rls/alles.mjs` 41/41 (nieuw: voeding-sync-0028.mjs 15/15).
+- E2E `twee-toestellen.spec` (6 tests): desktop 6/6, telefoon 6/6.
+- Regressie desktop (gezin-leden, mee-eters-veilig, veiligheid, na-het-koken, eters-voorstellen,
+  samenwerking, kookstand, privacy, fase8-privacy, slimme-planner, intelligentie, week-voorstel): 57/57.
+- Slotrun na de schermcorrecties (telefoon + desktop: twee-toestellen, gezin-leden, kwaliteit-20, eters-voorstellen): 70/70, exit 0.
+- Schermen zelf bekeken (390 px licht en "Extra duidelijk" 200 %): statuslabel liep uit het kader en
+  allergieknoppen braken letter per letter bij 200 % → opgelost (label op eigen regel, knoppen één kolom
+  bij grote tekst). Geen horizontaal scrollen.
+
 ## Externe integraties
 | Dienst | Stand |
 |---|---|
 | Catalogus | Werkt (statisch) |
 | Makers in de planner | Technisch klaar; actief na migratie 0008 |
 | Gezinsprofielen in de onboarding | Technisch klaar; actief na 0010 (tot dan op het toestel) |
-| Profiel koppelen | Voorstel 0027 (RLS), wacht op akkoord |
+| Profiel koppelen | Voorstel 0027 (RLS); GO enkel voor staging, staging bestaat nog niet |
+| Allergieën op het account (0009) | Technisch klaar en getest in demo; actief na 0009 op staging/productie |
+| Servercheck gezinslid met account (0028) | Voorstel + PGlite; apart akkoord nodig |
+| Feedback op het account (0006) | Technisch klaar; actief na 0006 |
 
 ## Beperkingen, schuld en risico's
 - Kolomstandaard `profiles.onboarding_klaar` in productie aangenomen als `false` (niet nagekeken, N-2).
 - Ideeën uit de tabel `inspiration_recipes` tellen (nog) niet mee als plannerkandidaat; alleen de statische catalogus.
 - Lijstinstelling, aanvulschakelaar en kennismaking staan op het toestel (geen migratie).
 - Telefoonbrede volledige E2E-run niet herhaald in M1 (alleen gerichte specs); WebKit niet beschikbaar.
+- M2: een venster dat open staat sluit als je allergieën intussen op een ander toestel veranderen
+  (bewust: veiligheid boven gemak). De nep-databank kent geen realtime: synchronisatie = opnieuw laden
+  bij terugkeer/elke 2 min. Echte twee-toestellen-test op staging nog niet gedaan.
+- M2: kopregel "toestemming van …" kan bij 200 % nog midden in een woord afbreken (smal kader naast het slot).
