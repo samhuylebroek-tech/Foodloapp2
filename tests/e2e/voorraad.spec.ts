@@ -7,6 +7,7 @@ import {
   nepDb,
   resetDemo,
   test,
+  voorraadBijhouden,
 } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
@@ -21,9 +22,21 @@ test("toont de voorraad en recepten die je ermee kan maken", async ({ page, exte
   await expect(inHuis.getByText("pompoen")).toBeVisible();
   const koken = page.getByRole("list", { name: "Recepten met wat je in huis hebt" });
   await expect(koken.getByText("Romige pompoensoep")).toBeVisible();
-  await expect(koken.getByText(/Je hebt \d+ van de \d+/).first()).toBeVisible();
+  // A-030 (M5): zonder voorraad bijhouden zegt Foodlo "genoteerd", nooit "Je hebt … in huis".
+  await expect(koken.getByText(/\d+ van de \d+ genoteerd/).first()).toBeVisible();
+  await expect(koken.getByText(/Je hebt \d+ van de \d+/)).toHaveCount(0);
   expect(await heeftHorizontaleScroll(page)).toBe(false);
   expect(await axeErnstig(page)).toEqual([]);
+  void extern;
+});
+
+test("wie zijn voorraad bijhoudt, ziet 'Je hebt … van de …'", async ({ page, extern }) => {
+  await voorraadBijhouden(page);
+  await page.goto("/voorraad");
+  const koken = page.getByRole("list", { name: "Recepten met wat je in huis hebt" });
+  await expect(koken.getByText("Romige pompoensoep")).toBeVisible();
+  await expect(koken.getByText(/Je hebt (\d+ van de \d+|alles in huis)/).first()).toBeVisible();
+  await expect(koken.getByText(/genoteerd/)).toHaveCount(0);
   void extern;
 });
 

@@ -3,8 +3,9 @@
  */
 import { axeErnstig, expect, meldAan, nepDb, nepLog, resetDemo, test, zetKlok } from "./helpers";
 
-// Vastgelegd op de code vóór BUG-118 (identieke schermtekst om 8, 14 en 22 u).
-const VANDAAG_NOG_NODIG = "Nog nodig: boter, laurierblaadjes en 2 andere.";
+// Vastgelegd op de code vóór BUG-118 (identieke schermtekst om 8, 14 en 22 u). M5 (A-045): het
+// stoofvlees heeft nu ook frietaardappelen in de demodata, dus één ontbrekend product meer.
+const VANDAAG_NOG_NODIG = "Nog nodig: boter, frietaardappelen en 3 andere.";
 const VANDAAG_TE_KOPEN = "6 dingen op je boodschappenlijst";
 
 const STOOFVLEES = "aaaaaaaa-0000-4000-8000-000000000001";
