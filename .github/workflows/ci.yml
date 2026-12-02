@@ -55,7 +55,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [telefoon, desktop, mobiel-360, mobiel-390, tablet-768]
+        # telefoon en desktop draaien de volledige suite (> 40 min op 1 worker):
+        # in twee helften (--shard) zodat elke taak ruim binnen de tijdslimiet blijft.
+        include:
+          - { project: telefoon, shard: "1/2", deel: "1" }
+          - { project: telefoon, shard: "2/2", deel: "2" }
+          - { project: desktop, shard: "1/2", deel: "1" }
+          - { project: desktop, shard: "2/2", deel: "2" }
+          - { project: mobiel-360, shard: "1/1", deel: "1" }
+          - { project: mobiel-390, shard: "1/1", deel: "1" }
+          - { project: tablet-768, shard: "1/1", deel: "1" }
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -67,15 +76,15 @@ jobs:
       - run: bun install --frozen-lockfile
       - name: Playwright-browser
         run: bunx playwright install --with-deps chromium
-      - name: End-to-end (${{ matrix.project }})
-        run: bunx playwright test --project=${{ matrix.project }}
+      - name: End-to-end (${{ matrix.project }}, deel ${{ matrix.shard }})
+        run: bunx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}
         env:
           CI: "true"
       - name: Rapport en traces bij fouten
         uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-rapport-${{ matrix.project }}
+          name: playwright-rapport-${{ matrix.project }}-${{ matrix.deel }}
           path: |
             tests/e2e/.rapport
             tests/e2e/.resultaten

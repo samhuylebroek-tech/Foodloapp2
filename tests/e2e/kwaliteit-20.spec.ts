@@ -794,6 +794,13 @@ test("19. Gelijktijdige gezinswijzigingen verwerken", async ({ page, extern }) =
     const janKiest = await kies(jan.p, "Romige pompoensoep");
     await janKiest();
     await expect.poll(async () => (await planRij(PLAN))?.["recipe_id"]).toBe(R(2));
+    // Wacht ook tot Jans wijziging in het gezinslogboek staat; anders zegt de app
+    // (terecht) "Iemand anders" omdat ze nog niet weet wie het was.
+    await expect
+      .poll(async () =>
+        (await tabel("gezin_activiteit")).some((r) => r["ref_id"] === PLAN && r["actor_id"] === JAN),
+      )
+      .toBe(true);
     await marieKiest();
     const keuze = page.getByTestId("conflict-keuze");
     await expect(keuze).toBeVisible();
