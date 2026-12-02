@@ -1,6 +1,6 @@
 /**
  * Fase 8 — Account verwijderen laat NIETS achter (BUG-179, AVG art. 17). Bouwt een echte
- * PostgreSQL (PGlite) uit alle migraties + alle voorstellen 0002a…0025 en controleert:
+ * PostgreSQL (PGlite) uit alle migraties + alle voorstellen 0002a…laatste en controleert:
  *
  * 1. Volledigheid: elke kolom in `public` die naar auth.users verwijst (of zo heet zonder
  *    verwijzing, zoals groups.owner_id) staat in het gegevensregister
@@ -32,7 +32,13 @@ const VOORSTELLEN = [
   "0004_",
   "0006_",
   "0007_",
-  ...Array.from({ length: 18 }, (_, i) => `${String(i + 8).padStart(4, "0")}_`),
+  // Alle genummerde voorstellen vanaf 0008, zodat een nieuw voorstel (0026, 0027, …)
+  // automatisch meegaat en het register nooit achterloopt op de test.
+  ...readdirSync(MAP)
+    .map((b) => /^(\d{4})_.*\.up\.sql$/.exec(b)?.[1])
+    .filter((n) => n && Number(n) >= 8)
+    .sort()
+    .map((n) => `${n}_`),
 ];
 const bestanden = readdirSync(MAP);
 const upVan = (prefix) => bestanden.find((b) => b.startsWith(prefix) && b.endsWith(".up.sql"));

@@ -224,7 +224,7 @@ const gevallen = [
     "account-verwijderen.mjs",
     null,
     0,
-    "fase 8: register volledig, account verwijderen laat niets achter (alle voorstellen t/m 0025), gezin overgedragen/opgeheven, facturen anoniem",
+    "fase 8: register volledig, account verwijderen laat niets achter (alle voorstellen t/m het laatste), gezin overgedragen/opgeheven, facturen anoniem",
   ],
   ["verwijder-gezinseigenaar.mjs", null, 0, "verslag BUG-110/025 (rapporteert, faalt niet)"],
 ];
