@@ -202,7 +202,12 @@
       "veiligInAppCode": true,
       "opgelost": true,
       "commit": "0c4ca45",
-      "herstel": "Demo: gelabelde testmodus met vast voorbeeld. OCR-terugval op het toestel blijft open."
+      "herstel": "Demo: gelabelde testmodus met vast voorbeeld. OCR-terugval op het toestel blijft open.",
+      "m4": {
+        "stand": "FIXED — terugval zonder AI gebouwd: tekst lezen op het toestel met TextDetector (waar de browser het kan; anders eerlijke melding) en tot 4 foto's als één recept. VERIFIED pas op een toestel met TextDetector; echte AI-lezing wacht op sleutel/credits",
+        "tests": "foto.test, capture-bronnen.spec test 4–5 (TextDetector nagebootst), receptinvoer, verbeteringen-v2",
+        "datum": "2026-12-02"
+      }
     },
     {
       "id": "A-012",
@@ -217,7 +222,12 @@
       "prioriteit": "P1",
       "status": "GRIJS",
       "veiligInAppCode": false,
-      "screenshot": "docs/foodlo/audit-schermen/14-link-niet-ingelezen-cloud.jpg"
+      "screenshot": "docs/foodlo/audit-schermen/14-link-niet-ingelezen-cloud.jpg",
+      "m4": {
+        "stand": "OPEN (technisch klaar) — pijplijn getest met zelfgeschreven testpagina's (JSON-LD, microdata, zonder structuur, Instagram-bijschrift, TikTok zonder recept, 404, geen recept, afgeschermd); nieuw: microdata en terugval zonder AI. Echte sites alleen op staging: 20 links per bron in CONFIGURATIE-HANDLEIDING.md",
+        "tests": "links.test (11), capture-bronnen.spec test 8–9",
+        "datum": "2026-12-02"
+      }
     },
     {
       "id": "A-013",
@@ -230,8 +240,14 @@
       "inspanning": "L",
       "afhankelijkheden": "",
       "prioriteit": "P2",
-      "status": "GRIJS",
-      "veiligInAppCode": false
+      "status": "GROEN",
+      "veiligInAppCode": false,
+      "opgelost": true,
+      "m4": {
+        "stand": "VERIFIED — PDF (tekstlaag), Word .docx, meerdere foto's en inspreken gebouwd; scan-PDF en .doc met eerlijke melding",
+        "tests": "bestanden.test (21), spraak.test, foto.test, capture-bronnen.spec test 1–7",
+        "datum": "2026-12-02"
+      }
     },
     {
       "id": "A-014",
@@ -281,7 +297,12 @@
       "afhankelijkheden": "native app",
       "prioriteit": "P2",
       "status": "GRIJS",
-      "veiligInAppCode": false
+      "veiligInAppCode": false,
+      "m4": {
+        "stand": "FIXED — share_target POST met bestanden naar /api/delen (PDF/.docx/tekst gelezen zonder AI; foto → opnieuw kiezen); POST/GET nagebootst in E2E. VERIFIED pas op een Android-toestel met geïnstalleerde PWA; iOS vraagt native",
+        "tests": "delen.test, capture-bronnen.spec test 10",
+        "datum": "2026-12-02"
+      }
     },
     {
       "id": "A-017",
@@ -416,7 +437,12 @@
       "prioriteit": "P3",
       "status": "GROEN",
       "veiligInAppCode": true,
-      "screenshot": "docs/foodlo/audit-schermen/15-recept-bewaard.jpg"
+      "screenshot": "docs/foodlo/audit-schermen/15-recept-bewaard.jpg",
+      "m4": {
+        "stand": "VERIFIED — na bewaren eenmalig 'Plan in / Zet op lijst / Kook nu'",
+        "tests": "capture-bronnen.spec test 1 (PDF → bewaren → plannen → lijst)",
+        "datum": "2026-12-02"
+      }
     },
     {
       "id": "A-025",
@@ -429,9 +455,15 @@
       "inspanning": "M",
       "afhankelijkheden": "",
       "prioriteit": "P2",
-      "status": "ORANJE",
+      "status": "GROEN",
       "veiligInAppCode": true,
-      "screenshot": "docs/foodlo/audit-schermen/23-kookstand-timer.jpg"
+      "screenshot": "docs/foodlo/audit-schermen/23-kookstand-timer.jpg",
+      "opgelost": true,
+      "m4": {
+        "stand": "VERIFIED (demo, spraak nagebootst) — 'Bedien met je stem' na toestemming: volgende, vorige, herhaal (voorlezen), timer; stap wordt voorgelezen. Echte herkenning nl-BE op toestellen nog te testen",
+        "tests": "spraak.test, capture-bronnen.spec test 11",
+        "datum": "2026-12-02"
+      }
     },
     {
       "id": "A-026",
@@ -979,6 +1011,63 @@
         "tests": "vraag-foodlo.spec test 2 (geen kip), telefoon + desktop",
         "datum": "2026-12-02"
       }
+    },
+    {
+      "id": "A-056",
+      "module": "Recept toevoegen",
+      "titel": "Gedeelde foto via het deelmenu komt niet mee",
+      "probleem": "/api/delen kan een gedeelde foto zonder opslag niet aan het scherm doorgeven; de gebruiker krijgt de uitleg en moet de foto opnieuw kiezen.",
+      "gebruikerservaring": "Eén extra stap, eerlijk uitgelegd.",
+      "impact": "Minder vlot bewaren vanuit de galerij.",
+      "oplossing": "Service worker vangt de POST op, bewaart het bestand even (Cache API) en het scherm haalt het op; of native share extension.",
+      "inspanning": "M",
+      "afhankelijkheden": "",
+      "prioriteit": "P2",
+      "status": "ORANJE",
+      "veiligInAppCode": true,
+      "m4": {
+        "stand": "OPEN",
+        "tests": "capture-bronnen.spec test 10 (melding)",
+        "datum": "2026-12-02"
+      }
+    },
+    {
+      "id": "A-057",
+      "module": "Recept toevoegen (kosten)",
+      "titel": "Meerdere foto's kosten één keer 'foto lezen'",
+      "probleem": "Tot 4 foto's gaan in één AI-oproep en worden als één 'import_foto' gereserveerd; de tokenkost stijgt wel met het aantal foto's (metering ziet dat).",
+      "gebruikerservaring": "Gunstig voor de gebruiker.",
+      "impact": "Unit economics: kost per credit hoger bij 3–4 foto's.",
+      "oplossing": "Na meting op staging: credits per foto (credits_reserveren met aantal) of een aparte credit_costs-rij.",
+      "inspanning": "S",
+      "afhankelijkheden": "staging-meting, akkoord eigenaar",
+      "prioriteit": "P3",
+      "status": "ORANJE",
+      "veiligInAppCode": false,
+      "m4": {
+        "stand": "OPEN",
+        "tests": "—",
+        "datum": "2026-12-02"
+      }
+    },
+    {
+      "id": "A-058",
+      "module": "Privacy",
+      "titel": "Spraakherkenning in Chrome gaat via Google",
+      "probleem": "De Web Speech API in Chrome stuurt de stem naar Google om tekst te maken. Foodlo bewaart niets, maar de gebruiker moet het weten.",
+      "gebruikerservaring": "Staat in de toestemmingsvraag van de kookstand; bij dicteren nog niet apart vermeld.",
+      "impact": "Privacy-transparantie (AVG).",
+      "oplossing": "Privacyverklaring aanvullen; bij de eerste keer dicteren ook een korte melding; native spraak op het toestel waar mogelijk.",
+      "inspanning": "S",
+      "afhankelijkheden": "privacy-review",
+      "prioriteit": "P2",
+      "status": "ORANJE",
+      "veiligInAppCode": true,
+      "m4": {
+        "stand": "OPEN",
+        "tests": "capture-bronnen.spec test 11 (tekst in de toestemming)",
+        "datum": "2026-12-02"
+      }
     }
   ],
   "modules": [
@@ -1082,37 +1171,37 @@
       "module": "Capture: websites",
       "groep": "Capture",
       "status": "GRIJS",
-      "toelichting": "Code: JSON-LD zonder AI, daarna AI. In de cloud-demo niet te testen (geen extern netwerk)."
+      "toelichting": "JSON-LD en (M4) microdata zonder AI, daarna AI; zonder AI: paginatekst door de tekstparser. Getest met lokale testpagina's; echte sites alleen op staging (A-012)."
     },
     {
       "module": "Capture: Instagram/TikTok/Facebook/Pinterest/YouTube",
       "groep": "Capture",
       "status": "GRIJS",
-      "toelichting": "Bijschrift/metadata + AI; afgeschermd → nette uitweg. Video-link bewaren met tijden werkt. Niet te testen in de cloud."
+      "toelichting": "Bijschrift/metadata + AI; zonder AI (M4) uit het bijschrift; video zonder recept → link + bijschrift + 'vul aan'; afgeschermd → nette uitweg. Getest met testpagina's; echt alleen op staging."
     },
     {
       "module": "Capture: foto/screenshot/kookboek/handgeschreven",
       "groep": "Capture",
       "status": "ORANJE",
-      "toelichting": "Alleen met AI; geen OCR-terugval; in de demo altijd 'niet gelukt'."
+      "toelichting": "Met AI (demo: gelabelde testmodus); M4: tot 4 foto's als één recept, en tekst lezen op het toestel (TextDetector) waar de browser het kan."
     },
     {
       "module": "Capture: meerdere foto's, PDF, Word, spraak",
       "groep": "Capture",
-      "status": "GRIJS",
-      "toelichting": "Ontbreekt."
+      "status": "GROEN",
+      "toelichting": "M4: PDF (tekstlaag) en Word zonder AI op het toestel; scan-PDF/.doc eerlijke melding; meerdere foto's; inspreken (Web Speech)."
     },
     {
       "module": "Capture: deelmenu (share target)",
       "groep": "Capture",
-      "status": "GRIJS",
-      "toelichting": "In manifest; alleen Android-PWA; niet getest op toestel."
+      "status": "ORANJE",
+      "toelichting": "M4: POST met bestanden naar /api/delen (nagebootst getest); op een toestel nog niet getest; gedeelde foto opnieuw kiezen (A-056)."
     },
     {
       "module": "Kookstand",
       "groep": "Koken",
       "status": "GROEN",
-      "toelichting": "Klaarzetten, stappen, timers, scherm aan, waarschuwingen, na het koken."
+      "toelichting": "Klaarzetten, stappen, timers, scherm aan, waarschuwingen, na het koken. M4: bedienen met je stem (na toestemming) en stap voorlezen."
     },
     {
       "module": "Na het koken (sterren, restjes, notitie)",

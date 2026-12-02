@@ -102,3 +102,13 @@ Op volgorde van wat de lancering het meest blokkeert. De nummers #1–#33 komen 
 - **Geheugen = bestaand voorkeurenprofiel** (`weekmenu.vermijd`, `weekmenu.perDag`), nooit vrije AI-tekst; allergieën en dieet worden uit een gesprek nooit bewaard (doorverwijzing naar Mijn allergieën).
 - **"Te pittig"** wordt een voorstel om chili, sambal, cayennepeper en harissa te vermijden (bevestigen nodig); "te zout/flauw" geeft alleen een tip.
 - **Strenger bij recepten buiten je kookboek (A-053):** ook een niet-leesbaar gezinslid zónder account sluit ze uit.
+
+## 2026-12-02 — M4 Foodlo Capture
+- **Bestanden zonder AI en zonder pakket.** PDF (tekstlaag) en .docx worden op het toestel gelezen met `DecompressionStream`; geen pdf.js/mammoth (geen nieuwe pakketten). Gescande PDF's worden niet als beeld gerenderd: eerlijk doorsturen naar "Foto van recept".
+- **Meerdere foto's = één AI-oproep, één keer de kost van "foto lezen"**, hoogstens 4 foto's, vooraf verkleind tot 1600 px. Eerlijker per foto rekenen vraagt een wijziging in `credits_reserveren` (later, met akkoord).
+- **Foto's lezen kiest de gebruiker zelf**: kiezen en lezen zijn nu twee stappen (eerst foto's verzamelen en ordenen, dan "Lees …"). Op het toestel (TextDetector) staat vóór de slimme hulp als de browser het kan.
+- **Links zonder AI-sleutel** (demo, of AI faalt): paginatekst/bijschrift door dezelfde tekstparser; een video zonder recept wordt "link + bijschrift, vul aan" i.p.v. een fout. Met sleutel blijft AI de eerste keus na JSON-LD/microdata (gedrag productie ongewijzigd).
+- **Testpagina's via `*.foodlo.test`** alleen als `SUPABASE_URL` lokaal is (`.test` bestaat nooit op internet): dubbele grendel, unit-getest.
+- **Spraak in de kookstand alleen na een tik en een eenmalige toestemming**, met de uitleg dat Chrome via Google omzet. Strenge commando's (hele korte zin), zodat een gesprek geen stap verspringt.
+- **Deelmenu → `/api/delen` (POST, multipart).** Bewaart niets, vraagt geen aanmelding; tekst gaat via de URL (ingekort tot ± 9 kB gecodeerd, met melding). Een gedeelde foto kan zonder opslag niet doorgegeven worden: opnieuw kiezen (eerlijke melding); later via service worker.
+- **Na bewaren** eenmalig "Plan in / Zet op lijst / Kook nu" via sessionStorage (geen URL-parameter: links en bestaande tests blijven gelijk).
