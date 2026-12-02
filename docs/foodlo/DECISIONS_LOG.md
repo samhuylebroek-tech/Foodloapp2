@@ -112,3 +112,22 @@ Op volgorde van wat de lancering het meest blokkeert. De nummers #1–#33 komen 
 - **Spraak in de kookstand alleen na een tik en een eenmalige toestemming**, met de uitleg dat Chrome via Google omzet. Strenge commando's (hele korte zin), zodat een gesprek geen stap verspringt.
 - **Deelmenu → `/api/delen` (POST, multipart).** Bewaart niets, vraagt geen aanmelding; tekst gaat via de URL (ingekort tot ± 9 kB gecodeerd, met melding). Een gedeelde foto kan zonder opslag niet doorgegeven worden: opnieuw kiezen (eerlijke melding); later via service worker.
 - **Na bewaren** eenmalig "Plan in / Zet op lijst / Kook nu" via sessionStorage (geen URL-parameter: links en bestaande tests blijven gelijk).
+
+## 2026-12-02 — M5 Afronding
+- **Beslissingen eigenaar verwerkt:** GO voor 0009/0010/0027 en voorstel 0027 **enkel op een aparte staging** met
+  back-up en getest terugdraaiplan; staging bestaat nog niet → niets uitgevoerd, alles voorbereid (runbook).
+  0026/0028/0006 en de rest: geen akkoord. `FOODLO_AI_ASSISTENT_LOVABLE` blijft uit. Productie buiten scope.
+- **PR #1 is samengevoegd in `v2/dev`** (merge 0298850, met GO van de eigenaar, CI groen). Niet in `main`, geen
+  productie. Vervolgwerk in draft PR #2 naar `v2/dev`.
+- **Repetitie alleen op PGlite**, vier bundels; "bewuste resten" na `.down` alleen als het `.down`-bestand ze zelf
+  uitlegt (bucket, ingetrokken auditrechten, enumwaarde).
+- **0002 aangepast in plaats van 0008/0011/0012/0021** (A-059): één plek, en het doel van S7 (niets verklappen over
+  andere accounts) blijft gehaald zonder `REVOKE`.
+- **Eén terugknop in de kop met bestemming** (A-042); bij heel grote tekst alleen de pijl (A-021/A-043).
+- **Keukenmaten blijven op de lijst** met "Heb je meestal al" (A-028): nooit stil weghalen; alleen basisproducten in
+  een keukenmaat of zonder hoeveelheid.
+- **Weekkaart: "Oplossen"** (A-007) alleen op Week; Vandaag en recept tonen de keuzes meteen (daar is het één gerecht).
+- **Premium**: alleen onderzoek en voorstel (`PREMIUM-ONDERZOEK.md`), niets achter een betaalmuur.
+- **Geen afhankelijkheden bijgewerkt** ondanks 5 "high"-meldingen (`bun audit`): bun.lock mocht niet veranderen;
+  advies zod 4 (P2) in SECURITY-REVIEW-V2.
+

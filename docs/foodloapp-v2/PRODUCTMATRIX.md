@@ -352,3 +352,17 @@ Per module de stand zoals in `docs/foodlo/EINDSTAND-V2.md` (**werkt** = ook met 
 | Inplannen met dagknoppen + bevestiging bij allergeen (A-022/A-037) | Gebouwd, getest | verbeteringen-v2, personas |
 | Recept toevoegen: eerst de keuze (A-015); foto-testmodus demo (A-011) | Gebouwd, getest; echte foto-herkenning vraagt AI-sleutel + credits | verbeteringen-v2, receptinvoer, kernflow |
 | Planner vult aan uit Ontdek (A-001) | Niet gebouwd: beslissing eigenaar + catalogus zonder hoeveelheden (A-018) | — |
+
+### M5 (2 dec 2026)
+| Functie | Status | Test |
+|---|---|---|
+| Planner vult aan uit Ontdek (A-001) | Gebouwd (M1), getest; makers actief na 0008 | planner/bronnen.test, nieuwe-gebruiker-volledig |
+| Migratierepetitie (alle voorstellen, up → down → up) | Gebouwd, getest op PGlite; niets uitgevoerd | `tests/rls/migratie-repetitie.mjs` (exit 0), alles.mjs 43/43 |
+| Eén terugknop met bestemming (A-042), pijl bij grote tekst (A-021/A-043) | Gebouwd, getest | m5-afronding.spec |
+| Weekkaart "Oplossen" (A-007) | Gebouwd, getest | m5-afronding.spec |
+| Keukenmaten op de lijst "Heb je meestal al" (A-028) | Gebouwd, getest | keukenmaat.test, m5-afronding.spec |
+| Voorraad niet bijhouden: "genoteerd" (A-030) | Gebouwd, getest | m5-afronding.spec |
+| Gezin bij 200 % (A-050) | Gebouwd, getest | m5-afronding.spec |
+| Stap ↔ ingrediënt via hoofdwoord (A-023) | Gebouwd, getest | stap-ingredienten.test, m5-afronding.spec |
+| Deelmenu: grens op uitpakken (S-14) | Gebouwd, getest | inpakken.test |
+| Premium | Alleen onderzoek + voorstel, niets achter een betaalmuur | PREMIUM-ONDERZOEK.md |

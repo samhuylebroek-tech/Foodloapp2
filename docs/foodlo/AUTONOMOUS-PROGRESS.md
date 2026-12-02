@@ -1,6 +1,7 @@
 # Autonome voltooiingsmissie Foodlo V2 — voortgang
 
-Branch `claude/sleepy-euler-eghoc3` (draft-PR #1, nooit mergen). Alles getest tegen de nep-databank
+Branch `claude/sleepy-euler-eghoc3`. **PR #1 is samengevoegd in `v2/dev`** (merge 0298850, GO eigenaar, CI groen;
+niet in `main`, geen productie). Vervolgwerk in draft PR #2 naar `v2/dev`. Alles getest tegen de nep-databank
 (`npm run demo`); geen migratie uitgevoerd, geen echte sleutels, betalingen of AI.
 
 ## Modules
@@ -10,7 +11,7 @@ Branch `claude/sleepy-euler-eghoc3` (draft-PR #1, nooit mergen). Alles getest te
 | **M2 — Allergieën persistent en gesynchroniseerd** | **Af in app-code** (2026-12-02); actief na 0009/0010 (+0028) op staging | zie commits M2 |
 | **M3 — Eén intelligentielaag "Vraag Foodlo"** | **Af in app-code** (2026-12-02); taalhulp wacht op staging-sleutel | dc4e9e3, 59b12f8 + afronding |
 | **M4 — Foodlo Capture volledig en eerlijk** | **Af in app-code** (2026-12-02); echte sites/AI/toestellen wachten op staging | zie commits M4 (lokaal) |
-| M5 | Open | — |
+| **M5 — Audit-ID's, modules, productieklaarheid** | **Af** (2026-12-02); migraties wachten op staging | 2455046 + M5 deel 2/3 |
 
 ### M1 in het kort
 - **Startcatalogus (A-018)**: 66 eigen recepten, statisch in de app (`src/lib/startcatalogus-data.ts`),
@@ -85,6 +86,25 @@ Branch `claude/sleepy-euler-eghoc3` (draft-PR #1, nooit mergen). Alles getest te
   dubbel-herkenning, en na bewaren eenmalig **Plan in / Zet op lijst / Kook nu**.
 - Tabel 8 vragen × bron: `docs/foodlo/CAPTURE-STATUS.md`.
 
+
+### M5 in het kort
+- **Beslissingen eigenaar (2 dec):** GO 0009/0010/0027 **enkel op staging** met back-up en getest terugdraaiplan;
+  staging bestaat nog niet → niets uitgevoerd, alles voorbereid. 0026/0028/0006 en de rest: geen akkoord.
+  `FOODLO_AI_ASSISTENT_LOVABLE` blijft uit. Productie buiten scope. Sam regelt staging + AI-sleutel met kostenlimiet.
+- **Migratierepetitie** (`tests/rls/migratie-repetitie.mjs`, alleen PGlite): 4 bundels, up → controles → down =
+  exact de beginstand (schema + klantgegevens) → opnieuw up → RLS-tests. Vond **A-059** (0002 brak de policies van
+  0008/0011/0012/0021) en een onvolledige 0002.down; beide opgelost in de voorstellen.
+- **Runbook** (volgorde, afhankelijkheden van alle voorstellen, back-up, controles, terugdraaien, wie keurt goed) en
+  **configuratiehandleiding** (staging-Supabase, auth, opslag, AI, weer, winkels, betalen, push, e-mail, Capacitor).
+- **App:** één terugknop met bestemming (A-042), pijl bij heel grote tekst (A-021/A-043), "Oplossen" op de weekkaart
+  (A-007), "Heb je meestal al" bij keukenmaten (A-028), "genoteerd" i.p.v. "in huis" zonder voorraad bijhouden
+  (A-030), Gezin bij 200 % (A-050), "Snij het vlees" toont het rundvlees (A-023), frietjes en BCC-activiteit in de
+  demo (A-045), privacymelding tijdens inspreken (A-058), "Gebruik eerst" viel buiten de zes (BUG-227).
+- **Security:** S-14 zipbom op `/api/delen` opgelost (grens 25 MB per stroom); `bun audit`: 5 "high" (zod 3 is
+  de enige die server-invoer raakt; bijwerken vraagt bun.lock → P2, na akkoord).
+- **Premium:** alleen onderzoek en voorstel (`PREMIUM-ONDERZOEK.md`), niets achter een betaalmuur.
+- **Eindrapport:** `EINDRAPPORT-AUTONOOM.md`.
+
 ## Audit-ID's
 | ID | Stand | Test |
 |---|---|---|
@@ -116,6 +136,12 @@ Branch `claude/sleepy-euler-eghoc3` (draft-PR #1, nooit mergen). Alles getest te
 | A-056 (nieuw) | OPEN — gedeelde foto komt niet mee via het deelmenu | — |
 | A-057 (nieuw) | OPEN — meerdere foto's = één keer credits (unit economics) | — |
 | A-058 (nieuw) | OPEN — spraak in Chrome via Google (privacy-review) | — |
+| **M5 eindstand** | VERIFIED 41 · FIXED 7 · OPEN 2 · GRIJS 9 (59 ID's, zie AUDIT-BEVINDINGEN.json veld `m5`) | |
+| A-007, A-021, A-023, A-028, A-030, A-042, A-043, A-050 | VERIFIED (M5) | m5-afronding.spec, keukenmaat.test, stap-ingredienten.test |
+| A-045, A-058 | FIXED (M5) — deels; privacytekst door eigenaar | m5-afronding.spec |
+| A-010, A-056 | OPEN | — |
+| A-012, A-034, A-036, A-046, A-047, A-048, A-052, A-054, A-057 | GRIJS (extern/akkoord) | — |
+| A-059 (nieuw) | VERIFIED — 0002 brak latere voorstellen (is_admin) | migratie-repetitie.mjs, rls-beheer.mjs |
 
 ## Testresultaten (echte aantallen, M1)
 - tsc 0 fouten; vitest 112 bestanden / 1365 tests groen; lint-ratchet 0 ✗.
@@ -192,3 +218,17 @@ Branch `claude/sleepy-euler-eghoc3` (draft-PR #1, nooit mergen). Alles getest te
 - M3: recept aanpassen op een recept uit de Foodlo-keuken vraagt eerst te bewaren; makerrecepten gaan wel (kopie).
 - M4: meerdere foto's kosten één keer "foto lezen" (A-057); gedeelde foto komt niet mee via het deelmenu (A-056);
   spraak in Chrome gaat via Google (A-058, privacy-review). Gescande PDF's worden niet op het toestel gelezen.
+
+## Testresultaten (echte aantallen, M5)
+- tsc 0; vitest **124 bestanden / 1593** groen; build exit 0; lint-ratchet 0 ✗; PGlite `alles.mjs` **43/43** (exit 0),
+  `migratie-repetitie.mjs` exit 0 (4 bundels).
+- E2E: regressie telefoon + desktop (29 specs) — eerste run 266/310 gelopen vóór een herstart van de container, 6 echte
+  fouten → opgelost (BUG-227, BUG-228 in de test, BUG-231) en hertest groen; resterende desktop-tests 49/49;
+  `m5-afronding` 14/14; kwaliteit-20 op 5 projecten **100/100**; axe op 34 schermen × 2 thema's × 2 breedtes **12/12**
+  na BUG-229/BUG-230. Details en eerlijke lijst van wat niet getest is: `EINDRAPPORT-AUTONOOM.md` §2.
+- Schermen vóór (5d85667) / na met galerij: `docs/foodloapp-v2/schermen/actueel/README.md`.
+
+## Eindstand externe integraties (M5)
+Geen enkele externe dienst echt getest. Technisch klaar en gedocumenteerd (`CONFIGURATIE-HANDLEIDING.md`): staging-
+Supabase, auth, opslag, AI-staging met kostenlimiet, web push (VAPID), e-mail. Testmodus: winkels, betalen, weer.
+Wacht op Sam: staging-Supabase + back-up (dan runbook 0009 → 0010 → 0027), AI-sleutel met kostenlimiet.
