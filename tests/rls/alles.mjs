@@ -221,6 +221,12 @@ const gevallen = [
     "voorstel 0027 (A-036): gezinsprofiel koppelen aan een account alleen met akkoord van dat account, allergie blijft, heen+terug",
   ],
   [
+    "voeding-sync-0028.mjs",
+    null,
+    0,
+    "voorstel 0028 (A-035): servercheck leest ook persoonlijke_voeding van een lid met account (alleen waar/onwaar), serverklok voor bijgewerkt_op, heen+terug",
+  ],
+  [
     "account-verwijderen.mjs",
     null,
     0,
