@@ -1464,6 +1464,7 @@ function PlannerPage() {
         ) : null}
         {p.recipe_id ? (
           <MaaltijdVeiligheid
+            compact
             className="mt-2 border-t border-border/70 pt-2"
             planId={p.id}
             titel={p.recipes?.title ?? "dit gerecht"}

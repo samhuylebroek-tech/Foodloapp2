@@ -13,7 +13,7 @@
  */
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CalendarRange, Loader2, ShieldCheck, Wand2 } from "lucide-react";
+import { CalendarRange, Loader2, ShieldCheck, Wand2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
@@ -131,6 +131,7 @@ function WeekSamenstellenPagina() {
   const { goedkoper, week, eerste } = Route.useSearch();
   return (
     <AppShell
+      terug={{ to: "/planner", label: "Terug naar Week" }}
       title={
         goedkoper ? "Maak je week goedkoper" : eerste ? "Je eerste week" : "Stel je week samen"
       }
@@ -140,14 +141,8 @@ function WeekSamenstellenPagina() {
           : "Foodlo stelt een menu voor; jij kijkt het na."
       }
     >
-      <div className="mx-auto max-w-3xl space-y-6 pb-8">
-        <Link
-          to="/planner"
-          className="inline-flex min-h-12 items-center gap-2 text-base font-semibold text-primary"
-        >
-          <ArrowLeft className="size-5" aria-hidden />
-          Terug naar Week
-        </Link>
+      {/* WCAG 2.4.11 (M5): wat focus of scroll krijgt, schuift niet onder de vaste knop onderaan. */}
+      <div className="mx-auto max-w-3xl space-y-6 pb-8 [&_a]:scroll-mb-48 [&_button]:scroll-mb-48 [&_input]:scroll-mb-48">
         {goedkoper ? <Goedkoper week={week} /> : <Samenstellen week={week} eerste={!!eerste} />}
       </div>
     </AppShell>

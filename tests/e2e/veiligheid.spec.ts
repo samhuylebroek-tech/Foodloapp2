@@ -119,6 +119,12 @@ test("Keuken, Wat kan ik koken?: met glutenallergie geen stoofvlees (bloem en bi
   page,
   extern,
 }) => {
+  // Stoofvlees heeft sinds A-045 ook frietaardappelen: die in huis, zodat het bij de zes staat.
+  await fetch(`${NEP}/pantry_items`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ user_id: DEMO_USER_ID, naam: "frietaardappelen", eenheid: "kg" }),
+  });
   await page.goto("/voorraad");
   await page.waitForLoadState("networkidle").catch(() => undefined);
   const lijst = page.getByRole("list", { name: "Recepten met wat je in huis hebt" });

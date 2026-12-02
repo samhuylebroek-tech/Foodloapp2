@@ -77,18 +77,20 @@ function kernwoorden(naam: string): string[] {
   return kern.length ? kern : alle.map(basis);
 }
 
-type StapTekst = { basissen: Set<string>; lange: string[] };
+type StapTekst = { basissen: Set<string>; lange: string[]; koppen: string[] };
 
 function ontleedStap(stap: string): StapTekst {
   const basissen = new Set<string>();
   const lange: string[] = [];
+  const koppen: string[] = [];
   for (const w of normaliseer(stap).split(" ").filter(Boolean)) {
     basissen.add(w);
     basissen.add(stam(w));
     basissen.add(basis(w));
     if (w.length >= 6) lange.push(basis(w));
+    if (w.length >= 4 && !STOPWOORDEN.has(w)) koppen.push(basis(w));
   }
-  return { basissen, lange };
+  return { basissen, lange, koppen };
 }
 
 /**
@@ -104,6 +106,9 @@ function komtVoor(naam: string, stapTekst: StapTekst): boolean {
     if (!k) return false;
     if (stapTekst.basissen.has(k)) return true;
     if (k.length >= 5 && stapTekst.lange.some((w) => w.startsWith(k) || w.endsWith(k))) return true;
+    // A-023 (M5): de stap noemt het hoofdwoord van een samenstelling: "Snij het vlees" bij
+    // "rundvlees", "de saus" bij "tomatensaus", "de olie" bij "olijfolie".
+    if (stapTekst.koppen.some((w) => k.length > w.length + 2 && k.endsWith(w))) return true;
     return false;
   });
 }

@@ -151,7 +151,7 @@ test("niet begrepen: uitleg en voorbeelden; vraag via link (?vraag=) vanaf Lijst
   await page.goto("/boodschappen");
   await page.getByRole("button", { name: "Meer opties voor deze lijst" }).click();
   await page.getByRole("link", { name: "Vraag Foodlo" }).click();
-  await expect(page.getByRole("link", { name: "Terug naar je lijst" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Terug naar je lijst" })).toBeVisible();
   await vraag(page, "hoe laat is het");
   await expect(page.getByText("Dat begrijp ik (nog) niet.")).toBeVisible();
   await expect(page.locator("[data-voorstel]")).toHaveCount(0);

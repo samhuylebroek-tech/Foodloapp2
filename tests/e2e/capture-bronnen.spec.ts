@@ -59,6 +59,14 @@ const NEP_SPRAAK = () => {
       window.setTimeout(() => this.onend?.(), 0);
     }
   }
+  // Voorlezen meteen "klaar": anders hangt het af van de stemmen in de testbrowser (BUG-228).
+  const nepSynth = {
+    cancel() {},
+    speak(u: { onend?: (() => void) | null }) {
+      window.setTimeout(() => u.onend?.(), 0);
+    },
+  };
+  Object.defineProperty(window, "speechSynthesis", { value: nepSynth, configurable: true });
   w["webkitSpeechRecognition"] = NepHerkenning;
   w["SpeechRecognition"] = NepHerkenning;
   w["__zeg"] = (tekst: string) => {

@@ -59,6 +59,7 @@ import { zorgVoorLijst, voegToeAanLijst, type ShoppingList } from "@/lib/boodsch
 import { vervangNaam, vervanging, zelfdeProduct } from "@/lib/product-herkenning";
 import { zitInVoorraad } from "@/lib/voorraad-match";
 import { belgischeMaat, parseIngredientLine, toonBelgischeMaat } from "@/lib/ingredienten";
+import { hebJeMeestal } from "@/lib/keukenmaat";
 import { appOrigin } from "@/lib/app-url";
 import {
   Dialog,
@@ -3201,6 +3202,14 @@ function ItemRij({
             ) : item.recept ? (
               <span className="block truncate text-[0.95rem] text-muted-foreground">
                 voor {item.recept}
+              </span>
+            ) : null}
+            {!item.checked && hebJeMeestal(item) ? (
+              <span
+                className="block break-words text-[0.95rem] font-medium text-muted-foreground"
+                data-testid="heb-je-meestal"
+              >
+                Heb je meestal al in huis — kijk even na
               </span>
             ) : null}
             {!item.checked && (behoefteTekst || behoefte?.verpakking) ? (

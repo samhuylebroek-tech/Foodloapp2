@@ -6,7 +6,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, KeyRound } from "lucide-react";
+import { KeyRound } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Groep, LinkRij } from "@/components/mobiel/Lijst";
@@ -166,18 +166,11 @@ function PrivacyPagina() {
 
   return (
     <AppShell
+      terug={{ to: "/instellingen", label: "Terug naar Instellingen" }}
       title="Privacy & toestemmingen"
       ondertitel="Wat je deelt, waarom, en hoe je het intrekt."
     >
       <div className="mx-auto max-w-2xl space-y-5 pb-8">
-        <Link
-          to="/instellingen"
-          hash="account"
-          className="inline-flex min-h-12 items-center gap-2 text-base font-semibold text-primary"
-        >
-          <ArrowLeft className="size-5" aria-hidden />
-          Terug naar Instellingen
-        </Link>
         <p className="text-base text-muted-foreground">
           Foodlo verkoopt nooit je gegevens. Hieronder staat elke toestemming apart. Intrekken
           gebeurt meteen; we zeggen eerst wat er met je gegevens gebeurt.

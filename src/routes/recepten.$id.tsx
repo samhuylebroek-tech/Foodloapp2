@@ -121,6 +121,7 @@ import { markeerKookstand } from "@/lib/eerste-stappen";
 import { KookAssistent, VraagFoodloKnop } from "@/components/assistent/KookAssistent";
 import { aanpasOpdrachtUit, type Opdracht as AanpasOpdracht } from "@/lib/assistent/aanpassen";
 import { ReceptKost } from "@/components/budget/ReceptKost";
+import { useVoorraadBijhouden } from "@/lib/intelligentie/voorraad-modus";
 
 /** Voorstel van "Vul dit gerecht aan": alleen wat nu leeg is (BUG-145). */
 type AanvulVoorstel = {
@@ -296,6 +297,7 @@ function ReceptPage() {
   const vernieuwKringloop = useKringloopVernieuw();
   // Keuken als één geheel: het recept weet wat er in huis is.
   const { data: voorraadNamen = [] } = useVoorraadNamen();
+  const [voorraadBijgehouden] = useVoorraadBijhouden();
   useBlocker({
     shouldBlockFn: () => !window.confirm(t("Stoppen met koken? Je stap blijft bewaard.")),
     disabled: !kookstand,
@@ -1620,7 +1622,8 @@ function ReceptPage() {
                     (i) => !isBasis(i.name) && zitInVoorraad(i.name, voorraadNamen),
                   ).length
                 }{" "}
-                {t("van")} {ingredients.filter((i) => !isBasis(i.name)).length} {t("in huis")}
+                {t("van")} {ingredients.filter((i) => !isBasis(i.name)).length}{" "}
+                {voorraadBijgehouden ? t("in huis") : t("genoteerd in je voorraad")}
               </p>
             ) : null}
             <ul className="mt-2 space-y-2 text-lg">
@@ -1636,7 +1639,7 @@ function ReceptPage() {
                       {inHuis ? (
                         <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 align-middle text-[0.85rem] font-semibold text-secondary-foreground">
                           <Check className="size-3.5" aria-hidden />
-                          {t("in huis")}
+                          {voorraadBijgehouden ? t("in huis") : t("genoteerd")}
                         </span>
                       ) : null}
                       <IngredientMarkering ingredient={i.name} oordeel={veiligOordeel} />

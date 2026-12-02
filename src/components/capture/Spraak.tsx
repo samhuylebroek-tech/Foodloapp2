@@ -130,6 +130,10 @@ export function DicteerKnop({
         ) : luistert ? (
           <span className="text-muted-foreground">
             Foodlo luistert… Zeg “nieuwe regel” voor een volgende regel.
+            {/* A-058 (M5): eerlijk over waar de omzetting gebeurt. */}
+            <span className="block" data-testid="spraak-privacy">
+              Je browser zet je stem om in tekst (in Chrome via Google). Foodlo bewaart geen geluid.
+            </span>
           </span>
         ) : null}
       </p>

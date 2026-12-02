@@ -122,8 +122,19 @@ export function AppShell({
   ondertitel,
   kop,
   vasteInvoer = false,
+  terug,
 }: {
   title: string;
+  /**
+   * A-042 (M5): waar de terugknop in de kop naartoe gaat, met een duidelijke naam ("Terug naar
+   * Week"). Vervangt de tweede terugknop die vroeger in de pagina stond. Zonder: vorige pagina.
+   */
+  terug?: {
+    label: string;
+    to: string;
+    params?: Record<string, string>;
+    search?: Record<string, unknown>;
+  };
   children: ReactNode;
   /** Knoppen naast de paginatitel (bv. favoriet, delen). */
   action?: ReactNode;
@@ -173,9 +184,31 @@ export function AppShell({
   }, [pathname, loading]);
 
   function gaTerug() {
+    if (terug) {
+      // Vaste bestemming: voorspelbaar, ook na een gedeelde link of herladen.
+      navigate({ to: terug.to, params: terug.params, search: terug.search } as never);
+      return;
+    }
     if (typeof window !== "undefined" && window.history.length > 1) router.history.back();
     else navigate({ to: "/" });
   }
+
+  // A-021/A-043 (M5): bij heel grote tekst (≥ 175 %) werd "Terug" afgekapt tot "Ter…". Dan alleen
+  // de pijl tonen; de naam blijft voor schermlezers (aria-label) en als tooltip.
+  const [heelGroteTekst, setHeelGroteTekst] = useState(false);
+  useEffect(() => {
+    const meetTekst = () =>
+      setHeelGroteTekst(
+        Number.parseFloat(getComputedStyle(document.documentElement).fontSize) >= 28,
+      );
+    meetTekst();
+    window.addEventListener("resize", meetTekst);
+    const id = window.setTimeout(meetTekst, 500);
+    return () => {
+      window.removeEventListener("resize", meetTekst);
+      window.clearTimeout(id);
+    };
+  }, []);
 
   useEffect(() => {
     if (!loading && !session) navigate({ to: "/aanmelden" });
@@ -239,16 +272,26 @@ export function AppShell({
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
         {/* BUG-126: op 320 px met tekst 200 % liep de kop uit; kleinere tussenruimtes onder 400 px. */}
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-2 px-3 min-[400px]:gap-3 min-[400px]:px-4 sm:px-6">
+        <div
+          className={cn(
+            "mx-auto flex w-full max-w-6xl items-center gap-2 px-3 min-[400px]:gap-3 min-[400px]:px-4 sm:px-6",
+            // M5: bij heel grote tekst op desktop past het hoofdmenu niet naast Nieuw/Meer; dan
+            // krijgt het een eigen rij (anders scrolde elke pagina opzij).
+            heelGroteTekst ? "min-h-16 flex-wrap py-1" : "h-16",
+          )}
+        >
           {toonTerug ? (
             <button
               type="button"
               onClick={gaTerug}
-              className="-ml-2 flex min-h-12 min-w-12 items-center gap-1.5 rounded-xl px-2 text-base font-semibold text-primary hover:bg-muted"
+              aria-label={terug ? t(terug.label) : undefined}
+              title={terug ? t(terug.label) : t("Terug")}
+              data-terug={terug?.to}
+              className="-ml-2 flex min-h-12 min-w-12 shrink-0 items-center justify-center gap-1.5 rounded-xl px-2 text-base font-semibold text-primary hover:bg-muted"
             >
               <ArrowLeft className="size-6 shrink-0" aria-hidden />
-              {/* Mag inkorten bij grote tekst, zodat de kop nooit breder wordt dan het scherm. */}
-              <span className="min-w-0 truncate">{t("Terug")}</span>
+              {/* Bij heel grote tekst alleen de pijl (A-021); de naam blijft voor schermlezers. */}
+              <span className={heelGroteTekst ? "sr-only" : "min-w-0 truncate"}>{t("Terug")}</span>
             </button>
           ) : (
             <Link
@@ -286,8 +329,14 @@ export function AppShell({
               {title}
             </p>
           ) : null}
-          <nav aria-label="Hoofdmenu" className="hidden flex-1 justify-center lg:flex">
-            <ul className="flex items-center gap-1">
+          <nav
+            aria-label="Hoofdmenu"
+            className={cn(
+              "hidden flex-1 justify-center lg:flex",
+              heelGroteTekst && "order-last basis-full",
+            )}
+          >
+            <ul className="flex flex-wrap items-center justify-center gap-1">
               {NAV.map((item) => {
                 const actief = isActief(item.to);
                 return (

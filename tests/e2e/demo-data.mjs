@@ -40,6 +40,8 @@ const RECEPTEN = [
       ["mosterd", 2, "el"],
       ["laurierblaadjes", 2, ""],
       ["boter", 30, "g"],
+      // A-045 (M5): de frietjes stonden in de titel maar niet in de ingrediënten.
+      ["frietaardappelen", 1.5, "kg"],
     ],
     stappen: [
       "Snij het vlees in blokjes en dep het droog.",
@@ -47,7 +49,7 @@ const RECEPTEN = [
       "Stoof de uien glazig in dezelfde pot.",
       "Blus met het bier en voeg laurier toe.",
       "Besmeer de peperkoek met mosterd en leg hem bovenop.",
-      "Laat 2,5 uur zachtjes stoven met het deksel op de pot.",
+      "Laat 2,5 uur zachtjes stoven met het deksel op de pot. Snij intussen de frietaardappelen en bak de frietjes in twee keer.",
     ],
   },
   {
@@ -1269,6 +1271,26 @@ export function demoSeed() {
     recipes: [...recipes, ...makers.recipes],
     recipe_ingredients: [...recipe_ingredients, ...makers.recipe_ingredients],
     meal_plan,
+    // A-045 (M5): verzonnen activiteit per dag, zodat Beheer › Monitoring niet "Nog nooit actief
+    // geweest" toont voor iedereen terwijl er wel iemand actief is.
+    daily_user_stats: [
+      [DEMO_USER_ID, 0, 14, 2, 1],
+      [DEMO_USER_ID, -1, 9, 1, 0],
+      [JAN, -2, 5, 1, 0],
+      [LOTTE, -12, 3, 1, 0],
+    ].map(([user_id, offset, handelingen, sessies, ai_calls]) => ({
+      dag: dag(offset),
+      user_id,
+      handelingen,
+      sessies,
+      ai_calls,
+      credits: ai_calls,
+      kost_eur: ai_calls * 0.002,
+      recepten: 0,
+      imports: 0,
+      plan_items: 0,
+      fouten: 0,
+    })),
     favorites: [
       { id: "dddddddd-0000-4000-8000-000000000001", user_id: DEMO_USER_ID, recipe_id: R(1) },
       { id: "dddddddd-0000-4000-8000-000000000002", user_id: DEMO_USER_ID, recipe_id: R(5) },

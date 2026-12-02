@@ -29,7 +29,10 @@ export const Route = createFileRoute("/api/delen")({
         );
       },
       POST: async ({ request }) => {
-        const lengte = Number(request.headers.get("content-length") ?? 0);
+        // M5 (S-14): zonder lengte (chunked) zou formData() alles in het geheugen laden.
+        const kop = request.headers.get("content-length");
+        const lengte = Number(kop ?? NaN);
+        if (!kop || !Number.isFinite(lengte)) return naar("/recepten/nieuw");
         if (lengte > MAX_BODY) return naar("/recepten/nieuw?melding=te-groot");
         let form: FormData;
         try {

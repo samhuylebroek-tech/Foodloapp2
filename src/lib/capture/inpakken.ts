@@ -10,11 +10,41 @@ export function kanUitpakken(): boolean {
   return typeof DecompressionStream === "function";
 }
 
-/** Pakt bytes uit; gooit een fout als de stroom stuk is of de browser het niet kan. */
-export async function pakUit(bytes: Uint8Array, soort: InpakSoort): Promise<Uint8Array> {
+/**
+ * Hoogstens zoveel bytes per uitgepakte stroom. M5 (security, S-14): `/api/delen` pakt bestanden
+ * uit zonder aanmelding; een "zipbom" van enkele MB kan uitgepakt gigabytes worden. Een recept is
+ * nooit groter dan dit.
+ */
+export const MAX_UITGEPAKT = 25_000_000;
+
+/** Pakt bytes uit; gooit een fout als de stroom stuk is, te groot wordt of de browser het niet kan. */
+export async function pakUit(
+  bytes: Uint8Array,
+  soort: InpakSoort,
+  max: number = MAX_UITGEPAKT,
+): Promise<Uint8Array> {
   if (!kanUitpakken()) throw new Error("uitpakken-niet-beschikbaar");
   const stroom = new Blob([bytes as BlobPart]).stream().pipeThrough(new DecompressionStream(soort));
-  return new Uint8Array(await new Response(stroom).arrayBuffer());
+  const lezer = stroom.getReader();
+  const delen: Uint8Array[] = [];
+  let totaal = 0;
+  for (;;) {
+    const { done, value } = await lezer.read();
+    if (done) break;
+    totaal += value.length;
+    if (totaal > max) {
+      await lezer.cancel().catch(() => undefined);
+      throw new Error("uitgepakt-te-groot");
+    }
+    delen.push(value);
+  }
+  const uit = new Uint8Array(totaal);
+  let pos = 0;
+  for (const d of delen) {
+    uit.set(d, pos);
+    pos += d.length;
+  }
+  return uit;
 }
 
 /** Bytes als "binaire tekst": één teken per byte, zodat posities gelijk blijven. */
