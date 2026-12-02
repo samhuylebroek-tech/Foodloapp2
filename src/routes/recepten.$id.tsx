@@ -71,7 +71,15 @@ import { useT, useVoorkeuren } from "@/lib/voorkeuren";
 import { CATEGORIES, DIFFICULTIES, type Ingredient, type Recipe } from "@/lib/types";
 import { Copy, Lock, Users } from "lucide-react";
 import { KookTimers } from "@/components/KookTimers";
-import { bewaarVoortgang, leesVoortgang, vindTimers, wisVoortgang } from "@/lib/kookstand";
+import {
+  bewaarVoortgang,
+  duurLabel,
+  leesVoortgang,
+  vindTimers,
+  wisVoortgang,
+} from "@/lib/kookstand";
+import { SpraakBediening } from "@/components/capture/Spraak";
+import { leesNetBewaard } from "@/lib/capture/na-bewaren";
 import { meldMetHerstel, useKringloopVernieuw } from "@/hooks/useAanvulling";
 import { HalfGelukt, lijstUitleg, planErbij, planVervang, wijzigMenu } from "@/lib/kringloop-db";
 import { useVoorraadNamen } from "@/hooks/useVoorraadStand";
@@ -237,6 +245,14 @@ function ReceptPage() {
   const zoek = Route.useSearch();
   const [personen, setPersonen] = useState<number | null>(zoek.personen ?? null);
   const [kookstand, setKookstand] = useState(zoek.koken === true);
+  const [netBewaard, setNetBewaard] = useState(false);
+  useEffect(() => {
+    if (leesNetBewaard(id)) setNetBewaard(true);
+  }, [id]);
+  const [timerVerzoek, setTimerVerzoek] = useState<{
+    sleutel: number;
+    voorstel: { seconden: number; label: string };
+  } | null>(null);
   const [stap, setStap] = useState(zoek.koken === true ? -1 : 0);
   const [klaarVragen, setKlaarVragen] = useState(zoek.klaar === true);
   // V2: na per ongeluk wegklikken of herladen verder koken bij de juiste stap.
@@ -1084,7 +1100,27 @@ function ReceptPage() {
             </>
           )}
           {/* Vaste plek in de boom: lopende timers blijven bestaan bij het bladeren. */}
-          <KookTimers voorstellen={voorbereiding ? [] : vindTimers(stappen[stap] ?? "")} />
+          <KookTimers
+            voorstellen={voorbereiding ? [] : vindTimers(stappen[stap] ?? "")}
+            startVerzoek={timerVerzoek}
+          />
+          {/* M4 (A-025): bedienen met je stem, pas na een tik en toestemming. */}
+          <SpraakBediening
+            stapTekst={voorbereiding ? "" : netteStap(t(stappen[stap] ?? ""))}
+            onCommando={(c) => {
+              if (c.soort === "volgende") {
+                if (voorbereiding || !laatste) setStap(stap + 1);
+                else setKlaarVragen(true);
+              } else if (c.soort === "vorige") {
+                if (stap > -1) setStap(stap - 1);
+              } else if (c.soort === "timer") {
+                setTimerVerzoek({
+                  sleutel: Date.now(),
+                  voorstel: { seconden: c.seconden, label: duurLabel(c.seconden) },
+                });
+              }
+            }}
+          />
           {!voorbereiding ? (
             <details className="paneel mt-8 p-4">
               <summary className="flex min-h-12 cursor-pointer items-center text-lg font-semibold">
@@ -1362,6 +1398,56 @@ function ReceptPage() {
               </p>
             ) : null}
 
+            {/* M4: net bewaard → meteen verder (eenmalig). */}
+            {netBewaard ? (
+              <section
+                aria-labelledby="net-bewaard-titel"
+                data-testid="net-bewaard"
+                className="rounded-2xl border-2 border-primary/40 bg-card p-4"
+              >
+                <h2 id="net-bewaard-titel" className="text-lg font-bold">
+                  {t("Bewaard bij je recepten. Wat wil je nu doen?")}
+                </h2>
+                <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setPlanOpen(true);
+                    }}
+                    className="h-auto min-h-14 whitespace-normal text-base"
+                  >
+                    <CalendarPlus aria-hidden />
+                    {t("Plan in")}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    disabled={!ingredients.length}
+                    onClick={() => {
+                      setBoodschappenOpen(true);
+                    }}
+                    className="h-auto min-h-14 whitespace-normal text-base"
+                  >
+                    <ShoppingCart aria-hidden />
+                    {t("Zet op lijst")}
+                  </Button>
+                  {recipe.instructions.length > 0 ? (
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setNetBewaard(false);
+                        setStap(-1);
+                        void meet("kookmodus.gestart", undefined, { id });
+                        setKookstand(true);
+                      }}
+                      className="h-auto min-h-14 whitespace-normal text-base"
+                    >
+                      <ChefHat aria-hidden />
+                      {t("Kook nu")}
+                    </Button>
+                  ) : null}
+                </div>
+              </section>
+            ) : null}
             {recipe.instructions.length > 0 ? (
               <Button
                 onClick={() => {

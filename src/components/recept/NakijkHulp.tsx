@@ -25,9 +25,16 @@ import { herkenVideoLink, videoLinkTekst } from "@/lib/video-link";
 
 /** Waar het recept vandaan komt, zoals het nakijkscherm het toont. */
 export type NakijkBron = {
-  soort: "link" | "tekst" | "foto" | "gerecht" | "video" | "zoek";
+  soort:
+    "link" | "tekst" | "foto" | "gerecht" | "video" | "zoek" | "bestand" | "dictee" | "toestel";
   /** Ingelezen zonder AI (gestructureerde pagina of tekst-parser): 0 credits. */
   zonderAi?: boolean;
+  /** M4: naam van het gekozen bestand (PDF/Word). */
+  bestandsnaam?: string | null;
+  /** M4: alleen link + bijschrift (video zonder recept): zelf aanvullen. */
+  vulAan?: boolean;
+  /** M4: aantal foto's dat samen één recept is. */
+  aantalFotos?: number;
   platform?: string | null;
   maker?: string | null;
   url?: string | null;
@@ -35,18 +42,30 @@ export type NakijkBron = {
 
 export function bronTekst(b: NakijkBron): string {
   switch (b.soort) {
-    case "video":
-      return b.maker
+    case "video": {
+      const basis = b.maker
         ? `Video van ${b.maker} op ${b.platform ?? "het platform"}`
         : `Video op ${b.platform ?? "het platform"}`;
+      return b.vulAan ? `${basis} — link en bijschrift bewaard, vul de rest zelf aan` : basis;
+    }
     case "link":
+      if (b.vulAan)
+        return `Link en bijschrift van ${b.platform ?? "het bericht"} bewaard — vul de ingrediënten en stappen zelf aan`;
       return `Ingelezen van ${b.platform && b.platform !== "website" ? b.platform : "de website"}${b.zonderAi ? " — zonder credits" : ""}`;
+    case "bestand":
+      return `Uit je bestand “${b.bestandsnaam ?? "bestand"}” gehaald, zonder slimme hulp. Kijk alles goed na.`;
+    case "dictee":
+      return "Ingesproken en zonder slimme hulp omgezet. Kijk alles goed na.";
+    case "toestel":
+      return `Gelezen op je toestel (${b.aantalFotos ?? 1} ${b.aantalFotos === 1 || !b.aantalFotos ? "foto" : "foto's"}), zonder slimme hulp. Kijk alles goed na.`;
     case "tekst":
       return b.zonderAi
         ? "Uit je tekst gehaald zonder slimme hulp. Kijk alles goed na."
         : "Uit je tekst gehaald";
     case "foto":
-      return "Gelezen van je foto";
+      return b.aantalFotos && b.aantalFotos > 1
+        ? `Gelezen van je ${b.aantalFotos} foto's (samen één recept)`
+        : "Gelezen van je foto";
     case "gerecht":
       return "Voorstel op basis van een foto van een gerecht";
     default:

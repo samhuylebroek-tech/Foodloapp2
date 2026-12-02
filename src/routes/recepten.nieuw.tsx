@@ -4,7 +4,16 @@ import { RecipeForm } from "@/components/RecipeForm";
 import { useAuth } from "@/hooks/useAuth";
 import { useLimiet } from "@/lib/limiet";
 
-type NieuwSearch = { title?: string | undefined; text?: string | undefined; url?: string | undefined; koppel?: string | undefined };
+type NieuwSearch = {
+  title?: string | undefined;
+  text?: string | undefined;
+  url?: string | undefined;
+  koppel?: string | undefined;
+  /** M4 (deelmenu): naam van het gedeelde bestand, melding, en of de tekst ingekort werd. */
+  bestand?: string | undefined;
+  melding?: string | undefined;
+  ingekort?: string | undefined;
+};
 
 export const Route = createFileRoute("/recepten/nieuw")({
   validateSearch: (search: Record<string, unknown>): NieuwSearch => ({
@@ -12,6 +21,9 @@ export const Route = createFileRoute("/recepten/nieuw")({
     text: typeof search["text"] === "string" ? search["text"] : undefined,
     url: typeof search["url"] === "string" ? search["url"] : undefined,
     koppel: typeof search["koppel"] === "string" ? search["koppel"] : undefined,
+    bestand: typeof search["bestand"] === "string" ? search["bestand"].slice(0, 120) : undefined,
+    melding: typeof search["melding"] === "string" ? search["melding"] : undefined,
+    ingekort: search["ingekort"] === "1" || search["ingekort"] === 1 ? "1" : undefined,
   }),
   head: () => ({
     meta: [
@@ -70,6 +82,11 @@ function NieuwPage() {
             <p className="mb-5 rounded-2xl border border-primary/40 bg-secondary p-4 text-base">
               We hebben wat je deelde alvast overgenomen. Druk op “Recept eruit halen” of “Inlezen”
               en controleer daarna het resultaat.
+              {gedeeld.ingekort ? (
+                <span className="mt-1 block font-semibold">
+                  De tekst was erg lang: we namen het begin over. Kijk na of alles erbij staat.
+                </span>
+              ) : null}
             </p>
           )}
           {gedeeld.koppel ? (

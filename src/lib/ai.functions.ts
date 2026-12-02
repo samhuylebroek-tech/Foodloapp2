@@ -19,6 +19,8 @@ import {
 } from "@/lib/import.server";
 import { leesBeperkt, TeGrootFout, veiligeUrl, veiligOphalen } from "@/lib/veilige-url";
 import { DagBudget, KleineCache, Venster } from "@/lib/kostrem";
+import { leesMicrodata } from "@/lib/capture/microdata";
+import { receptZonderAi } from "@/lib/capture/link-zonder-ai";
 import {
   berichtenVoor,
   kiesProvider,
@@ -165,6 +167,10 @@ export type ImportedRecipe = {
   ontbrekend?: string[];
   /** Gevuld wanneer de link niets bruikbaars opleverde: vriendelijke uitleg. */
   fout?: string;
+  /** M4: zonder AI gelezen (microdata, paginatekst of bijschrift met de tekstparser). */
+  zonder_ai?: boolean;
+  /** M4: alleen link + bijschrift (video zonder recept): de gebruiker vult zelf aan. */
+  vul_aan?: boolean;
 
 };
 
@@ -453,9 +459,69 @@ export const importRecipeFromUrl = createServerFn({ method: "POST" })
       return { ...structuur, platform, ontbrekend: v.ontbrekend };
     }
 
+    // Stap 1b (M4) — microdata (itemprop): ook gestructureerd, ook geen AI.
+    const micro = leesMicrodata(html, url);
+    if (micro) {
+      const v = velden(micro);
+      await logImport({
+        ...basis,
+        status: v.ontbrekend.length > 2 ? "gedeeltelijk" : "klaar",
+        extraction_method: "microdata",
+        ai_used: false,
+        credits_used: 0,
+        cache_hit: false,
+        duration_ms: Date.now() - start,
+        fields_found: v.gevonden,
+        fields_missing: v.ontbrekend,
+      });
+      return {
+        ...vulAan(micro),
+        image_url: micro.image_url ?? vindAfbeelding(html, url),
+        bron: "paginagegevens",
+        source_url: url,
+        platform,
+        ontbrekend: v.ontbrekend,
+      };
+    }
+
     // Stap 2 — goedkope tekst van het platform (bijschrift, beschrijving, metadata).
     const { tekst, methode } = adapter.tekstUit(html);
     const bron = tekst.slice(0, 15000);
+
+    // M4: zonder AI met de tekstparser (website: paginatekst; sociaal: bijschrift, of link +
+    // bijschrift met "vul aan"). Gebruikt als er geen AI is of als de AI niets opleverde.
+    const zonderAi = async (): Promise<ImportedRecipe | null> => {
+      const r = receptZonderAi({
+        html,
+        tekst: bron,
+        sociaal,
+        platformNaam: PLATFORM_LABEL[platform],
+      });
+      if (!r) return null;
+      const { vul_aan, bron: methodeZonderAi, ...recept } = r;
+      const v = velden(recept);
+      await logImport({
+        ...basis,
+        status: v.ontbrekend.length > 2 ? "gedeeltelijk" : "klaar",
+        extraction_method: methodeZonderAi,
+        ai_used: false,
+        credits_used: 0,
+        cache_hit: false,
+        duration_ms: Date.now() - start,
+        fields_found: v.gevonden,
+        fields_missing: v.ontbrekend,
+      });
+      return {
+        ...vulAan(recept),
+        image_url: vindAfbeelding(html, url),
+        bron: methodeZonderAi,
+        source_url: url,
+        platform,
+        ontbrekend: v.ontbrekend,
+        zonder_ai: true,
+        vul_aan,
+      };
+    };
 
     if (bron.replace(/\s/g, "").length < 60) {
       return await mislukt(
@@ -466,6 +532,16 @@ export const importRecipeFromUrl = createServerFn({ method: "POST" })
       );
     }
 
+
+    // Geen AI in deze omgeving (demo, E2E, geen sleutel): meteen de terugval, eerlijk gelabeld.
+    if (!process.env["LOVABLE_API_KEY"]) {
+      const r = await zonderAi();
+      if (r) return r;
+      return await mislukt(
+        "geen_recept_zonder_ai",
+        "Op deze pagina vonden we geen recept dat we zonder slimme hulp kunnen lezen.",
+      );
+    }
 
     // Stap 3 — pas nu AI. Zelfde bron = cachetreffer = 0 credits.
     let uitkomst: { resultaat: ImportedRecipe; credits: number; cache: boolean };
@@ -501,6 +577,9 @@ export const importRecipeFromUrl = createServerFn({ method: "POST" })
         },
       );
     } catch (e) {
+      // M4: AI lukte niet (credits, AI uit, storing): eerst zonder AI proberen.
+      const r = await zonderAi().catch(() => null);
+      if (r) return r;
       throw await mislukt("ai", e instanceof Error ? e.message : "Inlezen lukte niet.");
     }
 
@@ -555,15 +634,33 @@ export const recipeFromPhoto = createServerFn({ method: "POST" })
     return resultaat;
   });
 
+/** M4: hoogstens 4 foto's (bladzijden) per recept; elke foto hoogstens ± 6 MB als data-URL. */
+export const MAX_RECEPT_FOTOS = 4;
+
 export const importRecipeFromScreenshot = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data) => z.object({ imageDataUrl: z.string().min(20) }).parse(data))
+  .inputValidator((data) =>
+    z
+      .object({
+        imageDataUrl: z.string().min(20).max(8_000_000).optional(),
+        // M4: meerdere bladzijden van één recept, in de volgorde die de gebruiker koos.
+        imageDataUrls: z
+          .array(z.string().min(20).max(8_000_000))
+          .min(1)
+          .max(MAX_RECEPT_FOTOS)
+          .optional(),
+      })
+      .refine((d) => d.imageDataUrl || d.imageDataUrls?.length, "Geen foto")
+      .parse(data),
+  )
   .handler(async ({ data, context }): Promise<ImportedRecipe> => {
+    const fotos = data.imageDataUrls?.length ? data.imageDataUrls : [data.imageDataUrl!];
+    const meer = fotos.length > 1;
     const { resultaat } = await metCredits(
       {
         userId: context.userId,
         feature: "import_foto",
-        cacheSleutel: data.imageDataUrl.slice(0, 5000),
+        cacheSleutel: fotos.map((f) => f.slice(0, 5000)).join("|"),
         model: MODEL,
       },
       async (meter) => {
@@ -571,13 +668,18 @@ export const importRecipeFromScreenshot = createServerFn({ method: "POST" })
           [
             {
               role: "system",
-              content: `Je krijgt een schermafbeelding van een recept, bijvoorbeeld van Instagram, TikTok, WhatsApp of een website. Lees alle zichtbare tekst en zet die om in een gestructureerd recept. Neem de ingrediënten en de bereiding zo letterlijk mogelijk over; verzin geen hoeveelheden die er niet staan. ${STAP_REGELS} Antwoord uitsluitend met JSON in het Nederlands, zonder uitleg. ${JSON_FORMAAT}`,
+              content: `Je krijgt ${meer ? `${fotos.length} foto's van hetzelfde recept, in de juiste volgorde (bladzijde 1 tot ${fotos.length})` : "een schermafbeelding van een recept, bijvoorbeeld van Instagram, TikTok, WhatsApp of een website"}. Lees alle zichtbare tekst en zet die om in één gestructureerd recept. Neem de ingrediënten en de bereiding zo letterlijk mogelijk over; verzin geen hoeveelheden die er niet staan. ${STAP_REGELS} Antwoord uitsluitend met JSON in het Nederlands, zonder uitleg. ${JSON_FORMAAT}`,
             },
             {
               role: "user",
               content: [
-                { type: "text", text: "Haal het recept uit deze schermafbeelding." },
-                { type: "image_url", image_url: { url: data.imageDataUrl } },
+                {
+                  type: "text",
+                  text: meer
+                    ? "Haal het recept uit deze foto's (samen één recept)."
+                    : "Haal het recept uit deze schermafbeelding.",
+                },
+                ...fotos.map((url) => ({ type: "image_url", image_url: { url } })),
               ],
             },
           ],

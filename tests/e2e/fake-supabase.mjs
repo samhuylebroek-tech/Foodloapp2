@@ -11,6 +11,7 @@ import { maakDb, rest } from "./nep-db.mjs";
 import { demoSeed, PARTNER_USERS } from "./demo-data.mjs";
 
 const FOTO_MAP = path.join(path.dirname(fileURLToPath(import.meta.url)), "demo-fotos");
+const FIXTURE_MAP = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "import");
 
 /** DEMO=1: rijke voorbeelddata + login met demo@foodlo.be / demo1234 (lokale preview). */
 const DEMO = process.env.DEMO === "1";
@@ -191,6 +192,17 @@ const server = http.createServer((req, res) => {
       return stuur(res, 200, { ok: true });
     }
     if (url.pathname === "/__db") return stuur(res, 200, Object.fromEntries(db.tabellen));
+    // M4: zelfgeschreven testpagina's voor link-import (de app opent ze via *.foodlo.test).
+    if (url.pathname.startsWith("/__fixtures/")) {
+      const rel = decodeURIComponent(url.pathname.slice("/__fixtures/".length));
+      const bestand = path.join(FIXTURE_MAP, `${rel}.html`);
+      if (!bestand.startsWith(FIXTURE_MAP + path.sep) || !existsSync(bestand)) {
+        res.writeHead(404, { "Content-Type": "text/html; charset=utf-8" });
+        return res.end("<!doctype html><title>Niet gevonden</title><h1>404</h1>");
+      }
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      return res.end(readFileSync(bestand));
+    }
     if (url.pathname === "/__token") {
       // ?sub=<id>: sessie voor een andere (verzonnen) gebruiker, bv. de beheerder in de audit.
       const sub = url.searchParams.get("sub") || TEST_USER.id;

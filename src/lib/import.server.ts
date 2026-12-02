@@ -6,6 +6,7 @@
  */
 
 import { leesTekstBeperkt, OnveiligeUrlFout, TeGrootFout, veiligOphalen } from "@/lib/veilige-url";
+import { fixtureAdres } from "@/lib/capture/link-zonder-ai";
 
 /** Recepten-HTML is zelden groter dan 2 MB; 5 MB laat ruime marge. */
 const MAX_PAGINA_BYTES = 5_000_000;
@@ -203,6 +204,13 @@ export function adapterVoor(platform: Platform): Adapter {
 }
 
 export async function haalPagina(url: string, agents: string[]): Promise<string> {
+  // M4: lokale testpagina's (alleen demo/E2E met een lokale databank, alleen *.foodlo.test).
+  const fixture = fixtureAdres(url);
+  if (fixture) {
+    const res = await fetch(fixture, { signal: AbortSignal.timeout(5_000) });
+    if (res.ok) return await res.text();
+    throw new Error(`De pagina kon niet worden opgehaald (status ${res.status}).`);
+  }
   let laatste = "";
   for (const ua of agents) {
     try {

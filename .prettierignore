@@ -6,3 +6,5 @@ pnpm-lock.yaml
 package-lock.json
 bun.lock
 routeTree.gen.ts
+# M4: testpagina's bootsen echte (geminificeerde) HTML na; niet herformatteren.
+tests/e2e/fixtures

@@ -202,6 +202,8 @@ test("A-011: foto van een recept werkt in de demo als gelabelde testmodus", asyn
     .locator("label", { hasText: "Kies een foto" })
     .locator('input[type="file"]')
     .setInputFiles({ name: "recept.png", mimeType: "image/png", buffer: png });
+  // M4: eerst de foto('s) kiezen, daarna lezen (zo kunnen er meer bladzijden bij).
+  await page.getByRole("button", { name: /Lees de foto met de slimme hulp/ }).click();
   await expect(page.getByText(/niet echt gelezen/).first()).toBeVisible({ timeout: 20_000 });
   const nakijken = page.getByRole("dialog", { name: "Kijk je recept na" });
   await expect(nakijken.getByRole("textbox", { name: "Naam" })).toHaveValue(

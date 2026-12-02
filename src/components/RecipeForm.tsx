@@ -15,7 +15,26 @@ import {
   ImagePlus as ImageIcon,
   FileText,
   Video,
+  FileUp,
+  ArrowUp,
+  ArrowDown,
+  Trash2,
+  Smartphone,
 } from "lucide-react";
+import { DicteerKnop } from "@/components/capture/Spraak";
+import { bronVermelding, leesBestand } from "@/lib/capture/bestand";
+import { voegDictaatToe } from "@/lib/capture/spraak";
+import {
+  blobNaarDataUrl,
+  leesFotosOpToestel,
+  MAX_FOTOS,
+  OCR_NIET_BESCHIKBAAR,
+  textDetectorKlasse,
+  verkleinVoorAi,
+  verschuif,
+} from "@/lib/capture/foto";
+import { DEEL_MELDINGEN, isDeelMelding } from "@/lib/capture/delen";
+import { markeerNetBewaard } from "@/lib/capture/na-bewaren";
 import { toast } from "sonner";
 import { isDemoOmgeving } from "@/lib/assistent/adapter";
 import { TESTMODUS_FOTO_MELDING, testFotoRecept } from "@/lib/recept-foto-test";
@@ -111,7 +130,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-type Manier = "zoek" | "link" | "tekst" | "foto" | "video" | "zelf";
+type Manier = "zoek" | "link" | "tekst" | "foto" | "bestand" | "video" | "zelf";
+
+/** M4: waar de tekst in het plakveld vandaan komt (voor de bronvermelding). */
+type TekstBron = { soort: "bestand"; naam: string } | { soort: "dictee" } | null;
+
+/** M4: een gekozen foto van een receptbladzijde (meerdere = samen één recept). */
+type GekozenFoto = { id: string; bestand: File; voorbeeld: string };
 
 const PLATFORM_NAAM: Record<string, string> = {
   instagram: "Instagram",
@@ -139,7 +164,15 @@ export function RecipeForm({
 }: {
   recipe?: Recipe;
   ingredients?: Ingredient[];
-  gedeeld?: { title?: string | undefined; text?: string | undefined; url?: string | undefined };
+  gedeeld?: {
+    title?: string | undefined;
+    text?: string | undefined;
+    url?: string | undefined;
+    /** M4: naam van een gedeeld bestand waar de tekst uit komt. */
+    bestand?: string | undefined;
+    /** M4: melding van het deelmenu (foto, scan, oud Word …). */
+    melding?: string | undefined;
+  };
   /** Geplande maaltijd (zonder recept) die na bewaren aan dit recept gekoppeld wordt. */
   koppelMaaltijd?: string | undefined;
   /** Naam die al bekend is (bv. vanuit het weekmenu): meteen zelf invoeren. */
@@ -157,21 +190,53 @@ export function RecipeForm({
   const gedeeldeTekstZonderLink = gedeeldeLink
     ? gedeeldeTekst.replace(gedeeldeLink, "").trim()
     : gedeeldeTekst;
+  const deelMelding = isDeelMelding(gedeeld?.melding) ? gedeeld.melding : null;
   const startManier: Manier = startNaam
     ? "zelf"
-    : gedeeldeVideo
-      ? "video"
-      : !gedeeldeLink && gedeeldeTekst.trim()
-        ? "tekst"
-        : "link";
+    : deelMelding === "foto" || deelMelding === "scan"
+      ? "foto"
+      : deelMelding
+        ? "bestand"
+        : gedeeldeVideo
+          ? "video"
+          : !gedeeldeLink && gedeeldeTekst.trim()
+            ? "tekst"
+            : "link";
 
   const [manier, setManierRuw] = useState<Manier>(startManier);
   // Vriendelijke foutmelding met alternatieven (link onbereikbaar, geen recept, foto onleesbaar).
-  const [importFout, setImportFout] = useState<ImportFoutInfo | null>(null);
+  const [importFout, setImportFout] = useState<ImportFoutInfo | null>(
+    deelMelding
+      ? {
+          ...DEEL_MELDINGEN[deelMelding],
+          alternatieven: deelMelding === "foto" || deelMelding === "scan" ? [] : ["tekst", "zelf"],
+        }
+      : null,
+  );
+  // M4: bron van de tekst (gedeeld bestand of ingesproken), foto's als één recept, bestand lezen.
+  const [tekstBron, setTekstBron] = useState<TekstBron>(
+    gedeeld?.bestand && !deelMelding && gedeeld.text
+      ? { soort: "bestand", naam: gedeeld.bestand }
+      : null,
+  );
+  const [fotos, setFotos] = useState<GekozenFoto[]>([]);
+  const [fotosBezig, setFotosBezig] = useState<"" | "toestel" | "ai">("");
+  const [bestandBezig, setBestandBezig] = useState(false);
+  const [ocrKan, setOcrKan] = useState(false);
+  useEffect(() => setOcrKan(textDetectorKlasse() !== null), []);
+  useEffect(
+    () => () => fotos.forEach((f) => URL.revokeObjectURL(f.voorbeeld)),
+    // Alleen bij het verlaten van het scherm opruimen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
   // P2-fix: "Bewaren" bovenaan en de vaste "Klaar"-balk pas na een gekozen bron (anders dekken
   // ze de keuzes af en staan er twee hoofdknoppen).
   const [bronGekozen, setBronGekozen] = useState(
-    Boolean(recipe) || Boolean(startNaam) || Boolean(gedeeldeTekst.trim() || gedeeldeLink),
+    Boolean(recipe) ||
+      Boolean(startNaam) ||
+      Boolean(gedeeldeTekst.trim() || gedeeldeLink) ||
+      Boolean(deelMelding),
   );
   function setManier(m: Manier) {
     setManierRuw(m);
@@ -609,31 +674,6 @@ export function RecipeForm({
     }
   }
 
-  async function handleScreenshot(file: File) {
-    if (fotoTestmodus) {
-      toast.message(TESTMODUS_FOTO_MELDING);
-      toonVoorbeeld(testFotoRecept("foto"), { soort: "foto" });
-      return;
-    }
-    if (!magStarten("import_foto")) return;
-    setScreenshotBezig(true);
-    try {
-      const imageDataUrl = await fileToDataUrl(file);
-      const data = await importRecipeFromScreenshot({ data: { imageDataUrl } });
-      naAiActie();
-      if (!data.title && !data.ingredients.length && !data.instructions.length) {
-        setImportFout(FOUT_FOTO);
-        return;
-      }
-      toonVoorbeeld(data, { soort: "foto" });
-    } catch {
-      void qc.invalidateQueries({ queryKey: ["credits"] });
-      setImportFout(FOUT_FOTO);
-    } finally {
-      setScreenshotBezig(false);
-    }
-  }
-
   /**
    * Terwijl je de zoekresultaten leest, halen we de eerste recepten al op de
    * achtergrond op. Klik je er dan op, dan staat het er meteen.
@@ -755,6 +795,182 @@ export function RecipeForm({
     }
   }
 
+  /** M4: bronvermelding (bestand of ingesproken) vooraan de omschrijving; zichtbaar en eerlijk. */
+  function metBron(omschrijving: string): string {
+    if (!tekstBron) return omschrijving;
+    const regel =
+      tekstBron.soort === "bestand"
+        ? bronVermelding("bestand", tekstBron.naam)
+        : bronVermelding("dictee");
+    return [regel, omschrijving].filter(Boolean).join(" ");
+  }
+
+  function nakijkBronTekst(zonderAi: boolean): NakijkBron {
+    if (tekstBron?.soort === "bestand")
+      return { soort: "bestand", zonderAi, bestandsnaam: tekstBron.naam };
+    if (tekstBron?.soort === "dictee") return { soort: "dictee", zonderAi };
+    return { soort: "tekst", zonderAi };
+  }
+
+  /** M4: PDF, Word of tekstbestand → tekst (op het toestel) → dezelfde parser → nakijken. */
+  async function handleBestand(bestand: File) {
+    setImportFout(null);
+    setBestandBezig(true);
+    try {
+      const r = await leesBestand(bestand);
+      if (!r.ok) {
+        // Scan of foto: eerlijk doorsturen naar "Foto van recept", met de uitleg erbij.
+        if (r.naar === "foto") {
+          setManierRuw("foto");
+          setBronGekozen(true);
+        }
+        setImportFout({
+          titel: r.titel,
+          uitleg: r.uitleg,
+          alternatieven: r.naar === "foto" ? ["tekst", "zelf"] : ["tekst", "foto", "zelf"],
+        });
+        return;
+      }
+      const { recept } = leesReceptTekst(r.tekst);
+      if (!recept.title && !recept.ingredients.length && !recept.instructions.length) {
+        setImportFout({
+          titel: "In dit bestand vonden we geen recept",
+          uitleg:
+            "Zet de ingrediënten elk op een eigen regel en de stappen daaronder, of kopieer de tekst en plak die.",
+          alternatieven: ["tekst", "zelf"],
+        });
+        return;
+      }
+      toonVoorbeeld(
+        {
+          ...recept,
+          description: [bronVermelding("bestand", bestand.name), recept.description]
+            .filter(Boolean)
+            .join(" "),
+          source_url: null,
+          bron: "bestand",
+        },
+        { soort: "bestand", zonderAi: true, bestandsnaam: bestand.name },
+      );
+    } catch {
+      setImportFout({
+        titel: "We konden dit bestand niet lezen",
+        uitleg: "Kopieer de tekst van het recept en plak die, of maak er een foto van.",
+        alternatieven: ["tekst", "foto", "zelf"],
+      });
+    } finally {
+      setBestandBezig(false);
+    }
+  }
+
+  /** M4: foto's toevoegen aan de lijst (hoogstens MAX_FOTOS); lezen gebeurt pas na een tik. */
+  function voegFotosToe(lijst: FileList | null) {
+    const nieuw = [...(lijst ?? [])].filter((f) => isAfbeelding(f));
+    if (lijst && lijst.length && !nieuw.length) {
+      toast.error("Kies een foto (jpg of png)");
+      return;
+    }
+    setImportFout(null);
+    setFotos((oud) => {
+      const plaats = Math.max(0, MAX_FOTOS - oud.length);
+      if (nieuw.length > plaats) toast.message(`Hoogstens ${MAX_FOTOS} foto's per recept.`);
+      return [
+        ...oud,
+        ...nieuw.slice(0, plaats).map((bestand) => ({
+          id: `${Date.now()}-${Math.random()}`,
+          bestand,
+          voorbeeld: URL.createObjectURL(bestand),
+        })),
+      ];
+    });
+  }
+
+  function haalFotoWeg(id: string) {
+    setFotos((oud) => {
+      const weg = oud.find((f) => f.id === id);
+      if (weg) URL.revokeObjectURL(weg.voorbeeld);
+      return oud.filter((f) => f.id !== id);
+    });
+  }
+
+  /** M4: de foto's samen lezen — op het toestel (gratis, zonder AI) of met de slimme hulp. */
+  async function leesFotos(hoe: "toestel" | "ai") {
+    if (!fotos.length || fotosBezig) return;
+    setImportFout(null);
+    if (hoe === "toestel") {
+      setFotosBezig("toestel");
+      try {
+        const tekst = await leesFotosOpToestel(fotos.map((f) => f.bestand));
+        if (tekst === null) {
+          setOcrKan(false);
+          toast.message(OCR_NIET_BESCHIKBAAR);
+          return;
+        }
+        const { recept } = leesReceptTekst(tekst);
+        if (!recept.title && !recept.ingredients.length && !recept.instructions.length) {
+          setImportFout({
+            titel: "Op je toestel vonden we geen leesbare tekst",
+            uitleg:
+              "Neem de foto recht van boven, met goed licht. Of laat de slimme hulp de foto's lezen, of plak de tekst.",
+            alternatieven: ["tekst", "zelf"],
+          });
+          return;
+        }
+        toonVoorbeeld(
+          {
+            ...recept,
+            description: [bronVermelding("foto-toestel"), recept.description]
+              .filter(Boolean)
+              .join(" "),
+            bron: "toestel",
+          },
+          { soort: "toestel", zonderAi: true, aantalFotos: fotos.length },
+        );
+      } catch {
+        setImportFout(FOUT_FOTO);
+      } finally {
+        setFotosBezig("");
+      }
+      return;
+    }
+    if (fotoTestmodus) {
+      toast.message(TESTMODUS_FOTO_MELDING);
+      const voorbeeld = testFotoRecept("foto");
+      toonVoorbeeld(
+        {
+          ...voorbeeld,
+          description:
+            fotos.length > 1
+              ? `${voorbeeld.description} (${fotos.length} foto's gekozen, in jouw volgorde.)`
+              : voorbeeld.description,
+        },
+        { soort: "foto", aantalFotos: fotos.length },
+      );
+      return;
+    }
+    if (!magStarten("import_foto")) return;
+    setFotosBezig("ai");
+    setScreenshotBezig(true);
+    try {
+      const imageDataUrls = await Promise.all(
+        fotos.map(async (f) => blobNaarDataUrl(await verkleinVoorAi(f.bestand))),
+      );
+      const data = await importRecipeFromScreenshot({ data: { imageDataUrls } });
+      naAiActie();
+      if (!data.title && !data.ingredients.length && !data.instructions.length) {
+        setImportFout(FOUT_FOTO);
+        return;
+      }
+      toonVoorbeeld(data, { soort: "foto", aantalFotos: fotos.length });
+    } catch {
+      void qc.invalidateQueries({ queryKey: ["credits"] });
+      setImportFout(FOUT_FOTO);
+    } finally {
+      setFotosBezig("");
+      setScreenshotBezig(false);
+    }
+  }
+
   /**
    * Tekst plakken: eerst de slimme hulp (zoals vroeger). Lukt die niet (geen AI, geen credits,
    * storing), dan lezen we de tekst zelf, zonder AI. Het resultaat gaat altijd naar nakijken.
@@ -778,8 +994,13 @@ export function RecipeForm({
         return;
       }
       toonVoorbeeld(
-        { ...recept, source_url: bronLink, bron: "tekst" },
-        { soort: "tekst", zonderAi: true },
+        {
+          ...recept,
+          description: metBron(recept.description),
+          source_url: bronLink,
+          bron: "tekst",
+        },
+        nakijkBronTekst(true),
       );
     };
     setLezenTekst(true);
@@ -789,7 +1010,14 @@ export function RecipeForm({
       const data = await importRecipeFromText({ data: { text: tekst } });
       naAiActie();
       if (!data.title && !data.ingredients.length) return zonderAi();
-      toonVoorbeeld({ ...data, source_url: data.source_url ?? bronLink }, { soort: "tekst" });
+      toonVoorbeeld(
+        {
+          ...data,
+          description: metBron(data.description),
+          source_url: data.source_url ?? bronLink,
+        },
+        nakijkBronTekst(false),
+      );
     } catch {
       void qc.invalidateQueries({ queryKey: ["credits"] });
       zonderAi();
@@ -912,7 +1140,7 @@ export function RecipeForm({
       const ontbrekend = (data.ontbrekend ?? []).filter((v) => v !== "foto");
       setImportInfo({
         platform: data.platform ?? "website",
-        gratis: data.bron === "paginagegevens",
+        gratis: data.bron === "paginagegevens" || data.zonder_ai === true,
         ontbrekend,
       });
       toonVoorbeeld(
@@ -921,7 +1149,8 @@ export function RecipeForm({
           soort: video ? "video" : "link",
           platform: video?.platform ?? PLATFORM_NAAM[data.platform ?? "website"] ?? null,
           maker: video?.maker ?? null,
-          zonderAi: data.bron === "paginagegevens",
+          zonderAi: data.bron === "paginagegevens" || data.zonder_ai === true,
+          vulAan: data.vul_aan === true,
         },
       );
     } catch (err) {
@@ -1159,6 +1388,8 @@ export function RecipeForm({
         }
         navigate({ to: "/planner" });
       } else {
+        // M4: meteen "Plan in / Zet op lijst / Kook nu" op het nieuwe recept (eenmalig).
+        if (!recipe) markeerNetBewaard(recipeId!);
         navigate({ to: "/recepten/$id", params: { id: recipeId! } });
       }
     } catch (err) {
@@ -1247,6 +1478,12 @@ export function RecipeForm({
       icon: Camera,
     },
     {
+      id: "bestand",
+      label: "PDF of Word",
+      uitleg: "Een bestand op je toestel",
+      icon: FileUp,
+    },
+    {
       id: "video",
       label: "Video-link",
       uitleg: "YouTube, TikTok, Instagram, Facebook",
@@ -1261,13 +1498,19 @@ export function RecipeForm({
     ? "De link wordt ingelezen…"
     : lezenTekst
       ? "De tekst wordt gelezen…"
-      : screenshotBezig
-        ? "De foto wordt gelezen…"
-        : suggereren
-          ? "We herkennen het gerecht…"
-          : recognizing
-            ? "We zoeken de ingrediënten op de foto…"
-            : null;
+      : fotosBezig === "toestel"
+        ? "De foto's worden op je toestel gelezen…"
+        : screenshotBezig
+          ? fotos.length > 1
+            ? "De foto's worden gelezen…"
+            : "De foto wordt gelezen…"
+          : bestandBezig
+            ? "Het bestand wordt gelezen…"
+            : suggereren
+              ? "We herkennen het gerecht…"
+              : recognizing
+                ? "We zoeken de ingrediënten op de foto…"
+                : null;
 
   // Bij "Zelf typen" meteen het hele formulier; bij link, tekst of foto pas als er iets is
   // ingelezen (of als je zelf al iets typte).
@@ -1595,14 +1838,38 @@ export function RecipeForm({
                 Plak de tekst van het recept: uit een bericht, een mail, Instagram of je eigen
                 notities. Zet de ingrediënten liefst elk op een eigen regel.
               </p>
+              {tekstBron?.soort === "bestand" ? (
+                <p
+                  className="mt-3 rounded-2xl bg-secondary px-4 py-3 text-base"
+                  data-testid="tekst-uit-bestand"
+                >
+                  <FileUp className="mr-2 inline size-5 text-primary" aria-hidden />
+                  Tekst uit je bestand “{tekstBron.naam}”. Kijk ze na en druk dan op “Recept eruit
+                  halen”.
+                </p>
+              ) : null}
               <Textarea
                 value={vrijeTekst}
-                onChange={(e) => setVrijeTekst(e.target.value)}
+                onChange={(e) => {
+                  setVrijeTekst(e.target.value);
+                  if (!e.target.value.trim()) setTekstBron(null);
+                }}
                 rows={5}
                 placeholder="Plak of typ hier de tekst…"
                 className="mt-3 text-base"
                 aria-label="Tekst van het recept"
               />
+              {/* M4: inspreken (Web Speech API, op het toestel). Zeg "nieuwe regel" voor een regel. */}
+              <div className="mt-3">
+                <DicteerKnop
+                  testId="dicteer-tekst"
+                  label="Spreek het recept in"
+                  onTekst={(zin) => {
+                    setVrijeTekst((t) => voegDictaatToe(t, zin));
+                    setTekstBron((b) => b ?? { soort: "dictee" });
+                  }}
+                />
+              </div>
               <Button onClick={handleTekst} disabled={lezenTekst} className="mt-3 h-14 w-full text-base">
                 {lezenTekst ? (
                   <Loader2 className="size-5 animate-spin" />
@@ -1611,6 +1878,39 @@ export function RecipeForm({
                 )}
                 Recept eruit halen
               </Button>
+              {importFout ? <ImportFout fout={importFout} onKies={kiesAlternatief} /> : null}
+            </div>
+          )}
+
+          {manier === "bestand" && (
+            <div className="mt-4 space-y-3">
+              <p className="text-base text-muted-foreground">
+                Kies een PDF of een Word-bestand (.docx) met je recept. We lezen de tekst op je
+                toestel, zonder slimme hulp en zonder credits. Je kijkt het daarna na.
+              </p>
+              <label className="flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-full bg-primary px-4 text-center text-base font-semibold text-primary-foreground focus-within:outline focus-within:outline-3 focus-within:outline-ring">
+                {bestandBezig ? (
+                  <Loader2 className="size-5 animate-spin" aria-hidden />
+                ) : (
+                  <FileUp className="size-5" aria-hidden />
+                )}
+                Kies een bestand
+                <input
+                  type="file"
+                  accept=".pdf,.docx,.doc,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,text/plain"
+                  className="sr-only"
+                  data-testid="bestand-kiezen"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = "";
+                    if (f) void handleBestand(f);
+                  }}
+                />
+              </label>
+              <p className="text-[0.9rem] text-muted-foreground">
+                Een gescande PDF (een foto van een bladzijde) bevat geen tekst: die lees je via
+                “Foto van recept”. Een oud Word-bestand (.doc) sla je eerst op als .docx of PDF.
+              </p>
               {importFout ? <ImportFout fout={importFout} onKies={kiesAlternatief} /> : null}
             </div>
           )}
@@ -1706,44 +2006,154 @@ export function RecipeForm({
               <div>
                 <p className="text-base font-semibold">Een recept op papier of scherm</p>
                 <p className="text-base text-muted-foreground">
-                  Een bladzijde uit een kookboek, een handgeschreven briefje of een screenshot. Wij
-                  lezen de tekst en vullen het recept in. Je kijkt het daarna na.
+                  Een bladzijde uit een kookboek, een handgeschreven briefje of een screenshot.
+                  Staat het recept op meer bladzijden? Voeg tot {MAX_FOTOS} foto's toe: ze worden
+                  samen één recept. Je kijkt het daarna na.
                 </p>
                 <div className="mt-3 grid grid-cols-2 gap-2">
-                  <label className="flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-full bg-primary px-3 text-center text-base font-semibold leading-tight text-primary-foreground focus-within:outline focus-within:outline-3 focus-within:outline-ring">
-                    {screenshotBezig ? (
-                      <Loader2 className="size-5 animate-spin" aria-hidden />
-                    ) : (
-                      <Camera className="size-5" aria-hidden />
-                    )}
-                    Recept fotograferen
+                  <label
+                    className={
+                      fotos.length
+                        ? "flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-border bg-card px-3 text-center text-base font-semibold leading-tight focus-within:outline focus-within:outline-3 focus-within:outline-ring"
+                        : "flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-full bg-primary px-3 text-center text-base font-semibold leading-tight text-primary-foreground focus-within:outline focus-within:outline-3 focus-within:outline-ring"
+                    }
+                  >
+                    <Camera className="size-5" aria-hidden />
+                    {fotos.length ? "Nog een foto maken" : "Recept fotograferen"}
                     <input
                       type="file"
                       accept="image/*"
                       capture="environment"
                       className="sr-only"
+                      disabled={fotos.length >= MAX_FOTOS}
                       onChange={(e) => {
-                        const f = e.target.files?.[0];
+                        voegFotosToe(e.target.files);
                         e.target.value = "";
-                        if (f) void handleScreenshot(f);
                       }}
                     />
                   </label>
                   <label className="flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-border bg-card px-3 text-center text-base font-semibold leading-tight focus-within:outline focus-within:outline-3 focus-within:outline-ring">
                     <ImageIcon className="size-5" aria-hidden />
-                    Kies een foto
+                    {fotos.length ? "Nog een foto kiezen" : "Kies een foto"}
                     <input
                       type="file"
                       accept="image/*"
+                      multiple
                       className="sr-only"
+                      data-testid="fotos-kiezen"
+                      disabled={fotos.length >= MAX_FOTOS}
                       onChange={(e) => {
-                        const f = e.target.files?.[0];
+                        voegFotosToe(e.target.files);
                         e.target.value = "";
-                        if (f) void handleScreenshot(f);
                       }}
                     />
                   </label>
                 </div>
+
+                {fotos.length ? (
+                  <div className="mt-4 space-y-3" data-testid="gekozen-fotos">
+                    <p className="text-base font-semibold">
+                      {fotos.length === 1
+                        ? "1 foto gekozen"
+                        : `${fotos.length} foto's — samen één recept, in deze volgorde`}
+                    </p>
+                    <ol className="space-y-2">
+                      {fotos.map((f, i) => (
+                        <li
+                          key={f.id}
+                          className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-2"
+                        >
+                          <img
+                            src={f.voorbeeld}
+                            alt={`Foto ${i + 1}`}
+                            className="size-16 shrink-0 rounded-xl object-cover"
+                          />
+                          <span className="min-w-16 flex-1 text-base font-semibold">
+                            Foto {i + 1}
+                          </span>
+                          {/* Bij grote tekst op een eigen regel, en mag zelf ook omslaan (BUG-220). */}
+                          <span className="flex flex-wrap gap-1">
+                            {fotos.length > 1 ? (
+                              <>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="icon"
+                                  className="size-12"
+                                  disabled={i === 0}
+                                  aria-label={`Foto ${i + 1} hoger`}
+                                  onClick={() => setFotos((l) => verschuif(l, i, -1))}
+                                >
+                                  <ArrowUp className="size-5" aria-hidden />
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="icon"
+                                  className="size-12"
+                                  disabled={i === fotos.length - 1}
+                                  aria-label={`Foto ${i + 1} lager`}
+                                  onClick={() => setFotos((l) => verschuif(l, i, 1))}
+                                >
+                                  <ArrowDown className="size-5" aria-hidden />
+                                </Button>
+                              </>
+                            ) : null}
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon"
+                              className="size-12"
+                              aria-label={`Foto ${i + 1} weghalen`}
+                              onClick={() => haalFotoWeg(f.id)}
+                            >
+                              <Trash2 className="size-5" aria-hidden />
+                            </Button>
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                    {ocrKan ? (
+                      <Button
+                        type="button"
+                        onClick={() => void leesFotos("toestel")}
+                        disabled={fotosBezig !== ""}
+                        className="h-auto min-h-14 w-full whitespace-normal rounded-2xl py-3 text-base"
+                      >
+                        {fotosBezig === "toestel" ? (
+                          <Loader2 className="size-5 animate-spin" aria-hidden />
+                        ) : (
+                          <Smartphone className="size-5" aria-hidden />
+                        )}
+                        Lees op dit toestel (gratis)
+                      </Button>
+                    ) : (
+                      <p
+                        className="text-[0.95rem] text-muted-foreground"
+                        data-testid="ocr-niet-beschikbaar"
+                      >
+                        {OCR_NIET_BESCHIKBAAR}
+                      </p>
+                    )}
+                    <Button
+                      type="button"
+                      variant={ocrKan ? "outline" : "default"}
+                      onClick={() => void leesFotos("ai")}
+                      disabled={fotosBezig !== ""}
+                      className="h-auto min-h-14 w-full whitespace-normal rounded-2xl py-3 text-base"
+                    >
+                      {fotosBezig === "ai" ? (
+                        <Loader2 className="size-5 animate-spin" aria-hidden />
+                      ) : (
+                        <Sparkles className="size-5" aria-hidden />
+                      )}
+                      {fotos.length > 1
+                        ? "Lees de foto's met de slimme hulp"
+                        : "Lees de foto met de slimme hulp"}
+                      {fotoTestmodus ? " (testmodus)" : ""}
+                    </Button>
+                  </div>
+                ) : null}
               </div>
 
               <div className="border-t border-border pt-4">
@@ -1855,6 +2265,13 @@ export function RecipeForm({
             aria-describedby="ingredienten-hulp"
             className="mt-2 text-base"
           />
+          <div className="mt-2">
+            <DicteerKnop
+              testId="dicteer-ingredienten"
+              label="Ingrediënten inspreken"
+              onTekst={(zin) => setIngredientTekst((t) => voegDictaatToe(t, zin))}
+            />
+          </div>
           {/* Voorbeeld als hulptekst i.p.v. placeholder: grijze voorbeeldtekst in het
               veld leek al ingevuld (BUG-038). */}
           <p id="ingredienten-hulp" className="mt-1 text-[0.9rem] text-muted-foreground">
@@ -1887,6 +2304,14 @@ export function RecipeForm({
             aria-describedby="stappen-hulp"
             className="mt-2 text-base"
           />
+          {/* M4: elke ingesproken zin wordt een nieuwe stap. */}
+          <div className="mt-2">
+            <DicteerKnop
+              testId="dicteer-stappen"
+              label="Stap inspreken"
+              onTekst={(zin) => setStappenTekst((t) => voegDictaatToe(t, zin))}
+            />
+          </div>
           <p id="stappen-hulp" className="mt-1 text-[0.9rem] text-muted-foreground">
             Eén stap per regel, bijvoorbeeld: Verwarm de oven op 180 graden.
           </p>
