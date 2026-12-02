@@ -23,7 +23,7 @@ export type Opdracht =
   | { soort: "eter"; datum: string; naam: string; mee: boolean }
   | { soort: "niet-thuis"; datum: string }
   | { soort: "op-lijst"; zoek: string; receptId?: string | undefined }
-  | { soort: "wat-met"; ingredient: string }
+  | { soort: "wat-met"; ingredient: string; voorraad?: boolean | undefined }
   | { soort: "restjes" }
   /** Fase 3: een verzameling inplannen (alleen via de knop "Inplannen", niet uit tekst). */
   | { soort: "collectie"; naam: string; receptIds: string[] }
@@ -35,7 +35,54 @@ export type Opdracht =
   /** A-033: "Maak de stoofvlees glutenvrij" — doorsturen naar "Pas aan" op het recept. */
   | { soort: "aanpassen"; zoek: string; receptId?: string | undefined; doel: AanpasDoel }
   /** A-033: een korte kookvraag ("hoe lang moet een ei koken?") met een vast antwoord. */
-  | { soort: "kookvraag"; antwoord: string };
+  | { soort: "kookvraag"; antwoord: string }
+  // ---- M3 (Vraag Foodlo): herkend in intentie.ts, zelfde voorstel-en-bevestig-weg ----
+  /** Een recept aanpassen in het gesprek: porties, zonder allergenen of ingrediënten, vegetarisch. */
+  | {
+      soort: "recept-aanpassen";
+      zoek: string;
+      receptId?: string | undefined;
+      personen?: number | undefined;
+      /** Allergeen-id's ("noten", "gluten"). */
+      zonder: string[];
+      /** Gewone ingrediënten die eruit moeten ("ui"). */
+      weglaten: string[];
+      vegetarisch: boolean;
+    }
+  /** Recepten zoeken: eigen kookboek, Foodlo-keuken en makers die je volgt. */
+  | {
+      soort: "zoek-recept";
+      zoek: string;
+      snel?: boolean | undefined;
+      goedkoop?: boolean | undefined;
+      vega?: boolean | undefined;
+    }
+  /** Ideeën voor één dag ("wat zullen we vanavond eten?"), met "Plan dit". */
+  | { soort: "idee-dag"; datum: string }
+  /** Een week voorstellen (lege dagen van..tot), eventueel goedkoop of snel. */
+  | { soort: "week-maken"; van: string; tot: string; goedkoop: boolean; snel: boolean }
+  /** Losse producten op of van je boodschappenlijst. */
+  | { soort: "lijst-item"; actie: "erbij" | "eraf"; producten: string[] }
+  /** Eén recept inplannen (uit een idee of "plan dat morgen"). */
+  | { soort: "plan-recept"; receptId: string; datum: string }
+  /** Een goedkoper gerecht dan dit recept. */
+  | { soort: "goedkoper-alternatief"; zoek: string; receptId?: string | undefined }
+  /** Past dit recept voor iedereen in het gezin? */
+  | { soort: "past-gezin"; zoek: string; receptId?: string | undefined }
+  /** Iets onthouden in je voorkeuren (na bevestiging). */
+  | { soort: "voorkeur"; wijziging: VoorkeurWijziging }
+  /** Een allergie wordt nooit als vrije voorkeur bewaard: doorverwijzen naar Mijn allergieën. */
+  | { soort: "allergie-melding" }
+  /** Feedback op een gerecht ("dit was te pittig"). */
+  | { soort: "feedback"; gevoel: Feedback; receptId?: string | undefined };
+
+/** Wat Foodlo mag onthouden: altijd in je bestaande voorkeuren (weekmenu), nooit als vrije tekst. */
+export type VoorkeurWijziging =
+  | { soort: "vermijd"; woorden: string[] }
+  | { soort: "vergeet"; woorden: string[] }
+  | { soort: "dag-tijd"; weekdag: number; minuten: number };
+
+export type Feedback = "pittig" | "zout" | "flauw" | "lekker" | "niet-lekker";
 
 /** Wat "Pas aan" op een recept kan: vegetarisch, of zonder één allergeen. */
 export type AanpasDoel = "vegetarisch" | `zonder-${string}`;
@@ -65,7 +112,7 @@ export const VOORBEELDEN = [
 
 // ---------------------------------------------------------------- woorden
 
-const WEEKDAGEN: [string, string[]][] = [
+export const WEEKDAGEN: [string, string[]][] = [
   ["maandag", ["ma", "maan"]],
   ["dinsdag", ["di", "dins"]],
   ["woensdag", ["wo", "woe", "woens"]],
@@ -99,7 +146,7 @@ export function afstand(a: string, b: string, max = 3): number {
 }
 
 /** Lijkt dit woord (met een kleine typfout) op het doel? Korte woorden moeten exact zijn. */
-function lijkt(woord: string, doel: string): boolean {
+export function lijkt(woord: string, doel: string): boolean {
   if (woord === doel) return true;
   // Eerste letter moet kloppen: "zorgen" is geen "morgen".
   if (doel.length < 5 || woord.length < 4 || woord[0] !== doel[0]) return false;
@@ -107,17 +154,17 @@ function lijkt(woord: string, doel: string): boolean {
   return afstand(woord, doel, max) <= max;
 }
 
-const heeft = (w: readonly string[], ...doelen: string[]) =>
+export const heeft = (w: readonly string[], ...doelen: string[]) =>
   w.some((x) => doelen.some((d) => lijkt(x, d)));
 
-function plusDagen(datum: string, n: number): string {
+export function plusDagen(datum: string, n: number): string {
   const d = new Date(`${datum}T12:00:00`);
   d.setDate(d.getDate() + n);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
 /** Index van de weekdag (0 = maandag) als dit woord een weekdag is. */
-function weekdagVan(woord: string): number | null {
+export function weekdagVan(woord: string): number | null {
   for (let i = 0; i < WEEKDAGEN.length; i++) {
     const [naam, kort] = WEEKDAGEN[i]!;
     if (woord === naam || kort.includes(woord)) return i;
@@ -165,7 +212,7 @@ export function dagenIn(woorden: readonly string[], vandaag: string): DagTreffer
   return uit;
 }
 
-const STOP = new Set([
+export const STOP = new Set([
   "de",
   "het",
   "een",
@@ -210,7 +257,7 @@ function soortIn(w: readonly string[]): Soort | undefined {
 }
 
 /** Minuten in de zin: "15 minuten", "20 min", "een kwartier", "half uur", "1 uur". */
-function minutenIn(tekst: string): number | null {
+export function minutenIn(tekst: string): number | null {
   const m = /(\d{1,3})\s*(?:minuten|minuutjes|minuut|min|mins|m)\b/.exec(tekst);
   if (m) return Math.max(5, Math.min(240, Number(m[1])));
   if (/\b(half|halve|halfuur|halfuurtje|halfke)\b/.test(tekst)) return 30;
@@ -222,7 +269,7 @@ function minutenIn(tekst: string): number | null {
 }
 
 /** Welke naam uit het gezin staat in de zin (ook met een kleine typfout)? */
-function naamIn(woorden: readonly string[], namen: readonly string[]): string | null {
+export function naamIn(woorden: readonly string[], namen: readonly string[]): string | null {
   for (const naam of namen) {
     const n = normaliseerTekst(naam).split(" ")[0] ?? "";
     if (!n) continue;
@@ -526,5 +573,38 @@ export function omschrijf(o: Opdracht, dagNaam: (datum: string) => string): stri
       return `${o.zoek || "Een recept"} ${o.doel === "vegetarisch" ? "vegetarisch" : o.doel.replace("zonder-", "zonder ")} maken`;
     case "kookvraag":
       return "Een kookvraag";
+    case "recept-aanpassen": {
+      const delen = [
+        o.personen ? `voor ${o.personen} ${o.personen === 1 ? "persoon" : "personen"}` : null,
+        o.vegetarisch ? "vegetarisch" : null,
+        ...o.zonder.map((z) => `zonder ${z === "pindas" ? "pinda's" : z}`),
+        ...o.weglaten.map((z) => `zonder ${z}`),
+      ].filter(Boolean);
+      return `${o.zoek || "Dit recept"} ${delen.join(", ")}`;
+    }
+    case "zoek-recept":
+      return `Recepten zoeken${o.zoek ? ` met "${o.zoek}"` : ""}${o.snel ? ", snel" : ""}${o.goedkoop ? ", goedkoop" : ""}${o.vega ? ", vegetarisch" : ""}`;
+    case "idee-dag":
+      return `Ideeën voor ${dagNaam(o.datum)}`;
+    case "week-maken":
+      return `Een weekmenu van ${dagNaam(o.van)} tot ${dagNaam(o.tot)}${o.goedkoop ? ", goedkoop" : ""}${o.snel ? ", snel" : ""}`;
+    case "lijst-item":
+      return `${o.producten.join(", ")} ${o.actie === "erbij" ? "op" : "van"} je lijst`;
+    case "plan-recept":
+      return `Een recept inplannen voor ${dagNaam(o.datum)}`;
+    case "goedkoper-alternatief":
+      return `Iets goedkopers dan ${o.zoek || "dit recept"}`;
+    case "past-gezin":
+      return `Past ${o.zoek || "dit recept"} voor iedereen?`;
+    case "voorkeur":
+      return o.wijziging.soort === "dag-tijd"
+        ? `Onthouden: op ${WEEKDAGEN[o.wijziging.weekdag]![0]} weinig tijd`
+        : o.wijziging.soort === "vermijd"
+          ? `Onthouden: liever geen ${o.wijziging.woorden.join(", ")}`
+          : `Vergeten: ${o.wijziging.woorden.join(", ")}`;
+    case "allergie-melding":
+      return "Een allergie";
+    case "feedback":
+      return "Je reactie op een gerecht";
   }
 }

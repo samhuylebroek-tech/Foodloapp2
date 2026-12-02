@@ -369,16 +369,19 @@ function slaagt(
 }
 
 /**
- * A-001 — veilig met nieuwe recepten: een mee-eter met een eigen account wiens voorkeuren je niet
- * mag lezen, wordt voor je eigen recepten door de server beoordeeld (per recept-id). Voor een
- * recept buiten je kookboek (catalogus, maker) bestaat dat oordeel nog niet: dan stelt Foodlo het
- * die dag niet voor. Liever een eigen recept dan een gok.
+ * A-001 — veilig met nieuwe recepten: een mee-eter wiens voorkeuren je niet mag lezen, wordt voor
+ * je eigen recepten door de server beoordeeld (per recept-id). Voor een recept buiten je kookboek
+ * (catalogus, maker) bestaat dat oordeel nog niet: dan stelt Foodlo het die dag niet voor. Liever
+ * een eigen recept dan een gok. M3 (A-053): ook voor een gezinslid zónder account dat door iemand
+ * anders beheerd wordt en niet deelt (vroeger telde alleen een lid met account).
  */
 export function onzekerBuitenKookboek(k: PlanKandidaat, eters: EtersContext): boolean {
   if (!k.bron || k.bron.soort === "eigen") return false;
   return eters.eters.some(
     (e) =>
-      !!e.user_id &&
+      // Met account, of beheerd door iemand anders: "geen gegevens" betekent "niet te lezen".
+      // Een lid dat je zelf beheert zonder voorkeuren heeft gewoon geen regels.
+      (!!e.user_id || (!!e.beheerder_id && e.beheerder_id !== eters.kijkerId)) &&
       e.user_id !== eters.kijkerId &&
       !eters.voeding.get(e.id) &&
       eters.server?.[k.id]?.get(e.id) === undefined,

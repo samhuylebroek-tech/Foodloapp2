@@ -18,7 +18,18 @@ import {
   type Platform,
 } from "@/lib/import.server";
 import { leesBeperkt, TeGrootFout, veiligeUrl, veiligOphalen } from "@/lib/veilige-url";
-import { Venster } from "@/lib/kostrem";
+import { DagBudget, KleineCache, Venster } from "@/lib/kostrem";
+import {
+  berichtenVoor,
+  kiesProvider,
+  leesAiUitkomst,
+  schatKostEur,
+  stagingConfig,
+  type AiUitkomst,
+  type TaalInvoer,
+  type TaalModelProvider,
+  type TaalUitvoer,
+} from "@/lib/assistent/taalmodel";
 import {
   isDemoOmgeving,
   TestAssistentAdapter,
@@ -1370,4 +1381,132 @@ export const assistentHulp = createServerFn({ method: "POST" })
         melding: "De slimme hulp is nu niet bereikbaar. Hier zijn de vaste tips.",
       };
     }
+  });
+
+// ---------------------------------------------------------------- M3: Vraag Foodlo (taalmodel)
+
+/**
+ * De bestaande Lovable-gateway als taalmodel-aanbieder (zelfde `askAI`, ongewijzigd). Voor deze
+ * functie standaard uit: alleen met FOODLO_AI_ASSISTENT_LOVABLE=aan (zie taalmodel.ts).
+ */
+class LovableTaalModel implements TaalModelProvider {
+  readonly naam = "lovable" as const;
+  readonly model = MODEL;
+  constructor(private readonly meter?: AiMeter) {}
+  async interpreteer(invoer: TaalInvoer): Promise<TaalUitvoer> {
+    const voor = { in: this.meter?.tokens_in ?? 0, uit: this.meter?.tokens_out ?? 0 };
+    const tekst = await askAI(berichtenVoor(invoer), "vraag-foodlo", this.meter);
+    return {
+      tekst,
+      tokensIn: (this.meter?.tokens_in ?? 0) - voor.in,
+      tokensUit: (this.meter?.tokens_out ?? 0) - voor.uit,
+    };
+  }
+}
+
+const taalPerGebruiker = new Map<number, Venster>();
+const taalCache = new KleineCache<AiUitkomst>(500);
+let taalBudget: { eur: number; rem: DagBudget } | null = null;
+
+export type TaalModelAntwoord =
+  | {
+      bron: "ai" | "test";
+      omgeving: "test" | "staging" | "productie";
+      uitkomst: AiUitkomst;
+      cache?: boolean;
+    }
+  | { bron: "geen"; reden: "uit" | "niet-ingesteld" | "limiet" | "budget" | "onleesbaar" | "fout" };
+
+/**
+ * M3 — "Vraag Foodlo": vrije tekst die de vaste regels niet kennen, laten omzetten naar dezelfde
+ * gestructureerde opdracht. Krijgt alleen de opgeschoonde zin (namen al weg op het toestel; hier
+ * nog eens `voorAI`). Daglimiet per gebruiker, dagbudget in euro (staging), cache, metering via
+ * `metCredits` (ai_usage). Zonder sleutel: `{ bron: "geen" }` en de app werkt op vaste regels.
+ */
+export const vraagFoodloTaalmodel = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) =>
+    z
+      .object({
+        zin: z.string().trim().min(1).max(200),
+        scherm: z.enum(["vandaag", "week", "lijst", "recept", "kookstand", "algemeen"]),
+        recept: z.string().max(120).nullable().optional(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }): Promise<TaalModelAntwoord> => {
+    const invoer: TaalInvoer = {
+      zin: voorAI(data.zin).tekst,
+      scherm: data.scherm,
+      recept: data.recept ? voorAI(data.recept).tekst || null : null,
+    };
+    if (!invoer.zin) return { bron: "geen", reden: "onleesbaar" };
+    const keuze = kiesProvider({
+      env: process.env,
+      demo: isDemoOmgeving(process.env),
+      aiUit: await aiUitVoor(context.userId),
+      lovable: () => new LovableTaalModel(),
+    });
+    if (!keuze.provider) return { bron: "geen", reden: keuze.reden };
+    const { provider, omgeving } = keuze;
+    if (provider.naam === "test") {
+      const u = leesAiUitkomst((await provider.interpreteer(invoer)).tekst);
+      return u ? { bron: "test", omgeving, uitkomst: u } : { bron: "geen", reden: "onleesbaar" };
+    }
+    const staging = stagingConfig(process.env);
+    const max = staging?.perGebruiker ?? 20;
+    const venster = taalPerGebruiker.get(max) ?? new Venster(max, 24 * 60 * 60_000);
+    taalPerGebruiker.set(max, venster);
+    const sleutel = `${invoer.scherm}|${invoer.recept ?? ""}|${invoer.zin.toLowerCase()}`;
+    const bewaard = taalCache.get(sleutel);
+    if (bewaard) return { bron: "ai", omgeving, uitkomst: bewaard, cache: true };
+    if (!venster.neem(context.userId)) return { bron: "geen", reden: "limiet" };
+    if (staging) {
+      if (!taalBudget || taalBudget.eur !== staging.dagbudgetEur)
+        taalBudget = { eur: staging.dagbudgetEur, rem: new DagBudget(staging.dagbudgetEur) };
+      if (!taalBudget.rem.mag()) return { bron: "geen", reden: "budget" };
+    }
+    try {
+      const { resultaat } = await metCredits(
+        {
+          userId: context.userId,
+          // Zelfde kostenregel als de bestaande kookhulp (credit_costs "assistent").
+          feature: "assistent",
+          cacheSleutel: sleutel,
+          model: provider.model,
+        },
+        async (meter) => {
+          const p = provider.naam === "lovable" ? new LovableTaalModel(meter) : provider;
+          const uit = await p.interpreteer(invoer);
+          if (provider.naam === "staging") {
+            meter.tokens_in += uit.tokensIn;
+            meter.tokens_out += uit.tokensUit;
+            if (staging && taalBudget) taalBudget.rem.tel(schatKostEur(uit, staging));
+          }
+          return leesAiUitkomst(uit.tekst);
+        },
+      );
+      if (!resultaat) return { bron: "geen", reden: "onleesbaar" };
+      taalCache.set(sleutel, resultaat);
+      return { bron: "ai", omgeving, uitkomst: resultaat };
+    } catch {
+      return { bron: "geen", reden: "fout" };
+    }
+  });
+
+/**
+ * M3 — Welke taalhulp staat aan voor jou? Alleen voor een eerlijke tekst in de app ("Werkt zonder
+ * AI" / "Testmodus" / "Slimme hulp (AI, testomgeving)"). Roept geen model aan; geeft geen namen
+ * van sleutels of waarden.
+ */
+export const vraagFoodloStand = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<{ omgeving: "test" | "staging" | "productie" | null }> => {
+    const keuze = kiesProvider({
+      env: process.env,
+      demo: isDemoOmgeving(process.env),
+      aiUit: await aiUitVoor(context.userId),
+      lovable: () => new LovableTaalModel(),
+    });
+    return { omgeving: keuze.provider ? keuze.omgeving : null };
   });

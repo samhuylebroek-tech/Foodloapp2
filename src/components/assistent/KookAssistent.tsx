@@ -18,6 +18,7 @@ import {
   FlaskConical,
   Loader2,
   MessageCircleQuestion,
+  Send,
   ShieldCheck,
   Sparkles,
   X,
@@ -277,6 +278,7 @@ export function KookAssistent({
   const eters: Eter[] = alleEters.filter((e) => e.ikZelf || !uit.includes(e.id));
 
   const [tab, setTab] = useState("vervangen");
+  const [vrijeVraag, setVrijeVraag] = useState("");
   const [gekozen, setGekozen] = useState<string | null>(null);
   useEffect(() => {
     if (open && beginIngredient) {
@@ -511,6 +513,48 @@ export function KookAssistent({
             het etiket.
           </SheetDescription>
         </SheetHeader>
+
+        {/* M3: dezelfde assistent als overal ("Vraag Foodlo"), met dit recept als onderwerp. */}
+        <form
+          className="paneel mt-3 space-y-2 p-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const tekst = vrijeVraag.trim();
+            if (!tekst) return;
+            onOpenChange(false);
+            void navigate({
+              to: "/assistent",
+              search: { recept: recept.id, van: kookstand ? "kookstand" : "recept", vraag: tekst },
+            });
+          }}
+        >
+          <label htmlFor="foodlo-vraag-recept" className="block text-base font-semibold">
+            Vraag het in je eigen woorden
+          </label>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Input
+              id="foodlo-vraag-recept"
+              value={vrijeVraag}
+              maxLength={200}
+              onChange={(e) => setVrijeVraag(e.target.value)}
+              placeholder="Bv. maak dit voor 6 zonder noten"
+              className="min-w-0 flex-1"
+            />
+            <Button
+              type="submit"
+              variant="outline"
+              disabled={!vrijeVraag.trim()}
+              className="shrink-0"
+            >
+              <Send className="size-5" aria-hidden />
+              Stel je vraag
+            </Button>
+          </div>
+          <p className="text-[0.95rem] text-muted-foreground">
+            Porties, zonder iets, past het voor iedereen, op je lijst … Je ziet eerst wat er
+            verandert.
+          </p>
+        </form>
 
         {anderen.length ? (
           <div className="mt-3" role="group" aria-labelledby="assistent-wie">

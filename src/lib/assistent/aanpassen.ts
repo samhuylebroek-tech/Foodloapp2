@@ -285,3 +285,104 @@ export function vervangVoorstel(
     ],
   };
 }
+
+/** M3: meerdere wensen tegelijk ("voor 6 zonder noten en zonder ui"). */
+export type SamenOpdracht = {
+  personen?: number | undefined;
+  zonder: readonly string[];
+  weglaten: readonly string[];
+  vegetarisch: boolean;
+};
+
+/**
+ * M3 — Eén voorstel voor meerdere wensen samen, in vaste volgorde: eerst vegetarisch en zonder
+ * allergenen (veilige vervanger of weglaten, getoetst aan iedereen aan tafel), dan gewone
+ * ingrediënten weglaten, en als laatste het aantal personen. Alleen bedoeld als kopie (variant):
+ * het origineel blijft ongemoeid.
+ */
+export function maakSamengesteld(
+  recept: {
+    title: string;
+    servings: number;
+    tags: readonly string[];
+    instructions: readonly string[];
+  },
+  ingredienten: readonly IngredientRegel[],
+  o: SamenOpdracht,
+  eters: readonly Eter[],
+): AanpasVoorstel {
+  const basis = { ...recept };
+  let huidig = ingredienten.map((i) => ({ ...i }));
+  let tags = [...recept.tags];
+  const wijzigingen: Wijziging[] = [];
+  const waarschuwingen: string[] = [];
+  const delen: string[] = [];
+  const stappen: ({ soort: "vegetarisch" } | { soort: "zonder"; allergeen: AllergeenId })[] = [
+    ...(o.vegetarisch ? [{ soort: "vegetarisch" } as const] : []),
+    ...o.zonder
+      .filter((z) => ALLERGENEN.some((a) => a.id === z))
+      .map((z) => ({ soort: "zonder" as const, allergeen: z as AllergeenId })),
+  ];
+  for (const stap of stappen) {
+    const v = maakVoorstel({ ...basis, tags }, huidig, stap, eters);
+    wijzigingen.push(...v.wijzigingen);
+    waarschuwingen.push(...v.waarschuwingen);
+    huidig = v.ingredienten;
+    tags = v.tags;
+    delen.push(
+      stap.soort === "vegetarisch"
+        ? "vegetarisch"
+        : `zonder ${ALLERGEEN_NAAM.get(stap.allergeen) ?? stap.allergeen}`,
+    );
+  }
+  for (const woord of o.weglaten) {
+    const w = normaliseerTekst(woord);
+    if (!w) continue;
+    const raakt = (naam: string) =>
+      normaliseerTekst(naam)
+        .split(" ")
+        .some(
+          (t) => t === w || (w.length >= 3 && (t.startsWith(w) || t === `${w}en` || t === `${w}s`)),
+        );
+    const blijft: IngredientRegel[] = [];
+    huidig.forEach((i, index) => {
+      if (raakt(i.name))
+        wijzigingen.push({
+          soort: "weg",
+          index,
+          van: regelTekst(i),
+          reden: "Op jouw vraag weggelaten.",
+        });
+      else blijft.push(i);
+    });
+    if (blijft.length === huidig.length)
+      waarschuwingen.push(`Foodlo vond geen ${woord} in de ingrediënten.`);
+    else waarschuwingen.push(...stappenMetOudeNamen(recept.instructions, [woord]));
+    huidig = blijft;
+    delen.push(`zonder ${woord}`);
+  }
+  let personen = recept.servings > 0 ? recept.servings : 1;
+  if (o.personen) {
+    const v = maakVoorstel(
+      { ...basis, tags },
+      huidig,
+      { soort: "personen", personen: o.personen },
+      eters,
+    );
+    wijzigingen.push(...v.wijzigingen);
+    waarschuwingen.push(...v.waarschuwingen);
+    huidig = v.ingredienten;
+    personen = v.personen;
+    delen.unshift(`voor ${personen}`);
+  }
+  const titelKopie = delen.length ? `${recept.title} (${delen.join(", ")})` : recept.title;
+  return {
+    opdracht: { soort: "personen", personen },
+    titelKopie: titelKopie.slice(0, 160),
+    personen,
+    tags,
+    ingredienten: huidig,
+    wijzigingen,
+    waarschuwingen: [...new Set(waarschuwingen)],
+  };
+}

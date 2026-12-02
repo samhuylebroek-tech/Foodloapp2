@@ -104,7 +104,7 @@ test("nieuwe schermen P1–P5: geen ernstige axe-meldingen", async ({ page, exte
 
   // P4 assistent-gesprek en suggesties-instellingen.
   await page.goto("/assistent?van=week");
-  const veld = page.getByRole("textbox", { name: "Of typ zelf wat je wilt veranderen" });
+  const veld = page.getByRole("textbox", { name: "Of typ zelf je vraag" });
   await veld.fill("maak mijn week goedkoper");
   await page.getByRole("button", { name: "Vraag", exact: true }).click();
   await expect(page.locator("[data-voorstel]").last()).toBeVisible({ timeout: 30_000 });

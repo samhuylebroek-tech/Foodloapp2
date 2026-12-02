@@ -45,7 +45,7 @@ async function lijst() {
 }
 
 async function vraag(page: Page, zin: string) {
-  const veld = page.getByRole("textbox", { name: "Of typ zelf wat je wilt veranderen" });
+  const veld = page.getByRole("textbox", { name: "Of typ zelf je vraag" });
   await veld.fill(zin);
   await page.getByRole("button", { name: "Vraag", exact: true }).click();
   return page.locator("[data-voorstel]").last();
@@ -56,7 +56,7 @@ test("vanaf Week: context, voorbeeldvragen, zonder AI; goedkoper → Doe maar �
   extern,
 }) => {
   await page.goto("/planner");
-  await page.getByRole("link", { name: "Vraag de assistent" }).click();
+  await page.getByRole("link", { name: "Vraag Foodlo" }).click();
   await expect(page).toHaveURL(/\/assistent/);
   await expect(page.getByTestId("assistent-context")).toContainText(
     /Week \d+ · \d+ gerechten? gepland/,
@@ -150,7 +150,7 @@ test("niet begrepen: uitleg en voorbeelden; vraag via link (?vraag=) vanaf Lijst
 }) => {
   await page.goto("/boodschappen");
   await page.getByRole("button", { name: "Meer opties voor deze lijst" }).click();
-  await page.getByRole("link", { name: "Vraag de assistent" }).click();
+  await page.getByRole("link", { name: "Vraag Foodlo" }).click();
   await expect(page.getByRole("link", { name: "Terug naar je lijst" })).toBeVisible();
   await vraag(page, "hoe laat is het");
   await expect(page.getByText("Dat begrijp ik (nog) niet.")).toBeVisible();

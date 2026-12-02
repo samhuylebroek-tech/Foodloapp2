@@ -2455,7 +2455,7 @@ function BoodschappenPage() {
             {/* P4: "zet de ingrediënten van … op de lijst" via de assistent (met voorstel). */}
             <Button asChild variant="outline" className="h-14 w-full justify-start text-base">
               <Link to="/assistent" search={{ van: "lijst" }} onClick={() => setMeerOpen(false)}>
-                <MessageCircleQuestion /> Vraag de assistent
+                <MessageCircleQuestion /> Vraag Foodlo
               </Link>
             </Button>
             <Button

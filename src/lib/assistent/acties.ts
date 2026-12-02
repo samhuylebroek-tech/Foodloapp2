@@ -10,6 +10,7 @@
  *
  * Pure functies: zelfde invoer, zelfde voorstel. Geen netwerk, geen AI.
  */
+import { allergenenIn, trefferRegel } from "@/lib/allergenen";
 import { bekendeKost, euro } from "@/lib/budget";
 import type { HuishoudenLid, LidVoeding } from "@/lib/gezin-veiligheid";
 import { toegelaten } from "@/lib/intelligentie/voorstel";
@@ -24,11 +25,14 @@ import {
 import { etersVoorMaaltijd } from "@/lib/maaltijd-eters";
 import {
   FILTER_TEKST,
+  bronLabel,
   keuzeVoor,
   kostVoor,
   maakGoedkoper,
   menuUit,
+  onzekerBuitenKookboek,
   rangschikDag,
+  stelMenuSamen,
   type DagKeuze,
   type PlanContext,
   type PlanDag,
@@ -43,10 +47,20 @@ import {
   nietGeschikt,
   type EtersContext,
 } from "@/lib/voorstel-eters";
+import { magVoorstellen } from "@/lib/veiligheid";
 import { isBasis, zitInVoorraad } from "@/lib/voorraad-match";
-import { soortVan } from "@/lib/weekmenu-voorstel";
+import { soortVan, vermijdWoorden } from "@/lib/weekmenu-voorstel";
 import { normaliseerTekst } from "@/lib/zoeken";
-import { vindRecept, type Opdracht, type Soort } from "./opdrachten";
+import { maakSamengesteld, type AanpasVoorstel, type IngredientRegel } from "./aanpassen";
+import { etersUit } from "./eters";
+import {
+  vindRecept,
+  WEEKDAGEN,
+  type Feedback,
+  type Opdracht,
+  type Soort,
+  type VoorkeurWijziging,
+} from "./opdrachten";
 
 // ---------------------------------------------------------------- typen
 
@@ -82,6 +96,20 @@ export type AssistentContext = {
   restjes?: readonly Restje[] | undefined;
   /** Tijdstip "nu" (ms), voor de leeftijd van restjes; standaard Date.now(). */
   nu?: number | undefined;
+  /**
+   * M3: recepten buiten je kookboek (Foodlo-keuken, gevolgde makers) voor zoeken, ideeën en een
+   * weekmenu. Dezelfde filters; bij "Doe maar" eerst als kopie in je kookboek bewaard.
+   */
+  extra?: readonly PlanKandidaat[] | undefined;
+  /** M3: de bereidingsstappen per eigen recept (om te waarschuwen bij aanpassen). */
+  stappen?: Readonly<Record<string, readonly string[]>> | undefined;
+  /** M3: wat je al bewaard hebt in je voorkeuren (vermijden, weekdaggewoontes). */
+  voorkeuren?:
+    | {
+        vermijd: string;
+        perDag: Readonly<Record<string, { maxMinuten?: number | null | undefined } | undefined>>;
+      }
+    | undefined;
 };
 
 export type MenuVerschil = {
@@ -104,7 +132,9 @@ export type Stap =
       vorige: string[] | null;
       personen: { nu: number; voorheen: number };
     }
-  | { soort: "lijst"; recipeId: string; personen: number };
+  | { soort: "lijst"; recipeId: string; personen: number }
+  /** M3: losse producten op of van je lijst. */
+  | { soort: "lijst-item"; actie: "erbij" | "eraf"; producten: string[] };
 
 export type Idee = {
   id: string;
@@ -113,6 +143,27 @@ export type Idee = {
   reden: string;
   /** Geen recept om te openen (bv. een restje zonder recept). */
   geenLink?: boolean | undefined;
+  /** M3: niet uit je kookboek ("Nieuw voor jou", "Van Chef Ahmed"). */
+  label?: string | null | undefined;
+  /** M3: een recept uit de Foodlo-keuken (opent bij Ontdek). */
+  catalogus?: boolean | undefined;
+};
+
+/** M3: een recept aanpassen in het gesprek; "Doe maar" bewaart een variant (kopie). */
+export type ReceptAanpassing = {
+  receptId: string;
+  titel: string;
+  aanpassing: AanpasVoorstel;
+  /** Wat op je lijst komt (niet de basis, niet wat je in huis hebt), al voor het juiste aantal. */
+  teKopen: IngredientRegel[];
+};
+
+/** M3: wat er in je voorkeuren verandert (pas na "Doe maar", met ongedaan maken). */
+export type VoorkeurVoorstel = {
+  vermijd?: string | undefined;
+  perDag?: { weekdag: number; maxMinuten: number | null } | undefined;
+  /** In gewone taal, voor op de kaart. */
+  regels: string[];
 };
 
 export type Voorstel = {
@@ -130,7 +181,24 @@ export type Voorstel = {
   aanpassen?: string | undefined;
   /** Er valt niets te doen (uitleg in gewone taal). Dan is er geen "Doe maar". */
   leeg?: string | undefined;
+  /** M3: een recept aanpassen (variant bewaren + lijst). */
+  recept?: ReceptAanpassing | undefined;
+  /** M3: iets onthouden in je voorkeuren. */
+  voorkeur?: VoorkeurVoorstel | undefined;
+  /** M3: de ideeën krijgen een knop "Plan dit" voor deze dag. */
+  plannen?: { datum: string } | undefined;
+  /** M3: recepten buiten je kookboek die eerst als kopie bewaard worden. */
+  kopieer?: PlanKandidaat[] | undefined;
+  /** M3: een plek in de app om naartoe te gaan (bv. Mijn allergieën). */
+  link?: { naar: "/mijn-voeding" | "/mijn-keuken"; tekst: string } | undefined;
+  /** M3: de veiligheidscontrole hield dit tegen (ook na een taalmodel). */
+  geblokkeerd?: boolean | undefined;
 };
+
+/** Kan dit voorstel uitgevoerd worden ("Doe maar")? */
+export function kanUitvoeren(v: Voorstel): boolean {
+  return !v.leeg && (v.stappen.length > 0 || !!v.recept || !!v.voorkeur);
+}
 
 // ---------------------------------------------------------------- hulp
 
@@ -154,7 +222,11 @@ function plusDagen(datum: string, n: number) {
 }
 
 const kandidaatVan = (ctx: AssistentContext, id: string | null) =>
-  id ? (ctx.plan.kandidaten.find((k) => k.id === id) ?? null) : null;
+  id
+    ? (ctx.plan.kandidaten.find((k) => k.id === id) ?? ctx.extra?.find((k) => k.id === id) ?? null)
+    : null;
+
+const isExtern = (k: PlanKandidaat) => !!k.bron && k.bron.soort !== "eigen";
 
 function etersVan(ctx: AssistentContext, ids: readonly string[] | null): HuishoudenLid[] {
   return ctx.leden.length ? etersVoorMaaltijd(ctx.leden, ids) : [];
@@ -746,34 +818,91 @@ function opLijst(
   };
 }
 
-function watMet(ctx: AssistentContext, ingredient: string): Voorstel {
-  const titel = `Met ${ingredient}`;
-  const n = normaliseerTekst(ingredient);
-  const c = canoniekeNaam(ingredient) || n;
-  const bevat = (k: PlanKandidaat) =>
-    k.ingredienten.some((i) => {
-      const x = normaliseerTekst(i);
-      return x.includes(n) || (canoniekeNaam(i) || x) === c;
-    }) || normaliseerTekst(k.title).includes(n);
+/**
+ * "Wat kan ik maken met kip en paprika?" / "… met wat ik in huis heb?": gerechten die alles (of
+ * zoveel mogelijk) gebruiken, eerst uit je kookboek, daarna de Foodlo-keuken en makers. Alleen wat
+ * voor iedereen past. Met "Plan dit" (eerst een voorstel, dan "Doe maar").
+ */
+function watMet(ctx: AssistentContext, ingredient: string, voorraad = false): Voorstel {
+  const delen = voorraad
+    ? [...new Set(ctx.inHuis.filter((x) => x.trim() && !isBasis(x)).map((x) => x.trim()))]
+    : ingredient
+        .split(/\s+en\s+|\s*,\s*/)
+        .map((x) => x.trim())
+        .filter(Boolean);
+  const titel = voorraad ? "Met wat je in huis hebt" : `Met ${ingredient}`;
+  if (voorraad && !delen.length)
+    return leegVoorstel(
+      titel,
+      "Foodlo weet nog niet wat je in huis hebt. Zet je voorraad bij Recepten › Voorraad, of vraag: wat kan ik maken met kip en paprika?",
+    );
+  const sleutels = delen.map((d) => ({
+    n: normaliseerTekst(d),
+    c: canoniekeNaam(d) || normaliseerTekst(d),
+  }));
+  const telt = (k: PlanKandidaat) =>
+    sleutels.filter(
+      ({ n, c }) =>
+        k.ingredienten.some((i) => {
+          const x = normaliseerTekst(i);
+          return x.includes(n) || (canoniekeNaam(i) || x) === c;
+        }) || normaliseerTekst(k.title).includes(n),
+    ).length;
   const eters = etersVan(ctx, null);
   const dag = dagVan(ctx, null, ctx.vandaag, eters);
   const plan = basisPlan(ctx, [dag], { versoepel: ["tijd", "herhaling"] });
-  const { lijst } = rangschikDag(plan, dag);
-  const ideeen = lijst
-    .filter((k) => bevat(k.kandidaat))
+  const eigen = rangschikDag(plan, dag).lijst;
+  const extern = ctx.extra?.length
+    ? rangschikDag(
+        basisPlan(ctx, [dag], { kandidaten: ctx.extra, versoepel: ["tijd", "herhaling"] }),
+        dag,
+      ).lijst
+    : [];
+  const nodig = voorraad ? Math.min(2, sleutels.length) : sleutels.length;
+  const kies = (lijst: DagKeuze[], min: number) =>
+    lijst
+      .map((k) => ({ k, n: telt(k.kandidaat) }))
+      .filter((x) => x.n >= min)
+      .sort((a, b) => b.n - a.n);
+  let gevonden = [...kies(eigen, nodig), ...kies(extern, nodig)];
+  let deels = false;
+  if (!gevonden.length && sleutels.length > 1 && !voorraad) {
+    gevonden = [...kies(eigen, 1), ...kies(extern, 1)];
+    deels = gevonden.length > 0;
+  }
+  const ideeen = gevonden
     .slice(0, 5)
-    .map((k) => ({ id: k.id, title: k.title, minuten: k.minuten, reden: redenVan(k, eters) }));
+    .map(({ k, n }) =>
+      ideeVan(
+        k,
+        [voorraad ? `gebruikt ${n} van wat je hebt` : null, redenVan(k, eters)]
+          .filter(Boolean)
+          .join(" · "),
+      ),
+    );
   if (!ideeen.length)
     return leegVoorstel(
       titel,
-      `Geen eigen recept met ${ingredient} dat voor iedereen past. Zoek een idee in Ontdek.`,
+      voorraad
+        ? "Geen recept dat genoeg gebruikt van wat je in huis hebt en voor iedereen past."
+        : `Geen recept met ${ingredient} dat voor iedereen past. Zoek een idee in Ontdek.`,
     );
+  const nieuw = ideeen.some((i) => i.label);
   return leegVoorstel(
     titel,
-    eters.length > 1
-      ? "Uit je eigen recepten, voor iedereen die meeëet:"
-      : "Uit je eigen recepten:",
-    { ideeen },
+    [
+      deels ? `Geen recept met alles samen; deze gebruiken een deel.` : null,
+      nieuw
+        ? eters.length > 1
+          ? "Uit je recepten en nieuwe ideeën, voor iedereen die meeëet:"
+          : "Uit je recepten en nieuwe ideeën:"
+        : eters.length > 1
+          ? "Uit je eigen recepten, voor iedereen die meeëet:"
+          : "Uit je eigen recepten:",
+    ]
+      .filter(Boolean)
+      .join(" "),
+    { ideeen, plannen: { datum: eersteVrijeDag(ctx) } },
   );
 }
 
@@ -1062,6 +1191,550 @@ function aanpassenVoorstel(
   );
 }
 
+// ---------------------------------------------------------------- M3: Vraag Foodlo
+
+/** Alle kandidaten: eerst je kookboek, dan de Foodlo-keuken en makers (zonder dubbels). */
+function alleKandidaten(ctx: AssistentContext): PlanKandidaat[] {
+  const eigen = ctx.plan.kandidaten;
+  const ids = new Set(eigen.map((k) => k.id));
+  return [...eigen, ...(ctx.extra ?? []).filter((k) => !ids.has(k.id))];
+}
+
+function ideeVan(k: DagKeuze | PlanKandidaat, reden: string): Idee {
+  const kand = "kandidaat" in k ? k.kandidaat : k;
+  return {
+    id: kand.id,
+    title: kand.title,
+    minuten: kand.minuten,
+    reden,
+    label: bronLabel(kand.bron),
+    ...(kand.bron?.soort === "catalogus" ? { catalogus: true } : {}),
+  };
+}
+
+/** Eerste dag vanaf `van` zonder hoofdmaaltijd (hooguit 13 dagen verder), anders `van`. */
+function eersteVrijeDag(ctx: AssistentContext, van = ctx.vandaag): string {
+  for (let i = 0; i < 14; i++) {
+    const d = plusDagen(van, i);
+    if (!ctx.rijen.some((r) => r.datum === d && r.moment === ctx.hoofdMoment)) return d;
+  }
+  return van;
+}
+
+/** Gerechten (alle bronnen) die passen voor iedereen die meeëet, beste eerst. */
+function veiligeLijst(
+  ctx: AssistentContext,
+  datum: string,
+  opties: { maxMinuten?: number; versoepel?: PlanContext["versoepel"] } = {},
+): DagKeuze[] {
+  const rij = rijOp(ctx, datum);
+  const eters = etersVan(ctx, rij?.eterIds ?? null);
+  const dag = dagVan(
+    ctx,
+    rij,
+    datum,
+    eters,
+    opties.maxMinuten ? { maxMinuten: opties.maxMinuten } : {},
+  );
+  const plan = basisPlan(ctx, [dag], {
+    kandidaten: alleKandidaten(ctx),
+    versoepel: opties.versoepel ?? ["tijd", "herhaling", "apparatuur", "ervaring"],
+  });
+  return rangschikDag(plan, dag).lijst;
+}
+
+function receptAanpassen(
+  ctx: AssistentContext,
+  o: Extract<Opdracht, { soort: "recept-aanpassen" }>,
+): Voorstel {
+  const k = kandidaatVan(ctx, o.receptId ?? null);
+  if (!k)
+    return leegVoorstel(
+      "Recept aanpassen",
+      o.zoek
+        ? `Foodlo vond geen recept "${o.zoek}". Open het recept en vraag het daar.`
+        : 'Over welk recept? Open een recept en vraag bijvoorbeeld: "maak dit voor 6 personen".',
+    );
+  if (k.bron?.soort === "catalogus")
+    return leegVoorstel(
+      `${k.title} aanpassen`,
+      "Dit recept komt uit de Foodlo-keuken. Bewaar het eerst bij je recepten; daarna kan Foodlo het aanpassen.",
+    );
+  const regels = (k.regels ?? []).map((r) => ({ ...r }));
+  if (!regels.length)
+    return leegVoorstel(
+      `${k.title} aanpassen`,
+      "Dit recept heeft nog geen ingrediënten met hoeveelheden. Vul ze eerst aan.",
+    );
+  const eters = etersUit(
+    {
+      allergieen: [...(ctx.plan.allergieen ?? [])],
+      ...(ctx.plan.dieet ? { dieet: ctx.plan.dieet } : {}),
+    },
+    ctx.leden,
+    ctx.voeding,
+    ctx.kijkerId,
+  );
+  const aanpassing = maakSamengesteld(
+    {
+      title: k.title,
+      servings: k.servings && k.servings > 0 ? k.servings : ctx.standaardPersonen,
+      tags: k.tags ?? [],
+      instructions: ctx.stappen?.[k.id] ?? [],
+    },
+    regels,
+    {
+      ...(o.personen ? { personen: o.personen } : {}),
+      zonder: o.zonder,
+      weglaten: o.weglaten,
+      vegetarisch: o.vegetarisch,
+    },
+    eters,
+  );
+  const teKopen = aanpassing.ingredienten.filter(
+    (i) => i.name.trim() && !isBasis(i.name) && !zitInVoorraad(i.name, [...ctx.inHuis]),
+  );
+  return {
+    titel: aanpassing.titelKopie,
+    menu: [],
+    lijst: { erbij: teKopen.map((i) => i.name), eraf: [] },
+    kost: null,
+    eters: [],
+    waarschuwingen: aanpassing.waarschuwingen,
+    stappen: [],
+    recept: { receptId: k.id, titel: k.title, aanpassing, teKopen },
+  };
+}
+
+function zoekRecept(
+  ctx: AssistentContext,
+  o: Extract<Opdracht, { soort: "zoek-recept" }>,
+): Voorstel {
+  const titel = o.zoek ? `Recepten met "${o.zoek}"` : "Recepten voor jou";
+  const woorden = normaliseerTekst(o.zoek)
+    .split(" ")
+    .filter((w) => w.length >= 3);
+  const past = (k: PlanKandidaat) => {
+    if (!woorden.length) return true;
+    const tekst = normaliseerTekst(
+      [
+        k.title,
+        ...k.ingredienten,
+        ...(k.tags ?? []),
+        k.bron?.soort === "maker" ? k.bron.maker : "",
+      ].join(" "),
+    );
+    return woorden.every((w) => tekst.includes(w));
+  };
+  let lijst = veiligeLijst(ctx, ctx.vandaag).filter((k) => past(k.kandidaat));
+  if (o.snel) lijst = lijst.filter((k) => k.minuten > 0 && k.minuten <= 30);
+  if (o.vega) lijst = lijst.filter((k) => soortVanKandidaat(k.kandidaat) === "vega");
+  if (o.goedkoop)
+    lijst = [...lijst].sort((a, b) => (bekendeKost(a.kost) ?? 99) - (bekendeKost(b.kost) ?? 99));
+  if (!woorden.length && !o.snel && !o.vega && !o.goedkoop)
+    return leegVoorstel(
+      titel,
+      'Waarmee? Bijvoorbeeld: "zoek een recept met kip" of "zoek een snel vegetarisch recept".',
+    );
+  const ideeen = lijst
+    .slice(0, 5)
+    .map((k) =>
+      ideeVan(
+        k,
+        [
+          o.goedkoop && bekendeKost(k.kost) ? `≈ ${euro(bekendeKost(k.kost)!)}` : null,
+          redenVan(k, []),
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      ),
+    );
+  if (!ideeen.length)
+    return leegVoorstel(
+      titel,
+      "Foodlo vond geen recept dat past (bij je allergieën, dieet en wie meeëet). Probeer een ander woord.",
+    );
+  return leegVoorstel(
+    titel,
+    "Uit je recepten, de Foodlo-keuken en makers die je volgt. Alles past bij je allergieën en dieet en bij wie meeëet.",
+    { ideeen, plannen: { datum: eersteVrijeDag(ctx) } },
+  );
+}
+
+function ideeDag(ctx: AssistentContext, datum: string): Voorstel {
+  const dn = dagNaam(datum, ctx.vandaag);
+  const titel = `Ideeën voor ${dn}`;
+  if (datum < ctx.vandaag) return leegVoorstel(titel, `${dn} is al voorbij.`);
+  const rij = rijOp(ctx, datum);
+  const ideeen = veiligeLijst(ctx, datum, { versoepel: ["herhaling", "apparatuur"] })
+    .filter((k) => k.id !== rij?.recipeId)
+    .slice(0, 3)
+    .map((k) => ideeVan(k, redenVan(k, etersVan(ctx, rij?.eterIds ?? null))));
+  if (!ideeen.length)
+    return leegVoorstel(titel, "Foodlo vond geen gerecht dat voor iedereen past.");
+  return leegVoorstel(
+    titel,
+    rij
+      ? `Er staat al ${rij.titel} gepland. "Plan dit" vervangt het (met ongedaan maken).`
+      : "Kies er een en tik op Plan dit. Je ziet eerst wat er verandert.",
+    { ideeen, plannen: { datum } },
+  );
+}
+
+/** Een weekmenu voor de lege dagen van..tot (zelfde engine als "Stel je week samen"). */
+function weekMaken(ctx: AssistentContext, o: Extract<Opdracht, { soort: "week-maken" }>): Voorstel {
+  const titel = `Weekmenu ${dagNaam(o.van, ctx.vandaag)} tot ${dagNaam(o.tot, ctx.vandaag)}${o.goedkoop ? " (goedkoop)" : ""}`;
+  const dagen: PlanDag[] = [];
+  const bezet: string[] = [];
+  const eters = etersVan(ctx, null);
+  for (let d = o.van; d <= o.tot; d = plusDagen(d, 1)) {
+    if (d < ctx.vandaag) continue;
+    const rij = ctx.rijen.find((r) => r.datum === d && r.moment === ctx.hoofdMoment);
+    if (rij) {
+      bezet.push(d);
+      continue;
+    }
+    const wd = (new Date(`${d}T12:00:00`).getDay() + 6) % 7;
+    const gewoonte = ctx.voorkeuren?.perDag[String(wd)]?.maxMinuten ?? 0;
+    const max = o.snel ? 30 : gewoonte || 0;
+    dagen.push(dagVan(ctx, null, d, eters, max ? { maxMinuten: max } : {}));
+  }
+  if (!dagen.length)
+    return leegVoorstel(
+      titel,
+      "Alle dagen in die periode hebben al een maaltijd. Er verandert niets.",
+    );
+  const plan = basisPlan(ctx, dagen, {
+    kandidaten: alleKandidaten(ctx),
+    alGepland: new Set(ctx.rijen.filter((r) => r.recipeId).map((r) => r.recipeId!)),
+    vast: ctx.rijen
+      .filter((r) => r.recipeId)
+      .map((r) => ({ datum: r.datum, recipeId: r.recipeId! })),
+  });
+  let menu = stelMenuSamen(plan);
+  if (o.goedkoop) menu = maakGoedkoper(plan, menu).menu;
+  const gekozen = menu.dagen.filter((d) => d.keuze);
+  const leeg = menu.dagen.filter((d) => !d.keuze);
+  const waarschuwingen: string[] = [];
+  if (leeg.length)
+    waarschuwingen.push(
+      `${leeg.length} ${leeg.length === 1 ? "dag blijft" : "dagen blijven"} leeg: ${namenLijst(leeg.map((d) => dagNaam(d.datum, ctx.vandaag)))}. Foodlo vond geen gerecht dat voor iedereen past.`,
+    );
+  if (bezet.length)
+    waarschuwingen.push(
+      `Wat al gepland staat, blijft staan (${namenLijst(bezet.map((d) => dagNaam(d, ctx.vandaag)))}).`,
+    );
+  if (!gekozen.length)
+    return leegVoorstel(titel, waarschuwingen[0] ?? "Geen voorstel.", { waarschuwingen });
+  const kopieer = gekozen.map((d) => d.keuze!.kandidaat).filter(isExtern);
+  if (kopieer.length)
+    waarschuwingen.push(
+      `${kopieer.length} ${kopieer.length === 1 ? "recept is" : "recepten zijn"} nieuw voor jou; bij "Doe maar" komen ze in je kookboek.`,
+    );
+  if (menu.budget)
+    waarschuwingen.push(
+      menu.budget.status === "over"
+        ? `Schatting: ${euro(menu.kost.totaal)}, boven je weekbudget van ${euro(menu.budget.bedrag)}.`
+        : `Schatting: ${euro(menu.kost.totaal)}, binnen je weekbudget van ${euro(menu.budget.bedrag)}.`,
+    );
+  const r = (x: number) => Math.round(x * 100) / 100;
+  return {
+    titel,
+    menu: gekozen.map((d) => ({
+      datum: d.datum,
+      moment: d.moment ?? ctx.hoofdMoment,
+      van: null,
+      naar: d.keuze!.title,
+      uitleg: [
+        bronLabel(d.keuze!.kandidaat.bron),
+        d.keuze!.minuten ? `${d.keuze!.minuten} min` : null,
+        bekendeKost(d.keuze!.kost) ? `≈ ${euro(bekendeKost(d.keuze!.kost)!)}` : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    })),
+    lijst: lijstVerschil(
+      ctx,
+      gekozen.map((d) => ({ van: null, naar: d.keuze!.id })),
+      [],
+    ),
+    kost: { voor: 0, na: r(menu.kost.totaal), verschil: r(menu.kost.totaal) },
+    eters: eters.length
+      ? gekozen.map((d) => ({ datum: d.datum, namen: eters.map((e) => e.naam) }))
+      : [],
+    waarschuwingen,
+    stappen: gekozen.map((d) => ({
+      soort: "erbij" as const,
+      datum: d.datum,
+      moment: d.moment ?? ctx.hoofdMoment,
+      recipeId: d.keuze!.id,
+      personen: d.keuze!.personen,
+    })),
+    ...(kopieer.length ? { kopieer } : {}),
+  };
+}
+
+function lijstItem(ctx: AssistentContext, o: Extract<Opdracht, { soort: "lijst-item" }>): Voorstel {
+  const erbij = o.actie === "erbij";
+  const titel = erbij ? "Op je lijst" : "Van je lijst";
+  const waarschuwingen: string[] = [];
+  if (erbij && ctx.plan.allergieen?.length) {
+    const t = allergenenIn(o.producten, [...ctx.plan.allergieen]);
+    if (t.length) waarschuwingen.push(`Let op: ${t.map(trefferRegel).join(", ")} (jouw allergie).`);
+  }
+  return {
+    titel,
+    menu: [],
+    lijst: erbij ? { erbij: o.producten, eraf: [] } : { erbij: [], eraf: o.producten },
+    kost: null,
+    eters: [],
+    waarschuwingen,
+    stappen: [{ soort: "lijst-item", actie: o.actie, producten: o.producten }],
+  };
+}
+
+/**
+ * Eén recept inplannen. Altijd opnieuw gecontroleerd (ook als een taalmodel het noemde): je
+ * allergie, dieet en "liever niet", en iedereen die die dag meeëet.
+ */
+function planRecept(ctx: AssistentContext, o: { receptId: string; datum: string }): Voorstel {
+  const k = kandidaatVan(ctx, o.receptId);
+  const dn = dagNaam(o.datum, ctx.vandaag);
+  const titel = `${k?.title ?? "Recept"} op ${dn}`;
+  if (!k) return leegVoorstel(titel, "Foodlo vond dat recept niet (meer). Kies een ander idee.");
+  if (o.datum < ctx.vandaag)
+    return leegVoorstel(titel, `${dn} is al voorbij. Kies een dag vanaf vandaag.`);
+  const rij = rijOp(ctx, o.datum);
+  const eters = etersVan(ctx, rij?.eterIds ?? null);
+  const ec = etersContext(ctx, eters);
+  const eigen =
+    magVoorstellen(k, { allergieen: ctx.plan.allergieen, dieet: ctx.plan.dieet }) &&
+    !vermijdWoorden(ctx.plan.vermijd ?? "").some((w) =>
+      normaliseerTekst([k.title, ...k.ingredienten].join(" ")).includes(normaliseerTekst(w)),
+    );
+  if (!eigen || (ec && (nietGeschikt(k, ec) || (isExtern(k) && onzekerBuitenKookboek(k, ec)))))
+    return leegVoorstel(
+      `Niet ingepland: ${k.title}`,
+      "Foodlo plant dit niet in: het past niet bij de allergieën, het dieet of de voorkeuren van iedereen die meeëet. Er is niets veranderd.",
+      { geblokkeerd: true },
+    );
+  if (rij?.recipeId === k.id)
+    return leegVoorstel(titel, `${k.title} staat ${dn} al gepland. Er verandert niets.`);
+  const personen = personenVan(ctx, rij, eters);
+  return {
+    titel,
+    menu: [
+      {
+        datum: o.datum,
+        moment: rij?.moment ?? ctx.hoofdMoment,
+        van: rij?.titel ?? null,
+        naar: k.title,
+        uitleg: [
+          bronLabel(k.bron),
+          redenVan(keuzeVoor(basisPlan(ctx, []), k, dagVan(ctx, rij, o.datum, eters)), eters),
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      },
+    ],
+    lijst: lijstVerschil(ctx, [{ van: rij?.recipeId ?? null, naar: k.id }], []),
+    kost: kostVerschil(ctx, [{ van: rij?.recipeId ?? null, naar: k.id, personen }]),
+    eters: eters.length ? [{ datum: o.datum, namen: eters.map((e) => e.naam) }] : [],
+    waarschuwingen: isExtern(k)
+      ? [`Nieuw voor jou: bij "Doe maar" komt ${k.title} in je kookboek.`]
+      : [],
+    stappen: [
+      rij
+        ? { soort: "vervang", planId: rij.id, recipeId: k.id }
+        : { soort: "erbij", datum: o.datum, moment: ctx.hoofdMoment, recipeId: k.id, personen },
+    ],
+    ...(isExtern(k) ? { kopieer: [k] } : {}),
+  };
+}
+
+function goedkoperAlternatief(
+  ctx: AssistentContext,
+  o: { zoek: string; receptId?: string | undefined },
+): Voorstel {
+  const k = kandidaatVan(ctx, o.receptId ?? null);
+  const titel = `Goedkoper dan ${k?.title ?? o.zoek ?? "dit"}`;
+  if (!k) return leegVoorstel(titel, "Over welk recept? Open een recept en vraag het daar.");
+  const personen = ctx.standaardPersonen;
+  const eigen = bekendeKost(kostVoor(k, personen, ctx.plan.prijsBron));
+  if (eigen === null)
+    return leegVoorstel(
+      titel,
+      `Foodlo kan de kost van ${k.title} niet schatten (geen hoeveelheden).`,
+    );
+  const gepland = ctx.rijen.find((r) => r.recipeId === k.id && r.datum >= ctx.vandaag);
+  const ideeen = veiligeLijst(ctx, gepland?.datum ?? ctx.vandaag)
+    .filter((x) => x.id !== k.id)
+    .map((x) => ({ x, kost: bekendeKost(kostVoor(x.kandidaat, personen, ctx.plan.prijsBron)) }))
+    .filter((x): x is { x: DagKeuze; kost: number } => x.kost !== null && x.kost < eigen - 0.5)
+    .sort((a, b) => a.kost - b.kost)
+    .slice(0, 3)
+    .map(({ x, kost }) =>
+      ideeVan(x, `≈ ${euro(kost)} voor ${personen} (${euro(eigen - kost)} goedkoper)`),
+    );
+  if (!ideeen.length)
+    return leegVoorstel(
+      titel,
+      `${k.title} kost ≈ ${euro(eigen)} voor ${personen}. Foodlo vond niets goedkopers dat voor iedereen past.`,
+    );
+  return leegVoorstel(
+    titel,
+    `${k.title} kost ≈ ${euro(eigen)} voor ${personen} (schatting). Deze passen ook voor iedereen:`,
+    { ideeen, plannen: { datum: gepland?.datum ?? eersteVrijeDag(ctx) } },
+  );
+}
+
+function pastGezin(
+  ctx: AssistentContext,
+  o: { zoek: string; receptId?: string | undefined },
+): Voorstel {
+  const { k, titel: gerecht } = receptVoorVraag(ctx, o.receptId);
+  const titel = "Past het voor iedereen?";
+  if (!k)
+    return leegVoorstel(titel, 'Over welk gerecht? Bijvoorbeeld: "past stoofvlees voor iedereen?"');
+  const eters = etersVan(ctx, null);
+  const ec = etersContext(ctx, eters);
+  const naam = gerecht ?? k.title;
+  const link = {
+    ideeen: [{ id: k.id, title: k.title, minuten: k.minuten, reden: "Open het recept" }],
+  };
+  if (!ec) {
+    const ok = magVoorstellen(k, { allergieen: ctx.plan.allergieen, dieet: ctx.plan.dieet });
+    return leegVoorstel(
+      titel,
+      ok
+        ? `${naam} past bij jouw allergieën en dieet. Je hebt nog geen gezin ingesteld. Lees altijd het etiket.`
+        : `${naam} past niet bij jouw allergieën of dieet.`,
+      link,
+    );
+  }
+  const oordeel = maaltijdOordeel(k, ec);
+  if (oordeel.niveau === "hard")
+    return leegVoorstel(
+      titel,
+      `${naam}: ${etiketVoorEters(oordeel.hard) ?? "past niet voor iedereen"}. Vraag "maak dit vegetarisch" of "zonder …", of kies iets anders.`,
+      link,
+    );
+  if (oordeel.onbekend.length)
+    return leegVoorstel(
+      titel,
+      `Foodlo kan ${naam} niet helemaal nakijken: er ontbreken ingrediënten.`,
+      link,
+    );
+  return leegVoorstel(
+    titel,
+    `Foodlo vond niets in ${naam} dat botst met wie meeëet (${namenLijst(eters.map((e) => e.naam))}). Lees altijd het etiket.`,
+    link,
+  );
+}
+
+/** Woorden die je al vermijdt (zoals de planner ze leest). */
+function bekendVermeden(ctx: AssistentContext): string[] {
+  return vermijdWoorden(ctx.voorkeuren?.vermijd ?? ctx.plan.vermijd ?? "");
+}
+
+function voorkeurVoorstel(ctx: AssistentContext, w: VoorkeurWijziging): Voorstel {
+  const huidig = ctx.voorkeuren?.vermijd ?? ctx.plan.vermijd ?? "";
+  const uitleg =
+    "Foodlo bewaart dit in je voorkeuren (Mijn kookprofiel), niet als vrije tekst bij de AI. Daar kan je het altijd zien en wissen.";
+  if (w.soort === "dag-tijd") {
+    const dag = WEEKDAGEN[w.weekdag]![0];
+    const nu = ctx.voorkeuren?.perDag[String(w.weekdag)]?.maxMinuten ?? 0;
+    if (nu === w.minuten)
+      return leegVoorstel(
+        "Dat wist Foodlo al",
+        `Op ${dag} kookt Foodlo al hooguit ${w.minuten} minuten.`,
+      );
+    return {
+      ...leegVoorstel("Onthouden?", ""),
+      leeg: undefined,
+      voorkeur: {
+        perDag: { weekdag: w.weekdag, maxMinuten: w.minuten },
+        regels: [`Op ${dag}: weinig tijd (hooguit ${w.minuten} minuten koken)`],
+      },
+      waarschuwingen: [uitleg],
+    };
+  }
+  const bekend = bekendVermeden(ctx).map(normaliseerTekst);
+  if (w.soort === "vermijd") {
+    const nieuw = w.woorden.filter((x) => !bekend.includes(normaliseerTekst(x)));
+    if (!nieuw.length)
+      return leegVoorstel("Dat wist Foodlo al", `Foodlo vermijdt al: ${namenLijst(w.woorden)}.`);
+    const vermijd = [huidig.trim(), ...nieuw].filter(Boolean).join(", ").slice(0, 300);
+    return {
+      ...leegVoorstel("Onthouden?", ""),
+      leeg: undefined,
+      voorkeur: { vermijd, regels: nieuw.map((x) => `Liever geen ${x}`) },
+      waarschuwingen: [uitleg],
+    };
+  }
+  const weg = w.woorden.map(normaliseerTekst);
+  const blijft = vermijdWoorden(huidig).filter((x) => !weg.includes(normaliseerTekst(x)));
+  if (blijft.length === vermijdWoorden(huidig).length)
+    return leegVoorstel("Niets te vergeten", `Foodlo had ${namenLijst(w.woorden)} niet bewaard.`);
+  return {
+    ...leegVoorstel("Vergeten?", ""),
+    leeg: undefined,
+    voorkeur: {
+      vermijd: blijft.join(", "),
+      regels: w.woorden.map((x) => `${x} mag weer`),
+    },
+    waarschuwingen: [uitleg],
+  };
+}
+
+const PIKANT = ["chili", "sambal", "cayennepeper", "harissa"];
+
+function feedbackVoorstel(ctx: AssistentContext, gevoel: Feedback, receptId?: string): Voorstel {
+  const { k } = receptVoorVraag(ctx, receptId);
+  const link = k
+    ? { ideeen: [{ id: k.id, title: k.title, minuten: k.minuten, reden: "Open het recept" }] }
+    : {};
+  switch (gevoel) {
+    case "pittig": {
+      const v = voorkeurVoorstel(ctx, { soort: "vermijd", woorden: PIKANT });
+      return {
+        ...v,
+        titel: v.voorkeur ? "Voortaan minder pikant?" : v.titel,
+        waarschuwingen: v.voorkeur
+          ? [
+              "Foodlo stelt dan geen gerechten meer voor met chili, sambal, cayennepeper of harissa. Tip: doe de pikante saus apart op tafel.",
+              ...v.waarschuwingen,
+            ]
+          : v.waarschuwingen,
+      };
+    }
+    case "zout":
+      return leegVoorstel(
+        "Te zout",
+        "Tip: zout pas op het einde en proef eerst. Is het al te zout? Voeg wat ongezouten aardappel, room of water toe.",
+        link,
+      );
+    case "flauw":
+      return leegVoorstel(
+        "Te flauw",
+        "Tip: een scheutje citroensap of azijn, wat extra zout of verse kruiden op het einde maakt veel goed.",
+        link,
+      );
+    case "lekker":
+      return leegVoorstel(
+        "Fijn dat het smaakte!",
+        "Geef het sterren op het recept: dan stelt Foodlo het vaker voor.",
+        link,
+      );
+    case "niet-lekker":
+      return leegVoorstel(
+        "Jammer",
+        "Geef het 1 of 2 sterren op het recept: dan stelt Foodlo het minder vaak voor. Er is niets veranderd.",
+        link,
+      );
+  }
+}
+
 /** Het voorstel voor een opdracht. Verandert niets. */
 export function maakActieVoorstel(o: Opdracht, ctx: AssistentContext): Voorstel {
   switch (o.soort) {
@@ -1080,7 +1753,7 @@ export function maakActieVoorstel(o: Opdracht, ctx: AssistentContext): Voorstel 
     case "op-lijst":
       return opLijst(ctx, o);
     case "wat-met":
-      return watMet(ctx, o.ingredient);
+      return watMet(ctx, o.ingredient, o.voorraad);
     case "restjes":
       return restjesVoorstel(ctx);
     case "collectie":
@@ -1093,6 +1766,32 @@ export function maakActieVoorstel(o: Opdracht, ctx: AssistentContext): Voorstel 
       return aanpassenVoorstel(ctx, o);
     case "kookvraag":
       return leegVoorstel("Kookvraag", o.antwoord);
+    case "recept-aanpassen":
+      return receptAanpassen(ctx, o);
+    case "zoek-recept":
+      return zoekRecept(ctx, o);
+    case "idee-dag":
+      return ideeDag(ctx, o.datum);
+    case "week-maken":
+      return weekMaken(ctx, o);
+    case "lijst-item":
+      return lijstItem(ctx, o);
+    case "plan-recept":
+      return planRecept(ctx, o);
+    case "goedkoper-alternatief":
+      return goedkoperAlternatief(ctx, o);
+    case "past-gezin":
+      return pastGezin(ctx, o);
+    case "voorkeur":
+      return voorkeurVoorstel(ctx, o.wijziging);
+    case "allergie-melding":
+      return leegVoorstel(
+        "Allergieën en dieet",
+        "Een allergie of dieet bewaart Foodlo niet uit een gesprek. Zet het in Mijn allergieën: daar vraagt Foodlo eerst je toestemming, en het gaat nooit naar de AI.",
+        { link: { naar: "/mijn-voeding", tekst: "Open Mijn allergieën" } },
+      );
+    case "feedback":
+      return feedbackVoorstel(ctx, o.gevoel, o.receptId);
   }
 }
 
@@ -1105,6 +1804,19 @@ export function onveiligInVoorstel(v: Voorstel, ctx: AssistentContext): string[]
   const uit: string[] = [];
   const etersPerPlan = new Map<string, string[] | null>();
   for (const s of v.stappen) if (s.soort === "eters") etersPerPlan.set(s.planId, s.lidIds);
+  if (v.recept) {
+    // Je eigen allergie blijft een harde grens, ook voor een variant.
+    const k = kandidaatVan(ctx, v.recept.receptId);
+    const namen = v.recept.aanpassing.ingredienten.map((i) => i.name);
+    if (
+      !k ||
+      !magVoorstellen(
+        { title: v.recept.aanpassing.titelKopie, ingredienten: namen },
+        { allergieen: ctx.plan.allergieen, dieet: null },
+      )
+    )
+      uit.push(v.recept.titel);
+  }
   for (const s of v.stappen) {
     if (s.soort !== "vervang" && s.soort !== "erbij" && s.soort !== "lijst") continue;
     const k = kandidaatVan(ctx, s.recipeId);

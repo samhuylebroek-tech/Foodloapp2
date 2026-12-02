@@ -10,7 +10,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useMaaltijdEters } from "@/hooks/useMaaltijdEters";
 import { useRestjes } from "@/hooks/useRestjes";
 import { usePlanProfiel } from "@/hooks/usePlanProfiel";
-import { useKandidaten, usePlannerGegevens } from "@/hooks/usePlannerGegevens";
+import { useAanvulKandidaten, useKandidaten, usePlannerGegevens } from "@/hooks/usePlannerGegevens";
 import { useVoorstelEters } from "@/hooks/useVoorstelEters";
 import { useWeekbudget } from "@/hooks/useWeekbudget";
 import type { AssistentContext, MenuRij } from "@/lib/assistent/acties";
@@ -48,6 +48,12 @@ export function useAssistentContext() {
   const [budget] = useWeekbudget();
   const { momenten, weekmenu } = useVoorkeuren();
   const huis = useVoorstelEters({});
+  // M3: Foodlo-keuken en gevolgde makers voor zoeken, ideeën en een weekmenu (niet voor de
+  // bestaande weekopdrachten, die blijven bij je eigen recepten).
+  const aanvul = useAanvulKandidaten(
+    g.recepten.map((r) => r.title),
+    !!user && g.klaar,
+  );
   const restjes = useRestjes();
   const { data: ruw, isSuccess: menuKlaar } = useQuery({
     queryKey: [ASSISTENT_MENU, user?.id, vandaag],
@@ -139,6 +145,9 @@ export function useAssistentContext() {
       standaardPersonen: standaardPersonen(kennis),
       hoofdMoment,
       restjes,
+      extra: aanvul.kandidaten,
+      stappen: Object.fromEntries(g.recepten.map((r) => [r.id, r.instructions ?? []])),
+      voorkeuren: { vermijd: weekmenu.vermijd ?? "", perDag: weekmenu.perDag ?? {} },
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
@@ -159,7 +168,9 @@ export function useAssistentContext() {
     huis.leden,
     hoofdMoment,
     weekmenu.vermijd,
+    weekmenu.perDag,
     restjes,
+    aanvul.kandidaten,
   ]);
 
   return { ctx, nietLeesbaar, eters, budget, regels: g.regels, recepten: g.recepten };

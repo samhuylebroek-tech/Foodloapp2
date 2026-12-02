@@ -5,8 +5,11 @@
 import { Link } from "@tanstack/react-router";
 import {
   ArrowRight,
+  BookmarkCheck,
   CalendarDays,
+  CalendarPlus,
   Check,
+  ChefHat,
   Loader2,
   ShoppingBasket,
   TriangleAlert,
@@ -15,13 +18,18 @@ import {
   Wallet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { dagNaam, wieTekst, type Voorstel } from "@/lib/assistent/acties";
+import {
+  dagNaam,
+  kanUitvoeren as uitvoerbaar,
+  wieTekst,
+  type Voorstel,
+} from "@/lib/assistent/acties";
 import { euro } from "@/lib/budget";
 
 export type KaartStand =
   | { soort: "open" }
   | { soort: "bezig" }
-  | { soort: "gedaan"; tekst: string; herstellen: boolean }
+  | { soort: "gedaan"; tekst: string; herstellen: boolean; variant?: string | null }
   | { soort: "teruggezet" }
   | { soort: "nee" }
   | { soort: "fout"; tekst: string };
@@ -45,6 +53,7 @@ export function VoorstelKaart({
   onJa,
   onNee,
   onOngedaan,
+  onPlan,
 }: {
   id: string;
   voorstel: Voorstel;
@@ -53,10 +62,12 @@ export function VoorstelKaart({
   onJa: () => void;
   onNee: () => void;
   onOngedaan: () => void;
+  /** M3: "Plan dit" bij een idee (maakt eerst een nieuw voorstel). */
+  onPlan?: ((receptId: string, datum: string) => void) | undefined;
 }) {
   const v = voorstel;
   const titelId = `${id}-titel`;
-  const kanUitvoeren = !v.leeg && v.stappen.length > 0;
+  const kanUitvoeren = uitvoerbaar(v);
   const lijstGelijk = !v.lijst.erbij.length && !v.lijst.eraf.length;
   return (
     <section aria-labelledby={titelId} className="paneel space-y-4 p-4 sm:p-5" data-voorstel>
@@ -64,13 +75,46 @@ export function VoorstelKaart({
         {v.titel}
       </h3>
 
-      {v.leeg ? <p className="text-base">{v.leeg}</p> : null}
+      {v.leeg ? (
+        <p
+          className={v.geblokkeerd ? "text-base font-semibold" : "text-base"}
+          data-geblokkeerd={v.geblokkeerd ? "ja" : undefined}
+        >
+          {v.leeg}
+        </p>
+      ) : null}
+
+      {v.link ? (
+        <Link
+          to={v.link.naar}
+          className="inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-primary px-4 text-base font-semibold text-primary"
+        >
+          {v.link.tekst}
+          <ArrowRight className="size-5 shrink-0" aria-hidden />
+        </Link>
+      ) : null}
 
       {v.ideeen?.length ? (
         <ul aria-label="Ideeën uit je recepten" className="space-y-2">
           {v.ideeen.map((i) => (
-            <li key={i.id}>
-              {i.geenLink ? (
+            <li key={i.id} className="space-y-2">
+              {i.catalogus ? (
+                <Link
+                  to="/inspiratie/$id"
+                  params={{ id: i.id }}
+                  className="flex min-h-14 items-center gap-3 rounded-2xl bg-secondary p-3 text-base"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold break-words">{i.title}</span>
+                    <span className="block text-muted-foreground">
+                      {i.label ? `${i.label} · ` : ""}
+                      {i.minuten ? `${i.minuten} min · ` : ""}
+                      {i.reden}
+                    </span>
+                  </span>
+                  <ArrowRight className="size-5 shrink-0" aria-hidden />
+                </Link>
+              ) : i.geenLink ? (
                 <span className="flex min-h-14 items-center gap-3 rounded-2xl bg-secondary p-3 text-base">
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold break-words">{i.title}</span>
@@ -87,6 +131,7 @@ export function VoorstelKaart({
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold break-words">{i.title}</span>
                     <span className="block text-muted-foreground">
+                      {i.label ? `${i.label} · ` : ""}
                       {i.minuten ? `${i.minuten} min · ` : ""}
                       {i.reden}
                     </span>
@@ -94,9 +139,67 @@ export function VoorstelKaart({
                   <ArrowRight className="size-5 shrink-0" aria-hidden />
                 </Link>
               )}
+              {v.plannen && onPlan && !i.geenLink ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-auto min-h-12 whitespace-normal"
+                  aria-label={`Plan ${i.title} op ${dagNaam(v.plannen.datum, vandaag)}`}
+                  onClick={() => onPlan(i.id, v.plannen!.datum)}
+                >
+                  <CalendarPlus aria-hidden /> Plan dit op {dagNaam(v.plannen.datum, vandaag)}
+                </Button>
+              ) : null}
             </li>
           ))}
         </ul>
+      ) : null}
+
+      {v.recept ? (
+        <div>
+          <h4 className="flex items-center gap-2 text-base font-bold">
+            <ChefHat className="size-5 shrink-0" aria-hidden /> Wat er verandert in het recept
+          </h4>
+          {v.recept.aanpassing.wijzigingen.length ? (
+            <ul aria-label="Verschillen in het recept" className="mt-2 space-y-2">
+              {v.recept.aanpassing.wijzigingen.map((w, n) => (
+                <li
+                  key={`${w.van}-${n}`}
+                  className="rounded-2xl bg-secondary p-3 text-base break-words"
+                >
+                  <span className="text-muted-foreground line-through decoration-1">{w.van}</span>
+                  <span aria-hidden> → </span>
+                  <span className="sr-only"> wordt </span>
+                  {w.soort === "weg" ? <strong>weggelaten</strong> : <strong>{w.naar}</strong>}
+                  {w.soort !== "hoeveelheid" ? (
+                    <span className="block text-muted-foreground">{w.reden}</span>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-base">Geen ingrediënten om te veranderen.</p>
+          )}
+          <p className="mt-2 text-base text-muted-foreground">
+            Bij "Doe maar" bewaart Foodlo dit als nieuw recept ({v.recept.aanpassing.titelKopie}).
+            Het origineel blijft zoals het is.
+          </p>
+        </div>
+      ) : null}
+
+      {v.voorkeur ? (
+        <div>
+          <h4 className="flex items-center gap-2 text-base font-bold">
+            <BookmarkCheck className="size-5 shrink-0" aria-hidden /> Wat Foodlo onthoudt
+          </h4>
+          <ul aria-label="Wat Foodlo onthoudt" className="mt-2 space-y-2">
+            {v.voorkeur.regels.map((r) => (
+              <li key={r} className="rounded-2xl bg-secondary p-3 text-base break-words">
+                {r}
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : null}
 
       {v.menu.length ? (
@@ -132,7 +235,7 @@ export function VoorstelKaart({
         </div>
       ) : null}
 
-      {kanUitvoeren ? (
+      {kanUitvoeren && !v.voorkeur ? (
         <dl className="grid grid-cols-[minmax(0,1fr)] gap-3 text-base sm:grid-cols-2 [&>*]:min-w-0">
           <div className="rounded-2xl border border-border p-3">
             <dt className="flex min-w-0 items-center gap-2 font-bold">
@@ -223,16 +326,29 @@ export function VoorstelKaart({
             <Check className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
             <span>{stand.tekst}</span>
           </p>
-          {stand.herstellen ? (
-            <Button variant="outline" onClick={onOngedaan} className="w-full sm:w-auto">
-              <Undo2 aria-hidden /> Ongedaan maken
-            </Button>
-          ) : null}
+          <div className="flex flex-col gap-3 sm:flex-row">
+            {stand.variant ? (
+              <Button asChild variant="outline" className="w-full sm:w-auto">
+                <Link to="/recepten/$id" params={{ id: stand.variant }}>
+                  <ChefHat aria-hidden /> Open het nieuwe recept
+                </Link>
+              </Button>
+            ) : null}
+            {stand.herstellen ? (
+              <Button variant="outline" onClick={onOngedaan} className="w-full sm:w-auto">
+                <Undo2 aria-hidden /> Ongedaan maken
+              </Button>
+            ) : null}
+          </div>
         </div>
       ) : null}
       {stand.soort === "teruggezet" ? (
         <p role="status" className="text-base font-semibold">
-          Teruggezet: je weekmenu en je lijst staan weer zoals ervoor.
+          {v.voorkeur
+            ? "Teruggezet: je voorkeuren staan weer zoals ervoor."
+            : v.recept
+              ? "Teruggezet: de variant is weg en je lijst staat weer zoals ervoor."
+              : "Teruggezet: je weekmenu en je lijst staan weer zoals ervoor."}
         </p>
       ) : null}
       {stand.soort === "nee" ? (

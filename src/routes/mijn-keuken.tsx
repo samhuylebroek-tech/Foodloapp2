@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { PageSkeleton } from "@/components/PageSkeleton";
+import { Onthouden } from "@/components/assistent/Onthouden";
 import { BudgetInstelling } from "@/components/budget/BudgetInstelling";
 import { ApparatuurKeuze, ErvaringKeuze, VoorraadKeuze } from "@/components/planner/KeukenProfiel";
 import { Button } from "@/components/ui/button";
@@ -139,6 +140,7 @@ function MijnKeukenPagina() {
           </Button>
         </div>
         <BudgetInstelling />
+        <Onthouden />
       </div>
     </AppShell>
   );

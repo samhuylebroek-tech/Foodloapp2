@@ -1894,7 +1894,7 @@ function PlannerPage() {
                 <Link to="/assistent" search={{ van: "week" }} aria-describedby="uitleg-assistent">
                   <span className="flex flex-col items-center">
                     <span className="flex items-center gap-2">
-                      <MessageCircleQuestion className="size-5 shrink-0" aria-hidden /> Vraag de assistent
+                      <MessageCircleQuestion className="size-5 shrink-0" aria-hidden /> Vraag Foodlo
                     </span>
                     <span
                       id="uitleg-assistent"

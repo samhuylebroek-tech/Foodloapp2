@@ -180,6 +180,14 @@ describe("A-001 bronnen: kookboek, catalogus, makers", () => {
     expect(
       onzekerBuitenKookboek(catalogus, { eters: [kind], voeding: new Map(), kijkerId: IK }),
     ).toBe(false);
+    // A-053: een kind zonder account dat Jan beheert en niet deelt: niet te lezen → geen catalogus.
+    const kindVanJan = {
+      ...lid("lotte", "Lotte"),
+      beheerder_id: "22222222-2222-4222-8222-222222222222",
+    };
+    expect(
+      onzekerBuitenKookboek(catalogus, { eters: [kindVanJan], voeding: new Map(), kijkerId: IK }),
+    ).toBe(true);
   });
 
   it("A-009: in december geen koude salade of gazpacho in het weekvoorstel", () => {

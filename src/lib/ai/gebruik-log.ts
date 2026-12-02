@@ -18,7 +18,7 @@ export const AI_SOORTEN = {
     kostCent: 0.05,
   },
   "kookhulp.vraag": { label: "Kookvraag aan de slimme hulp", kostCent: 0.04 },
-  weekassistent: { label: "Weekassistent: opdracht herkennen", kostCent: 0.03 },
+  weekassistent: { label: "Vraag Foodlo: je vraag herkennen", kostCent: 0.03 },
 } as const;
 
 export type AiSoort = keyof typeof AI_SOORTEN;

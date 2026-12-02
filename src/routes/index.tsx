@@ -346,14 +346,14 @@ function StartPage() {
               </p>
             </div>
             <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-4">
-              {/* P4: de assistent met acties ("vervang woensdag", "maak mijn week goedkoper"). */}
+              {/* P4/M3: "Vraag Foodlo", dezelfde assistent als op Week, Lijst en het recept. */}
               <Link
                 to="/assistent"
                 search={{ van: "vandaag" }}
                 className="flex min-h-12 min-w-0 max-w-full items-center gap-1.5 text-base font-semibold text-primary"
               >
                 <MessageCircleQuestion className="size-5 shrink-0" aria-hidden />
-                <span className="min-w-0">{t("Vraag de assistent")}</span>
+                <span className="min-w-0">{t("Vraag Foodlo")}</span>
               </Link>
               <Link
                 to="/planner"
