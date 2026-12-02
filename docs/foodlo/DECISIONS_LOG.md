@@ -94,3 +94,11 @@ Op volgorde van wat de lancering het meest blokkeert. De nummers #1–#33 komen 
 - **Schermen opnieuw tekenen** bij een wijziging van je accountvoeding (ook vanaf een ander toestel), met melding; een open venster sluit dan. Veiligheid boven gemak.
 - **"Niet nu" / "Niet voor mij"** gaan naar `aanbeveling_feedback` (0006) zodra die bestaat; toestel blijft terugval.
 - **Voorstel 0028** (servercheck leest ook persoonlijke_voeding van een gezinslid met account; serverklok voor `bijgewerkt_op`): alleen voorstel, apart akkoord nodig.
+
+## 2026-12-02 — M3 Vraag Foodlo
+- **Eén assistent, regels eerst.** Het taalmodel mag alleen vrije tekst omzetten naar dezelfde opdrachten of een kort kookantwoord geven; uitvoeren gebeurt nooit zonder voorstel + "Doe maar".
+- **Recept aanpassen in het gesprek = altijd een variant (kopie).** Het origineel aanpassen blijft alleen via "Pas dit recept aan" in het paneel (met versie en ongedaan maken).
+- **Lovable-gateway voor Vraag Foodlo standaard uit** (`FOODLO_AI_ASSISTENT_LOVABLE`): anders zou productie stil meer AI-kosten maken. Staging gaat via een eigen, generieke aanbieder met dagbudget.
+- **Geheugen = bestaand voorkeurenprofiel** (`weekmenu.vermijd`, `weekmenu.perDag`), nooit vrije AI-tekst; allergieën en dieet worden uit een gesprek nooit bewaard (doorverwijzing naar Mijn allergieën).
+- **"Te pittig"** wordt een voorstel om chili, sambal, cayennepeper en harissa te vermijden (bevestigen nodig); "te zout/flauw" geeft alleen een tip.
+- **Strenger bij recepten buiten je kookboek (A-053):** ook een niet-leesbaar gezinslid zónder account sluit ze uit.

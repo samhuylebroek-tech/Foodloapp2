@@ -76,3 +76,41 @@ Elke AI-aanvraag gaat door **één** functie, `voorAI()` in `src/lib/ai/privacy.
 | Budget | ⏭ F2 (#21) |
 | Gezin | ⏭ F2 (0005) |
 | Lokale producten | 🟨 (seizoensproducten) |
+
+## M3 — "Vraag Foodlo": één assistent, intentlaag eerst, taalmodel-adapter (2026-12-02)
+**Eén ingang** (`/assistent`, component `VraagFoodlo`): Vandaag, Week, Lijst, recept (`?recept=<id>&van=recept`) en
+kookstand (`van=kookstand`). Het paneel "Vraag het Foodlo" op het recept kreeg bovenaan "Vraag het in je eigen
+woorden"; de bestaande tabbladen (Vervangen, Aanpassen, Vraag) blijven.
+
+**Volgorde per vraag** (`herkenMetHulp`, herkenner.ts):
+1. `herkenVraag` (intentie.ts, deterministisch): bevestigen/annuleren ("doe maar", "nee"), vervolgvragen met het
+   onderwerp (laatste recept, dag, opdracht, ideeën: "en voor 6?", "zonder ui", "en morgen?", "plan de tweede"),
+   dan recept aanpassen, zoeken (eigen + Foodlo-keuken + makers), ideeën voor een dag, week maken (goedkoop/snel),
+   lijst erbij/eraf, voorraad, goedkoper alternatief, past bij het gezin, voorkeuren, feedback, en daarna de
+   bestaande weekregels (`herkenOpdracht`).
+2. Alleen als de regels het niet kennen én de daglimiet (20) het toelaat: het taalmodel. Het krijgt
+   `bereidVoorAI(zin)` (voorAI + namen → "iemand"); de server past nog eens `voorAI` toe.
+3. De modeluitvoer moet een JSON-object met een vaste woordenlijst zijn (`AiUitkomstSchema`, zod). `naarOpdracht`
+   zet het om naar **dezelfde** opdrachten; recepten alleen op naam via `vindRecept` in je eigen lijst (het model
+   kent geen id's). Gezondheid wordt nooit een vrije voorkeur (→ "Mijn allergieën").
+4. **Veiligheid ná het model, deterministisch**: elk voorstel gaat door de engine-filters; `plan-recept` controleert
+   opnieuw allergie, dieet, "liever niet" en iedereen die meeëet (anders `geblokkeerd`); `onveiligInVoorstel` vlak
+   vóór "Doe maar"; een antwoordtekst gaat door `filterAntwoord` (allergeen of buiten dieet = niet tonen, geen
+   veiligheidsbeloftes, geen links).
+5. Elke wijziging = voorstel met verschillen + "Doe maar" + één "Ongedaan maken" (`voerVoorstelUit`): recept
+   aanpassen bewaart altijd een **variant** (kopie), nooit stil het origineel; voorkeuren gaan pas na bevestiging
+   naar het bestaande `profiles.weekmenu` (vermijd, perDag) en zijn zichtbaar/wisbaar in Mijn kookprofiel.
+
+**Aanbieders** (`taalmodel.ts`, interface `TaalModelProvider`, keuze in `kiesProvider`):
+| Aanbieder | Wanneer | Opmerking |
+|---|---|---|
+| geen | AI uit (privacy-instelling) of niets ingesteld | Alles werkt op regels; de app zegt "Werkt zonder AI, met vaste regels." |
+| `test` (TestTaalModel) | demo/E2E (`isDemoOmgeving`) | Gelabeld "Testmodus: vast voorbeeld, geen echte AI". Stelt bij "verras me met iets groens" bewust pesto voor om de blokkade te tonen. |
+| `staging` | `FOODLO_AI_STAGING_URL/KEY/MODEL` allemaal gezet, https | OpenAI-compatibele chat-API, temperatuur 0, max 250 tokens, `json_object`, 8 s tijdslimiet. Dagbudget in euro (`DagBudget`), per gebruiker per dag (`Venster`), cache (`KleineCache` + `ai_cache`), metering via `metCredits` (feature "assistent" → `ai_usage`). |
+| `lovable` | alleen met `FOODLO_AI_ASSISTENT_LOVABLE=aan` én `LOVABLE_API_KEY` | Bestaande gateway (`askAI`, ongewijzigd). Standaard **uit**: productie gedraagt zich niet stil anders en kost niet meer zonder akkoord. |
+
+`vraagFoodloStand` (server) zegt alleen welke van deze actief is, voor een eerlijke tekst in de app. **Er is geen
+echte LLM getest**: de staging-aanbieder is getest met een nagebootste API (vraag-foodlo.test.ts).
+
+**Bekende beperking (A-054):** `voorAI` laat een hele zin weg zodra er een allergeenwoord in staat, ook een gewoon
+woord als "pasta" (gluten). Zulke vragen bereiken het model dus nooit; de regels werken wel.

@@ -8,7 +8,8 @@ Branch `claude/sleepy-euler-eghoc3` (draft-PR #1, nooit mergen). Alles getest te
 |---|---|---|
 | **M1 — Kernketen nieuwe gebruiker** | **Af** (2026-12-01/02) | 06580fa, 942fb5b, 96b05de, 8c4cbcf + afronding |
 | **M2 — Allergieën persistent en gesynchroniseerd** | **Af in app-code** (2026-12-02); actief na 0009/0010 (+0028) op staging | zie commits M2 |
-| M3–M5 | Open | — |
+| **M3 — Eén intelligentielaag "Vraag Foodlo"** | **Af in app-code** (2026-12-02); taalhulp wacht op staging-sleutel | dc4e9e3, 59b12f8 + afronding |
+| M4–M5 | Open | — |
 
 ### M1 in het kort
 - **Startcatalogus (A-018)**: 66 eigen recepten, statisch in de app (`src/lib/startcatalogus-data.ts`),
@@ -47,6 +48,23 @@ Branch `claude/sleepy-euler-eghoc3` (draft-PR #1, nooit mergen). Alles getest te
 - **Runbook**: `docs/foodlo/MIGRATIE-RUNBOOK.md`, sectie "Staging: 0009, 0010, 0027" (GO eigenaar,
   enkel staging; staging bestaat nog niet). Niets uitgevoerd.
 
+### M3 in het kort
+- **Eén ingang "Vraag Foodlo"** (Vandaag, Week, Lijst, recept, kookstand) met de context van het scherm; op het
+  recept "Vraag het in je eigen woorden" bovenaan het bestaande paneel (tabbladen blijven).
+- **Intentlaag eerst, zonder AI** (`intentie.ts`): recept aanpassen (porties, zonder allergenen/ingrediënten,
+  vegetarisch), zoeken (eigen + Foodlo-keuken + makers), ideeën per dag met "Plan dit", week maken (goedkoop/snel,
+  respecteert "weinig tijd op woensdag"), lijst erbij/eraf, voorraad, goedkoper alternatief, past bij het gezin,
+  kookvragen, feedback; vervolgvragen ("en voor 6?", "zonder ui", "en morgen?", "plan de tweede", "doe maar").
+- **Nooit stil overschrijven**: elk voorstel met verschillen + Doe maar + één Ongedaan maken; recept aanpassen
+  bewaart een variant en zet de ingrediënten op de lijst; recepten buiten je kookboek worden eerst gekopieerd.
+- **Geheugen**: "we eten geen koriander", "op woensdag weinig tijd" → bevestigen → bestaand voorkeurenprofiel
+  (account) → "Wat Foodlo onthoudt" in Mijn kookprofiel met Wis + ongedaan. Allergieën nooit uit een gesprek.
+- **Taalmodel-adapter** (`taalmodel.ts`): Lovable (standaard uit), staging via FOODLO_AI_STAGING_* (dagbudget €,
+  daglimiet, cache, metering), TestTaalModel (gelabeld). Veiligheid altijd deterministisch ná het model.
+  Docs: `AI_ARCHITECTURE.md` (M3), `CONFIGURATIE-HANDLEIDING.md` (AI-staging).
+- **Veiligheid gevonden en opgelost**: A-053/BUG-218 (catalogus bij niet-leesbaar kind zonder account),
+  A-055/BUG-217 (vraag via link vóór het gezin geladen was → kip voor vegetariër). UI: BUG-219.
+
 ## Audit-ID's
 | ID | Stand | Test |
 |---|---|---|
@@ -63,6 +81,11 @@ Branch `claude/sleepy-euler-eghoc3` (draft-PR #1, nooit mergen). Alles getest te
 | **A-035** | **FIXED (app-code)**; VERIFIED pas na 0009/0010 op staging (runbook stap 5) | voeding-sync.test, twee-toestellen.spec, voeding-sync-0028.mjs |
 | A-036 | FIXED (melding); koppelen OPEN tot 0027 op staging | runbook |
 | A-051 (nieuw) | VERIFIED — planner negeerde je eigen allergie (BUG-214) | twee-toestellen.spec test 2 |
+| **A-033** | **VERIFIED** (M3) — één assistent met schermcontext | intentie.test, vraag-foodlo.test, vraag-foodlo.spec |
+| A-034 | OPEN — technisch klaar, wacht op staging-sleutel; geen echte LLM getest | vraag-foodlo.test (nagebootste API) |
+| A-053 (nieuw) | VERIFIED — catalogus/maker bij niet-leesbaar lid zonder account (BUG-218) | bronnen.test, regressie 54/54 |
+| A-054 (nieuw) | OPEN — voorAI laat zinnen met "pasta" e.d. helemaal weg (P2, privacy-review) | — |
+| A-055 (nieuw) | VERIFIED — vraag via link vóór het gezin geladen was (BUG-217) | vraag-foodlo.spec test 2 |
 | A-052 (nieuw) | OPEN tot 0028 op staging (akkoord nodig) — servercheck kende allergie van gezinslid met account niet | voeding-sync-0028.mjs 15/15 |
 
 ## Testresultaten (echte aantallen, M1)
@@ -86,6 +109,18 @@ Branch `claude/sleepy-euler-eghoc3` (draft-PR #1, nooit mergen). Alles getest te
   allergieknoppen braken letter per letter bij 200 % → opgelost (label op eigen regel, knoppen één kolom
   bij grote tekst). Geen horizontaal scrollen.
 
+## Testresultaten (echte aantallen, M3)
+- tsc 0 fouten; vitest 116 bestanden / 1517 tests groen (nieuw: intentie.test 95 incl. 76 zinnen, vraag-foodlo.test 31).
+- PGlite `tests/rls/alles.mjs` 41/41 (exit 0); geen nieuwe migratie (0029 niet nodig).
+- lint-ratchet origin/v2/dev: 0 ✗ in M3-bestanden; 1 ✗ in `tests/e2e/kwaliteit-20.spec.ts` (hoofdsessie, 0784b7e).
+- E2E `vraag-foodlo.spec` (5 tests): desktop 5/5, telefoon 5/5 (exit 0).
+- Regressie desktop: week-assistent, assistent, verbeteringen-v2, fase7-agenten, fase3-keuken, a11y-nieuw,
+  receptversies, fase8-privacy, intelligentie 47/47; eters-voorstellen, mee-eters-veilig, nieuwe-gebruiker-volledig,
+  slimme-planner, veiligheid, verbeteringen-planner, week-voorstel, kwaliteit-20 54/54; na correcties 12/12.
+  Telefoon: vraag-foodlo + week-assistent + assistent 14/14.
+- Schermen zelf bekeken (390 px licht en Extra duidelijk 200 %): dubbele rijen bij aanpassen, titel paneel letter
+  per letter, kip voor vegetariër (BUG-217) gevonden en opgelost; geen horizontaal scrollen.
+
 ## Externe integraties
 | Dienst | Stand |
 |---|---|
@@ -96,6 +131,8 @@ Branch `claude/sleepy-euler-eghoc3` (draft-PR #1, nooit mergen). Alles getest te
 | Allergieën op het account (0009) | Technisch klaar en getest in demo; actief na 0009 op staging/productie |
 | Servercheck gezinslid met account (0028) | Voorstel + PGlite; apart akkoord nodig |
 | Feedback op het account (0006) | Technisch klaar; actief na 0006 |
+| Taalhulp Vraag Foodlo (staging-LLM) | Technisch klaar (adapter, kostenrem, metering); ontbreekt: staging-sleutel + Supabase-staging. Getest alleen met TestTaalModel en nagebootste API |
+| Taalhulp via Lovable-gateway | Technisch klaar, bewust uit (`FOODLO_AI_ASSISTENT_LOVABLE=aan` na akkoord eigenaar) |
 
 ## Beperkingen, schuld en risico's
 - Kolomstandaard `profiles.onboarding_klaar` in productie aangenomen als `false` (niet nagekeken, N-2).
@@ -106,3 +143,6 @@ Branch `claude/sleepy-euler-eghoc3` (draft-PR #1, nooit mergen). Alles getest te
   (bewust: veiligheid boven gemak). De nep-databank kent geen realtime: synchronisatie = opnieuw laden
   bij terugkeer/elke 2 min. Echte twee-toestellen-test op staging nog niet gedaan.
 - M2: kopregel "toestemming van …" kan bij 200 % nog midden in een woord afbreken (smal kader naast het slot).
+- M3: `voorAI` is streng (A-054): vragen met "pasta", "brood" e.d. bereiken een taalmodel nooit.
+- M3: het gesprek leeft per sessie (niet bewaard na herladen); vervolgvragen werken binnen één bezoek.
+- M3: recept aanpassen op een recept uit de Foodlo-keuken vraagt eerst te bewaren; makerrecepten gaan wel (kopie).

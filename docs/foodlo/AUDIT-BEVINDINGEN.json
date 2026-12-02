@@ -565,12 +565,18 @@
       "inspanning": "M",
       "afhankelijkheden": "",
       "prioriteit": "P1",
-      "status": "ORANJE",
+      "status": "GROEN",
       "veiligInAppCode": true,
       "screenshot": "docs/foodlo/audit-schermen/27-assistent-begrijpt-niet.jpg",
       "opgelost": true,
       "commit": "ba7bace",
-      "herstel": "'Past … voor X?', 'maak … glutenvrij/vegetarisch' (opent Pas aan op het recept), kookvragen met vast antwoord."
+      "herstel": "'Past … voor X?', 'maak … glutenvrij/vegetarisch' (opent Pas aan op het recept), kookvragen met vast antwoord.",
+      "m3": {
+        "stand": "VERIFIED",
+        "herstel": "Eén assistent 'Vraag Foodlo' met schermcontext (recept, kookstand, Vandaag, Week, Lijst), intentlaag met vervolgvragen, recept aanpassen in het gesprek (variant + lijst + ongedaan), zoeken, week maken, lijst, voorkeuren onthouden.",
+        "tests": "intentie.test (95), vraag-foodlo.test (31), vraag-foodlo.spec telefoon 5/5 + desktop 5/5",
+        "datum": "2026-12-02"
+      }
     },
     {
       "id": "A-034",
@@ -584,7 +590,12 @@
       "afhankelijkheden": "AI-sleutel op staging",
       "prioriteit": "P2",
       "status": "GRIJS",
-      "veiligInAppCode": false
+      "veiligInAppCode": false,
+      "m3": {
+        "stand": "OPEN — technisch klaar (staging-adapter, kostenrem, metering), wacht op staging-sleutel; geen echte LLM getest",
+        "tests": "vraag-foodlo.test: StagingProvider met nagebootste API, kiesProvider, DagBudget",
+        "datum": "2026-12-02"
+      }
     },
     {
       "id": "A-035",
@@ -911,6 +922,61 @@
       "m2": {
         "stand": "OPEN tot 0028 op staging",
         "tests": "tests/rls/voeding-sync-0028.mjs 15/15 (gat aangetoond vóór, dicht na, heen+terug)",
+        "datum": "2026-12-02"
+      }
+    },
+    {
+      "id": "A-053",
+      "module": "Planner / assistent (veiligheid)",
+      "titel": "Recepten buiten het kookboek bij een niet-leesbaar gezinslid zonder account",
+      "probleem": "onzekerBuitenKookboek telde alleen leden mét account. Een kind zonder account dat door iemand anders beheerd wordt en niet deelt (Lotte), was niet te lezen, maar catalogus- en makerrecepten werden toch voorgesteld; de servercheck kent die recepten niet.",
+      "gebruikerservaring": "Mogelijk een notengerecht uit de Foodlo-keuken voor een kind met notenallergie.",
+      "impact": "Gat in de allergieveiligheid (P0).",
+      "oplossing": "Ook leden zonder account die door iemand anders beheerd worden en niet te lezen zijn: dan alleen eigen recepten (met servercheck).",
+      "inspanning": "S",
+      "afhankelijkheden": "",
+      "prioriteit": "P0",
+      "status": "GROEN",
+      "veiligInAppCode": true,
+      "opgelost": true,
+      "m3": {
+        "stand": "VERIFIED",
+        "tests": "bronnen.test (A-053), regressie planner/veiligheid desktop 54/54",
+        "datum": "2026-12-02"
+      }
+    },
+    {
+      "id": "A-054",
+      "module": "Privacylaag AI",
+      "titel": "voorAI laat hele zinnen met een gewoon allergeenwoord weg",
+      "probleem": "'verras me met pasta' wordt leeg: 'pasta' telt als gluten. Zulke vragen bereiken een taalmodel nooit.",
+      "gebruikerservaring": "Minder vragen worden door de slimme hulp begrepen; de regels werken wel.",
+      "impact": "Bruikbaarheid van de AI-terugval (geen veiligheidsrisico).",
+      "oplossing": "Op staging meten (A-034); eventueel alleen expliciete allergie-uitspraken weglaten i.p.v. elk allergeenwoord. Privacy-review nodig.",
+      "inspanning": "S",
+      "afhankelijkheden": "privacy-review",
+      "prioriteit": "P2",
+      "status": "ORANJE",
+      "veiligInAppCode": true,
+      "opgelost": false
+    },
+    {
+      "id": "A-055",
+      "module": "Assistent (veiligheid)",
+      "titel": "Vraag via link werd beantwoord vóór de gezinsleden geladen waren",
+      "probleem": "Met ?vraag=… stelde 'wat kan ik maken met kip en paprika' wraps met kip voor terwijl Gust (vegetarisch) meeëet: de context was klaar vóór het huishouden (BUG-217).",
+      "gebruikerservaring": "Een voorstel dat niet past voor een gezinslid.",
+      "impact": "Veiligheid/dieet (P1).",
+      "oplossing": "De assistent wacht tot bekend is wie meeëet.",
+      "inspanning": "S",
+      "afhankelijkheden": "",
+      "prioriteit": "P1",
+      "status": "GROEN",
+      "veiligInAppCode": true,
+      "opgelost": true,
+      "m3": {
+        "stand": "VERIFIED",
+        "tests": "vraag-foodlo.spec test 2 (geen kip), telefoon + desktop",
         "datum": "2026-12-02"
       }
     }

@@ -212,6 +212,7 @@ Beslissingen "#n" verwijzen naar `BESLISSINGEN-EIGENAAR.md`.
 | Generatieve AI (13 functies, credits, cache) | Behouden | F1 | #14, #19 |
 | Harde veiligheidsregels allergie en dieet | Behouden | F1 | `veiligheid.ts`, 20 unit- en 9 E2E-tests |
 | Privacylaag voor externe AI (vrij veld "liever niet") | Opgelost (ronde 2) | F1 | **BUG-142**: allergenen, intoleranties, dieet en gezondheid worden eruit gehaald, op het toestel én op de server |
+| **Vraag Foodlo (M3)**: één assistent op Vandaag, Week, Lijst, recept en kookstand; vervolgvragen; recept aanpassen (variant + lijst), zoeken in alle bronnen, week maken, lijst, voorraad, goedkoper, past bij gezin, feedback; voorkeuren onthouden (zichtbaar/wisbaar in Mijn kookprofiel) | Gebouwd (marathon M3), getest met intentie.test (95), vraag-foodlo.test (31) en vraag-foodlo.spec (telefoon/desktop); werkt in productie zonder migratie (regels); taalhulp actief na staging-sleutel (FOODLO_AI_STAGING_*) | F1 | Taalmodel alleen als terugval, gelabeld; geen echte LLM getest (A-034) |
 
 ## G. Privacy, account en beveiliging
 | Onderdeel | Status | F1 nodig | Voorwaarde |
