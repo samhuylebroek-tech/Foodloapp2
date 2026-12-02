@@ -232,6 +232,18 @@ const gevallen = [
     0,
     "fase 8: register volledig, account verwijderen laat niets achter (alle voorstellen t/m het laatste), gezin overgedragen/opgeheven, facturen anoniem",
   ],
+  [
+    "rls-beheer.mjs",
+    ALLE_VOORSTELLEN,
+    0,
+    "A-059 (M5): 0002 samen met 0008/0011/0012/0021 — policies met is_admin werken voor gewone gebruikers",
+  ],
+  [
+    "migratie-repetitie.mjs",
+    null,
+    0,
+    "M5: bundels staging-go, staging-aanbevolen, volledig, alle — up, controles, down = beginstand, opnieuw up, RLS-tests",
+  ],
   ["verwijder-gezinseigenaar.mjs", null, 0, "verslag BUG-110/025 (rapporteert, faalt niet)"],
 ];
 

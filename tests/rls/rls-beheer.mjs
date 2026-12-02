@@ -136,14 +136,16 @@ const fbMsg = await als(db, KLANT, (t) =>
   () => 0,
 );
 check("klant past eigen bericht aan (ticket nog 'nieuw')", fbMsg, 1);
-// 4. is_admin is niet aanroepbaar door gebruikers.
+// 4. is_admin verklapt niets over andere accounts (S7). Na 0002 krijgt een gewone gebruiker voor
+//    de eigenaar 'false' (vroeger 'true'); de functie blijft aanroepbaar omdat policies van latere
+//    voorstellen (0008, 0011, 0012, 0021) is_admin(auth.uid()) gebruiken (A-059).
 const isAdmin = await als(db, KLANT, (t) =>
   t.query(`SELECT public.is_admin($1) a`, [EIGENAAR]),
 ).then(
-  () => "aanroepbaar",
-  () => "geweigerd",
+  (r) => (r.rows[0].a ? "verklapt" : "zwijgt"),
+  () => "zwijgt",
 );
-check("gewone gebruiker roept is_admin(eigenaar) aan", isAdmin, "geweigerd");
+check("gewone gebruiker vraagt is_admin(eigenaar)", isAdmin, "zwijgt");
 // 5. claim_first_admin niet aanroepbaar (en na de migratie verdwenen).
 const claim = await als(db, KLANT, (t) => t.query(`SELECT public.claim_first_admin() a`)).then(
   () => "aanroepbaar",

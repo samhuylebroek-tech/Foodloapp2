@@ -5,10 +5,97 @@ Claude-sessie: er is geen toegang en dat blijft zo. Een mens met toegang voert d
 een **aparte staging-Supabase**. De voorstellen staan in `docs/foodloapp-v2/migratie-voorstel/`
 (nooit in `supabase/migrations/`, wegens de Lovable-synchronisatie).
 
+## Beslissingen van de eigenaar (stand 2 dec 2026)
+| Voorstel | Beslissing | Waar |
+|---|---|---|
+| 0009, 0010, 0027 | **GO, enkel staging**, met back-up en getest terugdraaiplan | staging-Supabase (bestaat nog niet; Sam regelt ze) |
+| 0026, 0028 | Nog **geen akkoord** (aanbevolen, raken dezelfde gegevens) | — |
+| 0002, 0004, 0006, 0007, 0008, 0011–0025 | Nog **geen akkoord** | — |
+| 0001, 0003, 0003b | Ouder, geen akkoord; niet in de repetitie (eigen tests) | — |
+| Productie | **Volledig buiten scope** | nooit vanuit een Claude-sessie |
+
+Lovable-AI voor de assistent (`FOODLO_AI_ASSISTENT_LOVABLE`) blijft uit tot akkoord. Sam regelt ook een
+AI-sleutel met kostenlimiet voor staging (zie CONFIGURATIE-HANDLEIDING.md). **Er is niets uitgevoerd.**
+
+**Wie keurt goed:** Sam (eigenaar) per voorstel, schriftelijk (in de PR of het beslissingenlogboek).
+Uitvoeren doet een mens met toegang tot staging; een Claude-sessie heeft die toegang niet en krijgt ze niet.
+
+## Repetitie op PGlite (lokaal, zonder netwerk) — M5
+`tests/rls/migratie-repetitie.mjs` speelt de hele uitrol na op een replica van het huidige schema
+(`supabase/migrations` + `drizzle/migrations` + basislijn 0002a) met verzonnen klantgegevens in de
+bestaande tabellen (gebruikers, profielen, gezin, recepten, ingrediënten, weekmenu, voorraad, lijst):
+
+1. alle `.up` in volgorde, elk bestand apart (tijd per bestand gelogd);
+2. controles: RLS aan op elke nieuwe tabel; elke nieuwe `SECURITY DEFINER`-functie met vaste
+   `search_path`; geen schrijf-policy voor anon/public op een nieuwe tabel; **geen enkele bestaande rij
+   veranderd of verdwenen** (md5 per rij over de oorspronkelijke kolommen, 57 tabellen);
+3. alle `.down` in omgekeerde volgorde → **schema exact gelijk aan de beginstand** (tabellen, kolommen,
+   standaardwaarden, constraints, indexen, policies, functies + rechten, triggers, enums, kolom- en
+   tabelrechten) en klantgegevens exact gelijk;
+4. opnieuw alle `.up` → schema exact gelijk aan na stap 1, bestaande rijen nog steeds ongewijzigd;
+5. de RLS-tests met `--met` (rls-recepten, rls-gezin, rls-beheer, rls-gezin-privacy) op de stand **na**
+   de repetitie (0002a + up + down + up).
+
+```
+PGLITE_DIR=<pglite-map> node tests/rls/migratie-repetitie.mjs                    # alle bundels (~1 min)
+PGLITE_DIR=<pglite-map> node tests/rls/migratie-repetitie.mjs --bundel staging-go  # alleen 0009/0010/0027
+```
+
+| Bundel | Voorstellen | Resultaat (2 dec 2026, exit 0) |
+|---|---|---|
+| `staging-go` | 0009 → 0010 → 0027 | 6 nieuwe tabellen, 7 definer-functies; down = beginstand **exact** (1493 regels), opnieuw up = 1648 regels exact |
+| `staging-aanbevolen` | 0009 → 0010 → 0026 → 0027 → 0028 | idem; opnieuw up = 1651 regels exact |
+| `volledig` | 0008 → … → 0028 | 46 nieuwe tabellen, 40 definer-functies; down = beginstand op 2 bewuste resten na (hieronder) |
+| `alle-voorstellen` | 0002, 0004, 0006, 0007, 0008 → … → 0028 | 47 tabellen, 42 functies; 3 bewuste resten |
+
+**Bewuste resten na `.down`** (staan ook in het `.down`-bestand zelf): 0021 laat de opslagbucket
+`community-fotos` staan (bestanden worden nooit stil gewist); 0022 laat de ingetrokken schrijfrechten op
+`admin_audit_log` ingetrokken (veiliger; RLS liet al niets toe); 0002 laat de enumwaarde `finance` staan
+(PostgreSQL kan die niet weghalen). Geen enkele rest in de staging-bundels.
+
+**Gevonden en opgelost door de repetitie (M5):**
+- **A-059** — 0002 trok `EXECUTE` op `is_admin` in, maar 0008/0011/0012/0021 gebruiken
+  `is_admin(auth.uid())` in hun policies: na 0002 + die voorstellen faalde **elke** query van een gewone
+  gebruiker op 14 tabellen (partners, facturen, abonnementen, meldingen …) met "permission denied for
+  function is_admin". 0002 houdt de functie nu aanroepbaar, maar ze antwoordt voor andere accounts altijd
+  `false` (S7: niets verklappen). Test: `rls-beheer.mjs` met alle voorstellen (0 afwijkingen).
+- 0002.down liet een los kolomrecht `UPDATE (message)` op `feedback` achter; nu exact terug.
+- Ter info (geen fout): `allergeen_woorden` (0010) heeft tabelrechten voor anon via de standaardrechten
+  van Supabase; RLS staat aan en er is alleen een leesregel voor authenticated, dus anon kan niets.
+  Opschonen kan later met een apart `REVOKE` (P3), niet in het goedgekeurde 0010.
+
+## Volgorde en afhankelijkheden van alle voorstellen
+| Voorstel | Vereist | Raakt bestaande tabellen | RLS-wijziging |
+|---|---|---|---|
+| 0002a | lege databank (alleen nieuwe omgevingen) | recipes, storage | ja (basislijn) |
+| 0002 | — | policies van 22 beheer-/telemetrietabellen, feedback, is_admin | ja |
+| 0004 | app met `eigen_weekmenu()` eerst | profiles (kolomrecht) | ja |
+| 0006 | — | — | nieuwe tabel |
+| 0007 | — | pantry_items (kolom) | nee |
+| 0008 | — | — | nieuwe tabellen |
+| 0009 | — | — | nieuwe tabel |
+| 0010 | groups, group_members, meal_plan, recipes, recipe_ingredients | — | nieuwe tabellen |
+| 0011 | 0008 | — | nieuwe tabellen |
+| 0012 | 0011 | — | nieuwe tabellen |
+| 0013–0016 | — | — | nieuwe tabellen |
+| 0017 | — | — | nieuwe tabellen |
+| 0018 | — | shopping_items-policy | ja |
+| 0019 | — | — | nieuwe tabel |
+| 0020 | — | pantry_items (kolom) | nee |
+| 0021 | 0008 (0017 optioneel) | storage (bucket) | nieuwe tabellen |
+| 0022 | 0008, 0011, 0012, 0021 | admin_audit_log (rechten), platform_settings (rij) | ja |
+| 0023 | 0011, 0012, 0022 | — | nieuwe tabellen |
+| 0024 | — | — | nieuwe tabellen |
+| 0025 | — | functie groep_recht (BUG-164) | ja |
+| 0026 | 0010 | allergeen_woorden (rijen) | nee |
+| 0027 | 0010 | — | nieuwe tabel + functies |
+| 0028 | 0009, 0010 | maaltijd_veilig_voor | functie |
+
 ## Staging: 0009, 0010, 0027
 
 Akkoord eigenaar (2 dec 2026): GO voor 0009, 0010 en 0027, **enkel op staging**, met back-up en
-getest terugdraaiplan. De staging-omgeving bestaat nog niet.
+getest terugdraaiplan. De staging-omgeving bestaat nog niet: alles hieronder is voorbereid, niets is
+uitgevoerd.
 
 ### 0. Vooraf (eenmalig)
 1. Maak een apart Supabase-project "foodlo-staging" (eigen URL en sleutels; nooit de
@@ -24,9 +111,16 @@ getest terugdraaiplan. De staging-omgeving bestaat nog niet.
 ```
 PGLITE_DIR=<pglite-map> node tests/rls/huishouden-voeding.mjs   # 0009 + 0010
 PGLITE_DIR=<pglite-map> node tests/rls/lid-koppelen-0027.mjs    # 0027 (20/20)
+PGLITE_DIR=<pglite-map> node tests/rls/migratie-repetitie.mjs --bundel staging-go  # heen, terug, heen
 PGLITE_DIR=<pglite-map> node tests/rls/alles.mjs                # alles, ook heen+terug
 ```
-Alle drie exit 0. Anders: stoppen.
+Alle vier exit 0. Anders: stoppen.
+
+### 1b. Terugdraaiplan testen op staging zelf (vóór gebruikers erbij komen)
+Na stap 3 hieronder, op staging en met de verzonnen testaccounts: voer de `.down` in omgekeerde
+volgorde uit, controleer dat de app terugvalt op "Alleen op dit toestel (wacht op activatie)" zonder
+fout, en voer daarna de `.up` opnieuw uit. Vergelijk het schema vóór en na met
+`pg_dump --schema-only --schema=public` (diff moet leeg zijn). Pas dan is het terugdraaiplan "getest".
 
 ### 2. Back-up
 - Staging: Database → Backups → handmatige back-up, **of** `pg_dump --schema=public

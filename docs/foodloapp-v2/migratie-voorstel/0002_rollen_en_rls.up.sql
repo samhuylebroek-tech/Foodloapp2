@@ -73,9 +73,19 @@ GRANT UPDATE (message) ON public.feedback TO authenticated;
 CREATE POLICY feedback_eigen_aanpassen ON public.feedback FOR UPDATE TO authenticated
   USING ((SELECT auth.uid()) = user_id AND status = 'nieuw') WITH CHECK ((SELECT auth.uid()) = user_id AND status = 'nieuw');
 
--- 5. is_admin niet langer aanroepbaar door gebruikers (S7). Pas NA stap 3: geen policy gebruikt
---    het nog (anders zou elke query falen op 'permission denied for function').
-REVOKE EXECUTE ON FUNCTION public.is_admin(uuid) FROM authenticated, anon, PUBLIC;
+-- 5. is_admin verklapt niets meer over ANDERE accounts (S7). Een gewone gebruiker krijgt voor elk
+--    ander account 'false'; alleen over zichzelf (of zonder sessie: server/service-rol) het echte
+--    antwoord. Bewust GEEN REVOKE meer (M5, A-059): latere voorstellen (0008, 0011, 0012, 0021)
+--    gebruiken is_admin(auth.uid()) in hun policies voor moderatie; met een REVOKE faalde daar elke
+--    query van een gewone gebruiker op 'permission denied for function is_admin'
+--    (tests/rls/migratie-repetitie.mjs, bundel alle-voorstellen).
+CREATE OR REPLACE FUNCTION public.is_admin(_user_id uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT (auth.uid() IS NULL OR _user_id = auth.uid())
+     AND EXISTS (SELECT 1 FROM public.admin_users WHERE user_id = _user_id AND active);
+$$;
+REVOKE EXECUTE ON FUNCTION public.is_admin(uuid) FROM anon, PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_admin(uuid) TO authenticated;
 
 -- 6. claim_first_admin: ongebruikt (geen app-code, functie, policy of trigger; alleen
 --    service_role/postgres mochten haar nog uitvoeren). Verwijderen (S6).
