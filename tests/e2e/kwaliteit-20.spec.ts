@@ -798,7 +798,9 @@ test("19. Gelijktijdige gezinswijzigingen verwerken", async ({ page, extern }) =
     // (terecht) "Iemand anders" omdat ze nog niet weet wie het was.
     await expect
       .poll(async () =>
-        (await tabel("gezin_activiteit")).some((r) => r["ref_id"] === PLAN && r["actor_id"] === JAN),
+        (await tabel("gezin_activiteit")).some(
+          (r) => r["ref_id"] === PLAN && r["actor_id"] === JAN,
+        ),
       )
       .toBe(true);
     await marieKiest();
