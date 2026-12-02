@@ -238,7 +238,16 @@ test("verzameling inplannen: nakijken, vlees overgeslagen voor wie vegetarisch e
   await expect(kaart).toContainText("Romige pompoensoep");
   await expect(kaart).toContainText("Niet ingepland");
   await expect(kaart).toContainText("Stoofvlees met frietjes");
-  await expect(page.locator("main")).not.toContainText(/vegetarisch|noten/i);
+  // Privacy: nergens op het scherm staat waarom iets niet past (wie vegetarisch eet, noten …).
+  // Knoppen tellen niet mee: dat zijn vaste voorbeeldvragen die voor iedereen gelijk zijn
+  // (bv. "Zoek een snel vegetarisch recept"), geen gegevens van een gezinslid.
+  const zonderKnoppen = await page.locator("main").evaluate((m) => {
+    const kopie = m.cloneNode(true) as HTMLElement;
+    kopie.querySelectorAll("button").forEach((b) => b.remove());
+    return kopie.textContent ?? "";
+  });
+  expect(zonderKnoppen).toContain("Niet ingepland");
+  expect(zonderKnoppen).not.toMatch(/vegetarisch|noten/i);
   expect(await axeErnstig(page)).toEqual([]);
   expect(await plan()).toBe(voor);
   await kaart.getByRole("button", { name: "Doe maar" }).click();
