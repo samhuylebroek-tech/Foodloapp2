@@ -126,7 +126,10 @@ describe("hashInvoer", () => {
 
 describe("metCredits: per foto aanrekenen (A-057)", () => {
   it("4 foto's = 4 reserveringen, 4 keer afronden, kosten opgeteld", async () => {
-    const uit = await metCredits({ userId: "u1", feature: "import_foto", aantal: 4 }, async () => 1);
+    const uit = await metCredits(
+      { userId: "u1", feature: "import_foto", aantal: 4 },
+      async () => 1,
+    );
     expect(rpcs()).toEqual([
       ...Array(4).fill("credits_reserveren"),
       ...Array(4).fill("credits_afronden"),

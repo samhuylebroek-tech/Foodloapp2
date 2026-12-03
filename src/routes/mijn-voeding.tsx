@@ -246,7 +246,10 @@ function MijnVoedingPagina() {
           {/* M6: over de volle breedte (niet naast het slot), zodat "toestemming van …" bij
               200 % niet midden in een woord afbreekt. */}
           {account ? (
-            <p className="basis-full text-base text-muted-foreground" data-testid="voeding-toestemming">
+            <p
+              className="basis-full text-base text-muted-foreground"
+              data-testid="voeding-toestemming"
+            >
               Op je account bewaard met je toestemming van{" "}
               <span className="whitespace-nowrap">{toestemmingDatum(account.toestemming_op)}</span>.
             </p>
