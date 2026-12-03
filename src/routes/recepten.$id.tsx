@@ -79,6 +79,7 @@ import {
   wisVoortgang,
 } from "@/lib/kookstand";
 import { SpraakBediening } from "@/components/capture/Spraak";
+import { useVastePlekPast } from "@/hooks/useVastePlekPast";
 import { leesNetBewaard } from "@/lib/capture/na-bewaren";
 import { meldMetHerstel, useKringloopVernieuw } from "@/hooks/useAanvulling";
 import { HalfGelukt, lijstUitleg, planErbij, planVervang, wijzigMenu } from "@/lib/kringloop-db";
@@ -246,6 +247,9 @@ function ReceptPage() {
   const zoek = Route.useSearch();
   const [personen, setPersonen] = useState<number | null>(zoek.personen ?? null);
   const [kookstand, setKookstand] = useState(zoek.koken === true);
+  // M6: bij heel grote tekst op een klein scherm is de kop van de kookstand te hoog om vast te
+  // staan; dan schoof "Bedien met je stem" erachter. Dan scrolt de kop gewoon mee.
+  const kopVast = useVastePlekPast(40);
   const [netBewaard, setNetBewaard] = useState(false);
   useEffect(() => {
     if (leesNetBewaard(id)) setNetBewaard(true);
@@ -983,7 +987,8 @@ function ReceptPage() {
       <div className="min-h-screen bg-background">
         {/* Vaste kop: wat kook je, waar ben je, en een bewuste uitgang. */}
         <div
-          className="sticky top-0 z-20 border-b border-border/70 bg-background/95 px-4 pb-3 backdrop-blur-md"
+          className={`${kopVast ? "sticky top-0" : "relative"} z-20 border-b border-border/70 bg-background/95 px-4 pb-3 backdrop-blur-md`}
+          data-kop-vast={kopVast ? "ja" : "nee"}
           style={{ paddingTop: "calc(env(safe-area-inset-top) + 0.75rem)" }}
         >
           {/* Recepttitel naast "Stoppen"; de stap eronder over de volle breedte. Zo breekt

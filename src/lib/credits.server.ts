@@ -238,6 +238,11 @@ export async function metCredits<T>(
     model?: string;
     promptVersie?: number;
     groupId?: string | null;
+    /**
+     * A-057 (M6): hoeveel keer de functie aangerekend wordt (bv. 4 foto's = 4 × "foto lezen").
+     * Elke keer is één gewone reservering; lukt er één niet, dan worden de vorige teruggestort.
+     */
+    aantal?: number;
   },
   run: (meter: AiMeter) => Promise<T>,
 ): Promise<{ resultaat: T; credits: number; cache: boolean; saldo: number | null }> {
@@ -299,26 +304,11 @@ export async function metCredits<T>(
   }
   if (!oordeel.mag) throw vertaalFout(new Error("MAANDBUDGET"));
 
-  let reservering: { txn: string | null; kosten: number; saldo: number };
-  try {
-    const { data, error } = await db.rpc("credits_reserveren", {
-      _user: opts.userId,
-      _feature: opts.feature,
-    });
-    if (error) throw new Error(error.message);
-    reservering = data as unknown as { txn: string | null; kosten: number; saldo: number };
-  } catch (e) {
-    throw vertaalFout(e);
-  }
-
-  let resultaat: T;
-  try {
-    resultaat = await run(meter);
-  } catch (e) {
+  const terugstorten = async (txns: readonly string[]) => {
     // Terugstorten mag nooit de oorspronkelijke fout verbergen.
-    if (reservering.txn) {
+    for (const txn of txns) {
       try {
-        await db.rpc("credits_terugstorten", { _txn: reservering.txn });
+        await db.rpc("credits_terugstorten", { _txn: txn });
       } catch (terugFout) {
         console.error(
           "credits_terugstorten mislukt",
@@ -327,6 +317,36 @@ export async function metCredits<T>(
         );
       }
     }
+  };
+
+  const aantal = Math.max(1, Math.min(10, Math.floor(opts.aantal ?? 1)));
+  const txns: string[] = [];
+  let reservering: { txn: string | null; kosten: number; saldo: number } = {
+    txn: null,
+    kosten: 0,
+    saldo: 0,
+  };
+  try {
+    for (let i = 0; i < aantal; i++) {
+      const { data, error } = await db.rpc("credits_reserveren", {
+        _user: opts.userId,
+        _feature: opts.feature,
+      });
+      if (error) throw new Error(error.message);
+      const r = data as unknown as { txn: string | null; kosten: number; saldo: number };
+      if (r.txn) txns.push(r.txn);
+      reservering = { txn: r.txn, kosten: reservering.kosten + (r.kosten ?? 0), saldo: r.saldo };
+    }
+  } catch (e) {
+    await terugstorten(txns);
+    throw vertaalFout(e);
+  }
+
+  let resultaat: T;
+  try {
+    resultaat = await run(meter);
+  } catch (e) {
+    await terugstorten(txns);
     await meet(
       {
         user_id: opts.userId,
@@ -345,9 +365,9 @@ export async function metCredits<T>(
   // Vanaf hier is de AI-taak geslaagd en al betaald (de reservering schreef af).
   // Boekhouding achteraf mag het resultaat nooit meer weggooien, anders betaalt
   // de gebruiker opnieuw voor dezelfde vraag.
-  if (reservering.txn) {
+  for (const txn of txns) {
     try {
-      await db.rpc("credits_afronden", { _txn: reservering.txn });
+      await db.rpc("credits_afronden", { _txn: txn });
     } catch (e) {
       console.error(
         "credits_afronden mislukt",

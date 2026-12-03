@@ -3,6 +3,7 @@ import { AppShell } from "@/components/AppShell";
 import { RecipeForm } from "@/components/RecipeForm";
 import { useAuth } from "@/hooks/useAuth";
 import { useLimiet } from "@/lib/limiet";
+import { isGedeeldId } from "@/lib/capture/gedeelde-foto";
 
 type NieuwSearch = {
   title?: string | undefined;
@@ -13,6 +14,8 @@ type NieuwSearch = {
   bestand?: string | undefined;
   melding?: string | undefined;
   ingekort?: string | undefined;
+  /** A-056 (M6): gedeelde foto's die de service worker even op dit toestel bewaarde. */
+  gedeeldefoto?: string | undefined;
 };
 
 export const Route = createFileRoute("/recepten/nieuw")({
@@ -24,6 +27,7 @@ export const Route = createFileRoute("/recepten/nieuw")({
     bestand: typeof search["bestand"] === "string" ? search["bestand"].slice(0, 120) : undefined,
     melding: typeof search["melding"] === "string" ? search["melding"] : undefined,
     ingekort: search["ingekort"] === "1" || search["ingekort"] === 1 ? "1" : undefined,
+    gedeeldefoto: isGedeeldId(search["gedeeldefoto"]) ? search["gedeeldefoto"] : undefined,
   }),
   head: () => ({
     meta: [

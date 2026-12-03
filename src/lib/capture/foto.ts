@@ -7,6 +7,33 @@
 
 export const MAX_FOTOS = 4;
 
+/**
+ * A-057 (M6): wat "foto's lezen met de slimme hulp" kost, vooraf in gewone taal. Per foto één
+ * keer "foto lezen" (`kostPerFoto` credits). `null` als het niets kost (gratis of testmodus).
+ */
+export function fotoLeesKost(
+  kostPerFoto: number,
+  aantal: number,
+  saldo: number | null,
+): { totaal: number; tekst: string; genoeg: boolean } | null {
+  const n = Math.max(1, Math.min(MAX_FOTOS, Math.floor(aantal)));
+  if (!(kostPerFoto > 0)) return null;
+  const totaal = kostPerFoto * n;
+  const credits = (x: number) => `${x} ${x === 1 ? "credit" : "credits"}`;
+  const basis =
+    n === 1
+      ? `Kost ${credits(totaal)}.`
+      : `Kost ${credits(totaal)}: ${credits(kostPerFoto)} per foto, ${n} foto's.`;
+  const genoeg = saldo === null || saldo >= totaal;
+  const rest =
+    saldo === null
+      ? ""
+      : genoeg
+        ? ` Je hebt er nog ${saldo}.`
+        : ` Je hebt er nog ${saldo}: haal een foto weg of lees op dit toestel.`;
+  return { totaal, tekst: basis + rest, genoeg };
+}
+
 export type Detectie = {
   rawValue: string;
   boundingBox?: { x: number; y: number; width?: number; height?: number } | null;

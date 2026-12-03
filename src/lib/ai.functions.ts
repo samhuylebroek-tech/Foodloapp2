@@ -662,6 +662,8 @@ export const importRecipeFromScreenshot = createServerFn({ method: "POST" })
         feature: "import_foto",
         cacheSleutel: fotos.map((f) => f.slice(0, 5000)).join("|"),
         model: MODEL,
+        // A-057 (M6): per foto één keer "foto lezen" (de tokenkost stijgt ook per foto).
+        aantal: fotos.length,
       },
       async (meter) => {
         const raw = await askAI(

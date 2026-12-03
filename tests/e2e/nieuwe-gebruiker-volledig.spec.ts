@@ -10,7 +10,17 @@ import type { Page } from "@playwright/test";
 import { allergenenIn } from "../../src/lib/allergenen";
 import { STARTCATALOGUS } from "../../src/lib/startcatalogus";
 import { pastBijDieet } from "../../src/lib/veiligheid";
-import { axeErnstig, expect, meldAan, nepDb, resetDemo, seedDb, test } from "./helpers";
+import { DEMO_USER_ID } from "./demo-data.mjs";
+import {
+  axeErnstig,
+  expect,
+  meldAan,
+  NEP_SUPABASE,
+  nepDb,
+  resetDemo,
+  seedDb,
+  test,
+} from "./helpers";
 
 test.describe.configure({ timeout: 300_000 });
 
@@ -234,6 +244,15 @@ const stel = (page: Page) => page.getByRole("button", { name: /^Stel mijn menu s
 test.describe("scenario's", () => {
   test.beforeEach(async ({ page }) => {
     await resetDemo();
+    // De demodata plant tot vier dagen vooruit: van donderdag tot zondag valt daar al iets in
+    // "volgende week". Deze scenario's gaan uit van een lege volgende week (BUG-236).
+    const maandag = new Date();
+    maandag.setHours(12, 0, 0, 0);
+    maandag.setDate(maandag.getDate() + ((8 - maandag.getDay()) % 7 || 7));
+    await fetch(
+      `${NEP_SUPABASE}/rest/v1/meal_plan?user_id=eq.${DEMO_USER_ID}&plan_date=gte.${maandag.toISOString().slice(0, 10)}`,
+      { method: "DELETE" },
+    );
     await meldAan(page);
   });
 

@@ -30,10 +30,12 @@ import {
   MAX_FOTOS,
   OCR_NIET_BESCHIKBAAR,
   textDetectorKlasse,
+  fotoLeesKost,
   verkleinVoorAi,
   verschuif,
 } from "@/lib/capture/foto";
 import { DEEL_MELDINGEN, isDeelMelding } from "@/lib/capture/delen";
+import { haalGedeeldeFotosEenmaal } from "@/lib/capture/gedeelde-foto";
 import { markeerNetBewaard } from "@/lib/capture/na-bewaren";
 import { toast } from "sonner";
 import { isDemoOmgeving } from "@/lib/assistent/adapter";
@@ -172,6 +174,8 @@ export function RecipeForm({
     bestand?: string | undefined;
     /** M4: melding van het deelmenu (foto, scan, oud Word …). */
     melding?: string | undefined;
+    /** A-056 (M6): id van gedeelde foto's die de service worker even op dit toestel bewaarde. */
+    gedeeldefoto?: string | undefined;
   };
   /** Geplande maaltijd (zonder recept) die na bewaren aan dit recept gekoppeld wordt. */
   koppelMaaltijd?: string | undefined;
@@ -191,9 +195,10 @@ export function RecipeForm({
     ? gedeeldeTekst.replace(gedeeldeLink, "").trim()
     : gedeeldeTekst;
   const deelMelding = isDeelMelding(gedeeld?.melding) ? gedeeld.melding : null;
+  const gedeeldeFotoId = gedeeld?.gedeeldefoto ?? null;
   const startManier: Manier = startNaam
     ? "zelf"
-    : deelMelding === "foto" || deelMelding === "scan"
+    : gedeeldeFotoId || deelMelding === "foto" || deelMelding === "scan"
       ? "foto"
       : deelMelding
         ? "bestand"
@@ -236,7 +241,8 @@ export function RecipeForm({
     Boolean(recipe) ||
       Boolean(startNaam) ||
       Boolean(gedeeldeTekst.trim() || gedeeldeLink) ||
-      Boolean(deelMelding),
+      Boolean(deelMelding) ||
+      Boolean(gedeeldeFotoId),
   );
   function setManier(m: Manier) {
     setManierRuw(m);
@@ -531,8 +537,8 @@ export function RecipeForm({
 
 
   /** Waarschuwt vooraf als het saldo te laag is. Gewone functies blijven altijd werken. */
-  function magStarten(feature: string): boolean {
-    const c = kost(feature);
+  function magStarten(feature: string, aantal = 1): boolean {
+    const c = kost(feature) * aantal;
     const saldo = credits.data?.saldo ?? 0;
     if (c > 0 && saldo < c) {
       toast.error(`Hiervoor heb je ${c} credits nodig. Je hebt er nog ${saldo}.`);
@@ -863,8 +869,33 @@ export function RecipeForm({
     }
   }
 
+  /**
+   * A-056 (M6): gedeelde foto's ophalen uit de cache van dit toestel (de service worker bewaarde
+   * ze even) en meteen wissen. Niets gevonden: de eerlijke uitleg van vroeger.
+   */
+  const [gedeeldeFotoStand, setGedeeldeFotoStand] = useState<"" | "laden" | "klaar">(
+    gedeeldeFotoId ? "laden" : "",
+  );
+  useEffect(() => {
+    if (!gedeeldeFotoId) return;
+    let weg = false;
+    void haalGedeeldeFotosEenmaal(gedeeldeFotoId).then((bestanden) => {
+      if (weg) return;
+      if (bestanden.length) {
+        voegFotosToe(bestanden);
+        setGedeeldeFotoStand("klaar");
+      } else {
+        setGedeeldeFotoStand("");
+        setImportFout({ ...DEEL_MELDINGEN.foto, alternatieven: [] });
+      }
+    });
+    return () => {
+      weg = true;
+    };
+  }, [gedeeldeFotoId]);
+
   /** M4: foto's toevoegen aan de lijst (hoogstens MAX_FOTOS); lezen gebeurt pas na een tik. */
-  function voegFotosToe(lijst: FileList | null) {
+  function voegFotosToe(lijst: FileList | readonly File[] | null) {
     const nieuw = [...(lijst ?? [])].filter((f) => isAfbeelding(f));
     if (lijst && lijst.length && !nieuw.length) {
       toast.error("Kies een foto (jpg of png)");
@@ -948,7 +979,8 @@ export function RecipeForm({
       );
       return;
     }
-    if (!magStarten("import_foto")) return;
+    // A-057 (M6): per foto één keer "foto lezen".
+    if (!magStarten("import_foto", fotos.length)) return;
     setFotosBezig("ai");
     setScreenshotBezig(true);
     try {
@@ -2003,6 +2035,19 @@ export function RecipeForm({
                   echt gelezen; in de echte app doet de foto-herkenning dat (kost credits).
                 </p>
               ) : null}
+              {gedeeldeFotoStand ? (
+                <p
+                  role="status"
+                  data-testid="gedeelde-foto"
+                  className="rounded-2xl border border-primary/40 bg-secondary p-4 text-base"
+                >
+                  {gedeeldeFotoStand === "laden"
+                    ? "Je gedeelde foto wordt opgehaald…"
+                    : fotos.length === 1
+                      ? "Je gedeelde foto staat klaar. Kies hieronder hoe Foodlo ze leest; je kijkt het recept daarna na."
+                      : "Je gedeelde foto's staan klaar. Kies hieronder hoe Foodlo ze leest; je kijkt het recept daarna na."}
+                </p>
+              ) : null}
               <div>
                 <p className="text-base font-semibold">Een recept op papier of scherm</p>
                 <p className="text-base text-muted-foreground">
@@ -2152,6 +2197,29 @@ export function RecipeForm({
                         : "Lees de foto met de slimme hulp"}
                       {fotoTestmodus ? " (testmodus)" : ""}
                     </Button>
+                    {(() => {
+                      // A-057 (M6): vooraf zeggen wat het kost (per foto).
+                      if (fotoTestmodus)
+                        return (
+                          <p
+                            className="text-[0.95rem] text-muted-foreground"
+                            data-testid="foto-kost"
+                          >
+                            Testmodus: kost geen credits. In de echte app kost elke foto één keer
+                            "foto lezen".
+                          </p>
+                        );
+                      const k = fotoLeesKost(
+                        kost("import_foto"),
+                        fotos.length,
+                        credits.data?.saldo ?? null,
+                      );
+                      return k ? (
+                        <p className="text-[0.95rem] text-muted-foreground" data-testid="foto-kost">
+                          {k.tekst}
+                        </p>
+                      ) : null;
+                    })()}
                   </div>
                 ) : null}
               </div>

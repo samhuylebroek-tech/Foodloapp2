@@ -481,10 +481,16 @@ test("kookstand met je stem: pas na toestemming; volgende, vorige en timer", asy
 
   await zeg(page, "volgende");
   await expect(page.getByText(/^Stap 1 van \d+$/)).toBeVisible();
-  await zeg(page, "volgende stap");
-  await expect(page.getByText(/^Stap 2 van \d+$/)).toBeVisible();
-  await zeg(page, "vorige");
-  await expect(page.getByText(/^Stap 1 van \d+$/)).toBeVisible();
+  // Terwijl Foodlo de nieuwe stap voorleest, luistert het niet (anders hoort het zichzelf). Een
+  // opdracht in dat korte moment valt weg; zoals een mens herhalen we ze dan.
+  await expect(async () => {
+    await zeg(page, "volgende stap");
+    await expect(page.getByText(/^Stap 2 van \d+$/)).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
+  await expect(async () => {
+    await zeg(page, "vorige");
+    await expect(page.getByText(/^Stap 1 van \d+$/)).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
   await zeg(page, "timer 2 minuten");
   await expect(page.getByRole("list", { name: "Lopende timers" })).toBeVisible();
   await expect(page.getByText("Gehoord: “timer 2 minuten”")).toBeVisible();

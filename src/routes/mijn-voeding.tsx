@@ -242,19 +242,19 @@ function MijnVoedingPagina() {
 
         <div className="paneel flex flex-wrap items-start gap-3 p-4">
           <Lock className="mt-0.5 size-6 shrink-0 text-primary" aria-hidden />
-          <div className="min-w-0 flex-1 hyphens-auto">
-            <p className="text-lg font-semibold">{BELOFTE}</p>
-            {account ? (
-              <p className="mt-1 text-base text-muted-foreground">
-                Op je account bewaard met je toestemming van{" "}
-                {toestemmingDatum(account.toestemming_op)}.
-              </p>
-            ) : (
-              <p className="mt-1 text-base text-muted-foreground">
-                Nu staan je keuzes alleen op dit toestel.
-              </p>
-            )}
-          </div>
+          <p className="min-w-0 flex-1 text-lg font-semibold">{BELOFTE}</p>
+          {/* M6: over de volle breedte (niet naast het slot), zodat "toestemming van …" bij
+              200 % niet midden in een woord afbreekt. */}
+          {account ? (
+            <p className="basis-full text-base text-muted-foreground" data-testid="voeding-toestemming">
+              Op je account bewaard met je toestemming van{" "}
+              <span className="whitespace-nowrap">{toestemmingDatum(account.toestemming_op)}</span>.
+            </p>
+          ) : (
+            <p className="basis-full text-base text-muted-foreground">
+              Nu staan je keuzes alleen op dit toestel.
+            </p>
+          )}
           <p
             data-testid="voeding-stand"
             className={`flex basis-full items-start gap-2 rounded-2xl px-3 py-1 text-base font-semibold ${

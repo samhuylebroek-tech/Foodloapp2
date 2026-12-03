@@ -473,3 +473,44 @@ export function DagVoorstelKaart({
     </li>
   );
 }
+
+/**
+ * A-010 — Foodlo stelt zelf een restjesdag voor als je geregistreerde restjes hebt die op een
+ * dag van deze periode nog goed zijn. Eén tik zet die dag op "Restjesdag" (terug te draaien met
+ * de knop van die dag). Alleen namen en porties, geen gezondheidsgegevens.
+ */
+export function RestjesdagVoorstel({
+  datum,
+  restjes,
+  onKies,
+}: {
+  datum: string;
+  restjes: readonly { id: string; titel: string; porties: number }[];
+  onKies: () => void;
+}) {
+  const dag = labelVoor(datum).split(" ")[0] ?? labelVoor(datum);
+  return (
+    <section
+      aria-labelledby="restjesdag-voorstel-titel"
+      className="paneel space-y-3 p-4"
+      data-testid="restjesdag-voorstel"
+      data-datum={datum}
+    >
+      <h3 id="restjesdag-voorstel-titel" className="flex items-start gap-2 text-lg font-bold">
+        <Soup className="mt-0.5 size-6 shrink-0 text-primary" aria-hidden />
+        <span className="min-w-0">Nog restjes? Maak {dag} een restjesdag</span>
+      </h3>
+      <p className="text-base">
+        Je hebt nog{" "}
+        {restjes
+          .map((r) => `${r.titel} (${r.porties} ${r.porties === 1 ? "portie" : "porties"})`)
+          .join(", ")}
+        . Op {labelVoor(datum)} is dat meestal nog goed. Dan kook je die dag niet en komt er niets
+        op je lijst.
+      </p>
+      <Button variant="outline" className="h-auto min-h-14 py-2 text-base" onClick={onKies}>
+        Ja, {dag} wordt een restjesdag
+      </Button>
+    </section>
+  );
+}

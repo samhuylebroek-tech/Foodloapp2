@@ -11,7 +11,7 @@ import { useVoorstelBronnen } from "@/hooks/useVoorstelBronnen";
 import { alleRijen } from "@/lib/pagineer";
 import { moeilijkheidVan } from "@/lib/planner/apparatuur";
 import { aanvulKandidaten, startNaarBron } from "@/lib/planner/bronnen";
-import { haalMakerRecepten } from "@/lib/planner/bronnen-db";
+import { haalIdeeRecepten, haalMakerRecepten } from "@/lib/planner/bronnen-db";
 import { STARTCATALOGUS } from "@/lib/startcatalogus";
 import type { PlanKandidaat } from "@/lib/planner/engine";
 import type { Recipe } from "@/lib/types";
@@ -116,6 +116,14 @@ export function useAanvulKandidaten(
     retry: 1,
     queryFn: () => haalMakerRecepten(user!.id),
   });
+  // M6: ideeën uit Ontdek (tabel) met hoeveelheden tellen ook mee.
+  const ideeen = useQuery({
+    queryKey: ["planner-ideeen"],
+    enabled: !!user && aan,
+    staleTime: 10 * 60_000,
+    retry: 1,
+    queryFn: haalIdeeRecepten,
+  });
   const titels = eigenTitels.join("|");
   const kandidaten = useMemo(
     () =>
@@ -124,10 +132,14 @@ export function useAanvulKandidaten(
             eigenTitels: titels ? titels.split("|") : [],
             catalogus: CATALOGUS_BRON,
             makers: makers ?? [],
+            ideeen: ideeen.data ?? [],
           })
         : [],
-    [aan, titels, makers],
+    [aan, titels, makers, ideeen.data],
   );
-  // Lukt het ophalen van makers niet, dan gaat het verder met de catalogus alleen.
-  return { kandidaten, klaar: !aan || isSuccess || isError };
+  // Lukt het ophalen van makers of ideeën niet, dan gaat het verder met de catalogus alleen.
+  return {
+    kandidaten,
+    klaar: !aan || ((isSuccess || isError) && (ideeen.isSuccess || ideeen.isError)),
+  };
 }

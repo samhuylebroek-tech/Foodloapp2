@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { tekstUitDetecties, textDetectorKlasse, verschuif } from "@/lib/capture/foto";
+import { fotoLeesKost, tekstUitDetecties, textDetectorKlasse, verschuif } from "@/lib/capture/foto";
 import { leesReceptTekst } from "@/lib/recept-tekst";
 
 const blok = (rawValue: string, x: number, y: number, height = 20) => ({
@@ -48,5 +48,30 @@ describe("volgorde van de foto's", () => {
     expect(verschuif(["a", "b", "c"], 0, 1)).toEqual(["b", "a", "c"]);
     expect(verschuif(["a", "b"], 0, -1)).toEqual(["a", "b"]);
     expect(verschuif(["a", "b"], 1, 1)).toEqual(["a", "b"]);
+  });
+});
+
+describe("A-057: kost per foto, vooraf gezegd", () => {
+  it("per foto één keer 'foto lezen'", () => {
+    expect(fotoLeesKost(3, 1, 20)).toEqual({
+      totaal: 3,
+      tekst: "Kost 3 credits. Je hebt er nog 20.",
+      genoeg: true,
+    });
+    expect(fotoLeesKost(3, 4, 20)?.tekst).toBe(
+      "Kost 12 credits: 3 credits per foto, 4 foto's. Je hebt er nog 20.",
+    );
+  });
+
+  it("te weinig credits: zegt wat je kan doen", () => {
+    const k = fotoLeesKost(3, 4, 10);
+    expect(k?.genoeg).toBe(false);
+    expect(k?.tekst).toContain("haal een foto weg of lees op dit toestel");
+  });
+
+  it("gratis of onbekend saldo", () => {
+    expect(fotoLeesKost(0, 4, 5)).toBeNull();
+    expect(fotoLeesKost(1, 1, null)).toEqual({ totaal: 1, tekst: "Kost 1 credit.", genoeg: true });
+    expect(fotoLeesKost(2, 9, null)?.totaal).toBe(8);
   });
 });
