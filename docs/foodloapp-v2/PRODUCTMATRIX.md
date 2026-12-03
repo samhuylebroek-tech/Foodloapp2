@@ -366,3 +366,17 @@ Per module de stand zoals in `docs/foodlo/EINDSTAND-V2.md` (**werkt** = ook met 
 | Stap ↔ ingrediënt via hoofdwoord (A-023) | Gebouwd, getest | stap-ingredienten.test, m5-afronding.spec |
 | Deelmenu: grens op uitpakken (S-14) | Gebouwd, getest | inpakken.test |
 | Premium | Alleen onderzoek + voorstel, niets achter een betaalmuur | PREMIUM-ONDERZOEK.md |
+
+### M6 (3 dec 2026)
+| Wat | Stand | Bewijs |
+|---|---|---|
+| Variatie over drie weken: zelfde gerecht en eiwit zakken, "al twee weken geen …" (A-010) | Gebouwd, getest; werkt zonder migratie | variatie-weken.test, m6-afronding.spec |
+| Restjesdag voorstellen met de geregistreerde restjes, ongedaan maken (A-010) | Gebouwd, getest | variatie-weken.test, m6-afronding.spec |
+| Ideeën uit Ontdek als plannerbron, alleen met hoeveelheden (≥ 60 %) | Gebouwd, getest | variatie-weken.test (bronnen) |
+| Gedeelde foto via het deelmenu komt aan (service worker, op het toestel, 10 min) (A-056) | Gebouwd, getest in Chromium; echte Android/iOS niet getest | gedeelde-foto.test, m6-afronding.spec |
+| Foto lezen per foto aangerekend, kost vooraf in gewone taal (A-057) | Gebouwd, getest; prijs en daglimiet = beslissing Sam | credits.server.test, foto.test |
+| Vraag Foodlo onthoudt het gesprek per tabblad, zonder voorstellen en gezondheidsberichten, gewist bij afmelden | Gebouwd, getest | gesprek-sessie.test, m6-afronding.spec |
+| Weekoverzicht desktop: lege vakken compact "Nog vrij" (A-008, BUG-232) | Gebouwd, getest | m6-afronding.spec |
+| Eén lijst = geen kiezer (A-029) | Bewezen | m6-afronding.spec |
+| Demodata compleet (A-045) | Bewezen | tests/demo/demodata.test |
+| 200 %: "toestemming van …" en kop kookstand (BUG-233/234) | Gebouwd | schermen, a11y |

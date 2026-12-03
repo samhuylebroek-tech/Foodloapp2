@@ -131,3 +131,26 @@ Op volgorde van wat de lancering het meest blokkeert. De nummers #1–#33 komen 
 - **Geen afhankelijkheden bijgewerkt** ondanks 5 "high"-meldingen (`bun audit`): bun.lock mocht niet veranderen;
   advies zod 4 (P2) in SECURITY-REVIEW-V2.
 
+
+## 2026-12-03 — M6 Alles afwerken wat zonder externe toegang kan
+- **Variatie over 3 weken (A-010) is een zachte regel.** Hetzelfde gerecht in de vorige 14 dagen: −8, 15–21
+  dagen: −5; hetzelfde eiwit vaker dan 3 keer in 14 dagen zakt; een eiwit dat al twee weken niet op het menu
+  stond krijgt +1,5 met de reden "Afwisseling: al twee weken geen …" (alleen als het menu echt twee weken
+  teruggaat). Veiligheid en mee-eters blijven harde filters; een dag blijft nooit leeg door variatie.
+- **Restjesdag voorstellen, niet opleggen.** Foodlo toont één kaart "Nog restjes? Maak … een restjesdag" met de
+  geregistreerde restjes (zelfde veiligheidsregel als op Vandaag); pas na een tik wordt die dag een restjesdag,
+  met ongedaan maken. Zonder registratie veronderstelt Foodlo geen restjes.
+- **Ideeën uit Ontdek (`inspiration_recipes`) tellen mee als plannerbron**, alleen met een ingrediëntenlijst waarvan
+  minstens 60 % een hoeveelheid heeft (anders klopt kost en lijst niet; zonder lijst geen allergiecontrole).
+  Volgorde bij gelijke titel: maker > idee > catalogus. Label "Nieuw voor jou".
+- **Gedeelde foto (A-056) blijft op het toestel.** De service worker vangt alleen POST `/api/delen` met foto's op,
+  bewaart ze in de cache `foodlo-gedeeld-v1` (hoogstens 4, 15 MB, 10 minuten) en "Nieuw recept" haalt ze op en
+  wist ze. Tekst, links en documenten gaan zoals voorheen naar de server. Zonder service worker: de eerlijke melding.
+- **Per foto aanrekenen (A-057)** met de bestaande `credits_reserveren` (N keer, alles terug bij een fout): geen
+  migratie. Gevolg: 4 foto's tellen 4 keer mee voor de daglimiet van "foto lezen". Vooraf staat de kost in gewone
+  taal onder de knop.
+- **Vraag Foodlo onthoudt het gesprek per tabblad** (sessionStorage), zonder voorstellen ("Doe maar" na herladen kan
+  verouderd zijn) en zonder berichten over allergie, dieet of gezondheid (eigen woordenlijst; de strengere
+  AI-filter `voorAI` en A-054 blijven ongewijzigd). Gewist bij afmelden.
+- **Kookstand bij heel grote tekst:** de kop staat dan niet vast (zelfde maat als BUG-205), zodat niets erachter
+  verdwijnt.

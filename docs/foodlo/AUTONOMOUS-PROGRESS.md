@@ -206,17 +206,17 @@ niet in `main`, geen productie). Vervolgwerk in draft PR #2 naar `v2/dev`. Alles
 
 ## Beperkingen, schuld en risico's
 - Kolomstandaard `profiles.onboarding_klaar` in productie aangenomen als `false` (niet nagekeken, N-2).
-- Ideeën uit de tabel `inspiration_recipes` tellen (nog) niet mee als plannerkandidaat; alleen de statische catalogus.
+- Ideeën uit de tabel `inspiration_recipes` tellen sinds M6 mee als plannerkandidaat, alleen met hoeveelheden (≥ 60 %).
 - Lijstinstelling, aanvulschakelaar en kennismaking staan op het toestel (geen migratie).
 - Telefoonbrede volledige E2E-run niet herhaald in M1 (alleen gerichte specs); WebKit niet beschikbaar.
 - M2: een venster dat open staat sluit als je allergieën intussen op een ander toestel veranderen
   (bewust: veiligheid boven gemak). De nep-databank kent geen realtime: synchronisatie = opnieuw laden
   bij terugkeer/elke 2 min. Echte twee-toestellen-test op staging nog niet gedaan.
-- M2: kopregel "toestemming van …" kan bij 200 % nog midden in een woord afbreken (smal kader naast het slot).
+- M2: kopregel "toestemming van …" brak bij 200 % midden in een woord → opgelost in M6 (BUG-233).
 - M3: `voorAI` is streng (A-054): vragen met "pasta", "brood" e.d. bereiken een taalmodel nooit.
-- M3: het gesprek leeft per sessie (niet bewaard na herladen); vervolgvragen werken binnen één bezoek.
+- M3: het gesprek blijft sinds M6 bewaard na herladen (sessionStorage van het tabblad, zonder voorstellen en gezondheidsberichten, gewist bij afmelden).
 - M3: recept aanpassen op een recept uit de Foodlo-keuken vraagt eerst te bewaren; makerrecepten gaan wel (kopie).
-- M4: meerdere foto's kosten één keer "foto lezen" (A-057); gedeelde foto komt niet mee via het deelmenu (A-056);
+- M4: sinds M6 kost elke foto één keer "foto lezen" (A-057) en komt een gedeelde foto mee via het deelmenu (A-056);
   spraak in Chrome gaat via Google (A-058, privacy-review). Gescande PDF's worden niet op het toestel gelezen.
 
 ## Testresultaten (echte aantallen, M5)
@@ -232,3 +232,14 @@ niet in `main`, geen productie). Vervolgwerk in draft PR #2 naar `v2/dev`. Alles
 Geen enkele externe dienst echt getest. Technisch klaar en gedocumenteerd (`CONFIGURATIE-HANDLEIDING.md`): staging-
 Supabase, auth, opslag, AI-staging met kostenlimiet, web push (VAPID), e-mail. Testmodus: winkels, betalen, weer.
 Wacht op Sam: staging-Supabase + back-up (dan runbook 0009 → 0010 → 0027), AI-sleutel met kostenlimiet.
+
+## M6 (3 dec 2026) — alles wat zonder externe toegang kan
+Gebouwd: variatie over drie weken + restjesdag-voorstel (A-010), gedeelde foto via het deelmenu (A-056), kost per foto
+(A-057), ideeën uit Ontdek als plannerbron (alleen met hoeveelheden), Vraag Foodlo onthoudt het gesprek per tabblad,
+200 %-fixes (BUG-233/234/237), desktop-weekoverzicht compact (BUG-232). Audit: **VERIFIED 47 · FIXED 4 · OPEN 0 · GRIJS 8**.
+
+Testresultaten (echte aantallen): tsc 0; vitest **128 bestanden / 1632** groen; build exit 0; lint-ratchet 0 ✗;
+PGlite **43/43**. E2E: telefoon 144 + 87 groen, 1 testfout door de weekdag (BUG-236) → spec 6/6; desktop 298 groen,
+2 rood → stemtest robuuster 8/8, `recept-volgorde` 4/4 (BUG-238 open, eenmalig); mobiel-360 62/62; mobiel-390 114
+groen (4 overgeslagen); tablet-768 72/72; na de weerfix 18/18. Schermen vóór/na: `schermen/voor-m6` en
+`schermen/actueel/README.md`. Beslissingen voor Sam: `EINDRAPPORT-AUTONOOM.md` §3a.

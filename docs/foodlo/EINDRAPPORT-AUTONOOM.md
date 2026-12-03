@@ -1,7 +1,7 @@
-# Eindrapport autonome missie Foodlo V2 (M1–M5)
+# Eindrapport autonome missie Foodlo V2 (M1–M6)
 
-Stand 2 dec 2026, branch `claude/sleepy-euler-eghoc3`. **PR #1 is samengevoegd in `v2/dev`** (merge 0298850, met
-GO van de eigenaar en groene CI) — niet in `main`, geen productie-uitrol. Het vervolgwerk (M5) staat in draft PR #2
+Stand 3 dec 2026 (M6), branch `claude/sleepy-euler-eghoc3`. **PR #1 is samengevoegd in `v2/dev`** (merge 0298850, met
+GO van de eigenaar en groene CI) — niet in `main`, geen productie-uitrol. Het vervolgwerk (M5 en M6) staat in draft PR #2
 naar `v2/dev`. Alles is getest tegen de nep-databank (`npm run demo`) en PGlite. **Er is geen enkele echte externe
 dienst getest**: geen echte Supabase, geen AI-sleutel, geen betaalprovider, geen echte winkel, weer, e-mail of push.
 
@@ -12,6 +12,7 @@ dienst getest**: geen echte Supabase, geen AI-sleutel, geen betaalprovider, geen
 | M2 Allergieën op al je toestellen | Account eerst, toestel als terugval, toestemming vóór overzetten, samenvoegen bij gelijktijdig bewaren | ja (2 browsers) | **na 0009/0010 op staging** (GO), servercheck lid met account na 0028 (geen akkoord) |
 | M3 Vraag Foodlo | Eén ingang met schermcontext, regels zonder AI, "Doe maar" + ongedaan maken, geheugen | ja | taalhulp na AI-sleutel (staging) |
 | M4 Foodlo Capture | PDF, Word, meerdere foto's, inspreken, links zonder AI, deelmenu, kookstand met je stem | ja (nabootsing) | echte sites/AI/toestellen niet getest |
+| M6 Alles zonder externe toegang | Variatie over drie weken en een restjesdag-voorstel, gedeelde foto komt aan via het deelmenu, kost per foto vooraf, Vraag Foodlo onthoudt het gesprek, ideeën uit Ontdek in de planner, 200 %-fixes | ja (E2E) | werkt zonder migratie; echte toestellen niet getest |
 | M5 Afronding | Eén terugknop met bestemming, "Oplossen" op de weekkaart, keukenmaten op de lijst, eerlijke voorraadtekst, Gezin bij 200 %, stap ↔ vlees, demodata, migratierepetitie, security | ja | app-code werkt meteen; migraties wachten op staging |
 
 ## 2. Wat getest is (echte aantallen, 2 dec 2026)
@@ -47,14 +48,52 @@ dienst getest**: geen echte Supabase, geen AI-sleutel, geen betaalprovider, geen
 - **Niet getest:** echte Supabase/staging, echte AI, echte sites, echte toestellen (Android/iOS, TextDetector,
   spraak), WebKit/Safari, schermlezers (VoiceOver/TalkBack), Lighthouse.
 
+## 2a. Wat getest is in M6 (echte aantallen, 3 dec 2026)
+- **tsc** 0 fouten (exit 0). **vitest** 128 bestanden, **1632/1632** groen (nieuw: variatie-weken 17, gedeelde-foto 5,
+  gesprek-sessie 6, demodata 4, credits +4, foto +3). **build** exit 0. **lint-ratchet** (origin/v2/dev) 0 ✗.
+  **PGlite** `tests/rls/alles.mjs` **43/43** (exit 0).
+- **E2E regressie** (51 specfilters), één run tegelijk:
+  - telefoon: 144 groen, toen 1 rood (`nieuwe-gebruiker-volledig` "drukke week"): de demodata plant tot vier dagen
+    vooruit, dus van donderdag tot zondag stond "volgende week" al deels vol (BUG-236, testfout, bestond al) →
+    test wist eerst die plannen → spec **6/6**; rest van telefoon **87/87** (exit 0).
+  - desktop: **298 groen, 2 rood, 1 overgeslagen** (exit 1). Rood 1: stemtest in de kookstand — een opdracht tijdens het
+    voorlezen valt weg (bestaand gedrag, wedloop in de test) → test herhaalt de opdracht zoals een mens: **8/8**
+    (telefoon + desktop, 4× elk). Rood 2: `recept-volgorde` bleef één keer op "Klopt alles?" → daarna **4/4** (BUG-238,
+    open, niet reproduceerbaar).
+  - mobiel-360 **62/62**; mobiel-390 (a11y, kernflow, kringloop, lijst, breedtes, kwaliteit, navigatie, personas,
+    reis, vandaag, weekmenu-lijst, winkelmodus) **114 groen, 4 overgeslagen**; tablet-768 **72/72**; desktop personas +
+    recept-volgorde (2×) **10 groen, 12 overgeslagen** (persona's per breedte); alle exit 0.
+  - na de weerfix (BUG-237): `slimme-planner` + `m6-afronding` telefoon + desktop **18/18**.
+- **Schermen** `npm run schermen` vóór (zelfde branch, vóór M6) en na: 8 beelden veranderd (week samenstellen,
+  assistent, vandaag, week — de laatste twee alleen door de datum). Zelf bekeken op 390 px licht en Extra duidelijk;
+  apart 200 % voor Mijn allergieën, kookstand, Stel je week samen en Nieuw recept. Gevonden: weertekst brak letter per
+  letter bij 200 % (BUG-237, bestond al) → opgelost. Galerij: `docs/foodloapp-v2/schermen/actueel/README.md`
+  (voor-beelden in `schermen/voor-m6`).
+- **Niet getest:** echte Android/iOS-deelmenu (alleen Chromium met echte service worker), echte credits-databank,
+  WebKit/Safari, schermlezers.
+
 ## 3. Audit-ID's (59)
-VERIFIED 41 · FIXED 7 · OPEN 2 · GRIJS 9 (details: `AUDIT-BEVINDINGEN.json`, veld `m5`).
-- **OPEN (app):** A-010 (restjesdag en variatie over weken), A-056 (gedeelde foto via het deelmenu).
-- **FIXED, bewijs ontbreekt nog:** A-008, A-029 (geen aparte test), A-011 (toestel met TextDetector), A-016
-  (Android), A-035 (staging), A-045 (deels), A-058 (tekst privacyverklaring door de eigenaar).
-- **GRIJS (extern/akkoord):** A-012, A-034 (staging/AI-sleutel), A-036 (0027 op staging), A-046 (beslissing
-  premium), A-047 (0008/0021), A-048 (betaalprovider), A-052 (0028), A-054 (privacy-review), A-057 (meting).
-- **Nieuw in M5:** A-059 (0002 brak latere voorstellen; opgelost in het voorstel, VERIFIED op PGlite).
+**M6: VERIFIED 47 · FIXED 4 · OPEN 0 · GRIJS 8** (was VERIFIED 41 · FIXED 7 · OPEN 2 · GRIJS 9; details:
+`AUDIT-BEVINDINGEN.json`, veld `m6`).
+- **Nieuw VERIFIED in M6:** A-010 (variatie en restjesdag), A-056 (gedeelde foto), A-057 (kost per foto), A-008
+  (lege vakken, ook desktop), A-029 (één lijst = geen kiezer), A-045 (demodata).
+- **FIXED (bewijs vraagt externe toegang):** A-011 (toestel met TextDetector), A-016 (Android), A-035 (staging),
+  A-058 (tekst privacyverklaring door de eigenaar).
+- **GRIJS (extern/akkoord):** A-012, A-034 (staging/AI-sleutel), A-036 (0027 op staging), A-046 (premium), A-047
+  (0008/0021), A-048 (betaalprovider), A-052 (0028), A-054 (privacy-review).
+
+## 3a. Beslissingen voor Sam
+1. **Privacyfilter voor AI (A-054):** de filter is nu streng ("pasta", "brood" bereiken nooit een taalmodel). Versoepelen
+   vraagt een privacy-review en jouw akkoord.
+2. **zod en bun.lock:** zod 3 heeft een "high"-melding; bijwerken verandert `bun.lock`. Mag dat?
+3. **Lovable-AI:** `FOODLO_AI_ASSISTENT_LOVABLE` blijft uit. Aanzetten = gegevens naar de Lovable-gateway.
+4. **Migraties:** GO voor 0009/0010/0027 alleen op staging, zodra er een staging-Supabase + back-up is. Geen akkoord
+   voor 0026, 0028, 0006, 0008, 0013, 0015–0019, 0021, 0025 en de rest.
+5. **Premium (A-046):** nog niets achter een betaalmuur; keuze van wat premium wordt en welke betaalprovider (A-048).
+6. **Prijs per foto en daglimiet (A-057):** nu kost elke foto één keer "foto lezen" en telt elke foto mee voor de
+   daglimiet. Wil je een korting vanaf de tweede foto of een hogere limiet?
+7. **Privacyverklaring (A-058):** tekst over spraak in Chrome (gaat via Google) nalezen en goedkeuren.
+8. **Gedeelde foto (A-056):** blijft hoogstens 10 minuten op het toestel. Goed zo?
 
 ## 4. Dertig modules
 | Module | Werkt (demo) | Test | Rest |

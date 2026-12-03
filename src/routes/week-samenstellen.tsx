@@ -878,7 +878,7 @@ function Samenstellen({ week, eerste = false }: { week: string | undefined; eers
           className="paneel flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3"
           data-testid="weer-seizoen"
         >
-          <p className="min-w-0 flex-1 text-[0.95rem]">
+          <p className="min-w-0 flex-1 basis-64 text-[0.95rem]">
             {weerF.tekst}
             {weerF.test ? " (testgegevens, geen echte weerdienst)" : ""}
             {weerF.stand === "weer" ? " Geldt voor vandaag tot overmorgen." : ""}

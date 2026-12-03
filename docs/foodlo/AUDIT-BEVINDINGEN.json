@@ -35,6 +35,12 @@
         "tests": "planner/bronnen.test, nieuwe-gebruiker-volledig.spec",
         "reden": "",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "VERIFIED",
+        "tests": "planner/bronnen.test, nieuwe-gebruiker-volledig.spec",
+        "reden": "",
+        "datum": "2026-12-02"
       }
     },
     {
@@ -59,6 +65,12 @@
         "tests": "verbeteringen-planner.spec, planner.test",
         "reden": "\"Dit menu ≈ € … voor 2 van 7 dagen\"",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "VERIFIED",
+        "tests": "verbeteringen-planner.spec, planner.test",
+        "reden": "\"Dit menu ≈ € … voor 2 van 7 dagen\"",
+        "datum": "2026-12-02"
       }
     },
     {
@@ -78,6 +90,12 @@
       "commit": "0421f9d",
       "herstel": "Per lege dag 'Voor Gust passen 3 van je 9 recepten'; bovenaan samenvatting met drie uitwegen.",
       "m5": {
+        "stand": "VERIFIED",
+        "tests": "planner.test, verbeteringen-planner.spec",
+        "reden": "",
+        "datum": "2026-12-02"
+      },
+      "m6": {
         "stand": "VERIFIED",
         "tests": "planner.test, verbeteringen-planner.spec",
         "reden": "",
@@ -106,6 +124,12 @@
         "tests": "verbeteringen-planner.spec (\"Nu al op je lijst zetten?\")",
         "reden": "",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "VERIFIED",
+        "tests": "verbeteringen-planner.spec (\"Nu al op je lijst zetten?\")",
+        "reden": "",
+        "datum": "2026-12-02"
       }
     },
     {
@@ -126,6 +150,12 @@
       "commit": "e82f484",
       "herstel": "Eerste gerecht boven de vouw op 390 px (licht); kostkaart onder de dag, weekband in één rij.",
       "m5": {
+        "stand": "VERIFIED",
+        "tests": "verbeteringen-v2.spec, schermen 390 px (licht-02-week)",
+        "reden": "",
+        "datum": "2026-12-02"
+      },
+      "m6": {
         "stand": "VERIFIED",
         "tests": "verbeteringen-v2.spec, schermen 390 px (licht-02-week)",
         "reden": "",
@@ -153,6 +183,12 @@
         "tests": "kringloop.spec (\"Zet wat je nodig hebt op je lijst\")",
         "reden": "",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "VERIFIED",
+        "tests": "kringloop.spec (\"Zet wat je nodig hebt op je lijst\")",
+        "reden": "",
+        "datum": "2026-12-02"
       }
     },
     {
@@ -170,6 +206,12 @@
       "veiligInAppCode": true,
       "screenshot": "docs/foodlo/audit-schermen/17-week-hele-week-veel-knoppen.jpg",
       "m5": {
+        "stand": "VERIFIED",
+        "tests": "m5-afronding.spec test 5 (telefoon + desktop)",
+        "reden": "Weekkaart: melding + één knop \"Oplossen\"; de keuzes pas daarna. Vandaag en recept tonen de keuzes meteen.",
+        "datum": "2026-12-02"
+      },
+      "m6": {
         "stand": "VERIFIED",
         "tests": "m5-afronding.spec test 5 (telefoon + desktop)",
         "reden": "Weekkaart: melding + één knop \"Oplossen\"; de keuzes pas daarna. Vandaag en recept tonen de keuzes meteen.",
@@ -198,6 +240,12 @@
         "tests": "schermen 390 px (licht-02-week: \"Nog vrij: + Ontbijt\")",
         "reden": "Geen aparte geautomatiseerde test voor de compacte lege vakken.",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "VERIFIED",
+        "tests": "m6-afronding.spec 'A-008' (desktop 1280: lege vakken < 60 px, elk gepland gerecht boven de vouw; telefoon: 'Nog vrij')",
+        "reden": "M6: het desktopraster had nog grote lege vakken (72 px) bovenaan (BUG-232); nu kleine knoppen 'Nog vrij' onderaan elke kolom.",
+        "datum": "2026-12-03"
       }
     },
     {
@@ -225,6 +273,12 @@
         "tests": "planner/bronnen.test",
         "reden": "",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "VERIFIED",
+        "tests": "planner/bronnen.test",
+        "reden": "",
+        "datum": "2026-12-02"
       }
     },
     {
@@ -245,6 +299,12 @@
         "tests": "—",
         "reden": "Deels: sterren sturen de score (M2), variatie binnen één week (M1). Open: restjesdag automatisch voorstellen, variatie over 2–3 weken.",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "VERIFIED",
+        "tests": "variatie-weken.test.ts (variatieOverWeken 7, restjesdagVoorstel 5); m6-afronding.spec 'restjesdag' + 'vorige weken'",
+        "reden": "Variatie over 3 weken (zelfde gerecht en eiwit zakken, 'Afwisseling: al twee weken geen vis') en Foodlo stelt zelf een restjesdag voor met je geregistreerde restjes. Sterren sturen al sinds M2. Prijzen blijven richtprijzen (geen winkel).",
+        "datum": "2026-12-03"
       }
     },
     {
@@ -269,6 +329,12 @@
         "datum": "2026-12-02"
       },
       "m5": {
+        "stand": "FIXED",
+        "tests": "foto.test, capture-bronnen.spec 4–5",
+        "reden": "VERIFIED pas op een echt toestel met TextDetector; AI-lezing wacht op de AI-sleutel (staging).",
+        "datum": "2026-12-02"
+      },
+      "m6": {
         "stand": "FIXED",
         "tests": "foto.test, capture-bronnen.spec 4–5",
         "reden": "VERIFIED pas op een echt toestel met TextDetector; AI-lezing wacht op de AI-sleutel (staging).",
@@ -299,6 +365,12 @@
         "tests": "links.test, capture-bronnen.spec 8–9 (testpagina's)",
         "reden": "Echte sites alleen op staging (20 links per bron, CONFIGURATIE-HANDLEIDING).",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "GRIJS",
+        "tests": "links.test, capture-bronnen.spec 8–9 (testpagina's)",
+        "reden": "Echte sites alleen op staging (20 links per bron, CONFIGURATIE-HANDLEIDING).",
+        "datum": "2026-12-02"
       }
     },
     {
@@ -321,6 +393,12 @@
         "datum": "2026-12-02"
       },
       "m5": {
+        "stand": "VERIFIED",
+        "tests": "bestanden.test, spraak.test, foto.test, capture-bronnen.spec 1–7",
+        "reden": "",
+        "datum": "2026-12-02"
+      },
+      "m6": {
         "stand": "VERIFIED",
         "tests": "bestanden.test, spraak.test, foto.test, capture-bronnen.spec 1–7",
         "reden": "",
@@ -349,6 +427,12 @@
         "tests": "recept-tekst.test",
         "reden": "",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "VERIFIED",
+        "tests": "recept-tekst.test",
+        "reden": "",
+        "datum": "2026-12-02"
       }
     },
     {
@@ -369,6 +453,12 @@
       "commit": "0c4ca45",
       "herstel": "Eerst de keuze + naam; het lange formulier na 'Zelf typen', een naam of inlezen.",
       "m5": {
+        "stand": "VERIFIED",
+        "tests": "verbeteringen-v2.spec, kernflow.spec",
+        "reden": "",
+        "datum": "2026-12-02"
+      },
+      "m6": {
         "stand": "VERIFIED",
         "tests": "verbeteringen-v2.spec, kernflow.spec",
         "reden": "",
@@ -398,6 +488,12 @@
         "tests": "delen.test, capture-bronnen.spec 10",
         "reden": "VERIFIED pas op een Android-toestel; iOS vraagt native werk.",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "FIXED",
+        "tests": "delen.test, capture-bronnen.spec 10",
+        "reden": "VERIFIED pas op een Android-toestel; iOS vraagt native werk.",
+        "datum": "2026-12-02"
       }
     },
     {
@@ -415,6 +511,12 @@
       "veiligInAppCode": true,
       "screenshot": "docs/foodlo/audit-schermen/13-dubbel-recept-herkend.jpg",
       "m5": {
+        "stand": "VERIFIED",
+        "tests": "capture-bronnen.spec (dubbel-herkenning)",
+        "reden": "Herkenning op naam is bewust; slimmere herkenning (ingrediënten) is een latere verbetering.",
+        "datum": "2026-12-02"
+      },
+      "m6": {
         "stand": "VERIFIED",
         "tests": "capture-bronnen.spec (dubbel-herkenning)",
         "reden": "Herkenning op naam is bewust; slimmere herkenning (ingrediënten) is een latere verbetering.",
@@ -447,6 +549,12 @@
         "tests": "startcatalogus.test, veiligheid.spec",
         "reden": "",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "VERIFIED",
+        "tests": "startcatalogus.test, veiligheid.spec",
+        "reden": "",
+        "datum": "2026-12-02"
       }
     },
     {
@@ -467,6 +575,12 @@
       "commit": "8cb5009",
       "herstel": "Pesto, praliné, marsepein, satésaus, hummus, worcestersaus, surimi … herkend ('kan noten bevatten'); Ontdek-detail toont dezelfde controle voor wie meeëet; voorstel 0026 voor de serverlijst.",
       "m5": {
+        "stand": "VERIFIED",
+        "tests": "allergenen.test, veiligheid.test, gezin-veiligheid.test, verbeteringen-v2.spec",
+        "reden": "Servercheck (0026) wacht op akkoord.",
+        "datum": "2026-12-02"
+      },
+      "m6": {
         "stand": "VERIFIED",
         "tests": "allergenen.test, veiligheid.test, gezin-veiligheid.test, verbeteringen-v2.spec",
         "reden": "Servercheck (0026) wacht op akkoord.",
@@ -495,6 +609,12 @@
         "tests": "verbeteringen-v2.spec (label op detail en kookstand)",
         "reden": "",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "VERIFIED",
+        "tests": "verbeteringen-v2.spec (label op detail en kookstand)",
+        "reden": "",
+        "datum": "2026-12-02"
       }
     },
     {
@@ -512,6 +632,12 @@
       "veiligInAppCode": true,
       "screenshot": "docs/foodlo/audit-schermen/36-recept-200pct-terug-afgekapt.jpg",
       "m5": {
+        "stand": "VERIFIED",
+        "tests": "m5-afronding.spec test 2 (200 %: pijl, naam voor schermlezers)",
+        "reden": "\"Ter…\" komt niet meer voor; acties staan bij 200 % in twee rijen boven de foto (leesbaar, niet afgekapt).",
+        "datum": "2026-12-02"
+      },
+      "m6": {
         "stand": "VERIFIED",
         "tests": "m5-afronding.spec test 2 (200 %: pijl, naam voor schermlezers)",
         "reden": "\"Ter…\" komt niet meer voor; acties staan bij 200 % in twee rijen boven de foto (leesbaar, niet afgekapt).",
@@ -540,6 +666,12 @@
         "tests": "verbeteringen-v2.spec, capture-bronnen.spec (\"Zet het erbij\")",
         "reden": "",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "VERIFIED",
+        "tests": "verbeteringen-v2.spec, capture-bronnen.spec (\"Zet het erbij\")",
+        "reden": "",
+        "datum": "2026-12-02"
       }
     },
     {
@@ -556,6 +688,12 @@
       "status": "GROEN",
       "veiligInAppCode": true,
       "m5": {
+        "stand": "VERIFIED",
+        "tests": "stap-ingredienten.test (4), m5-afronding.spec test 7",
+        "reden": "\"Snij het vlees\" toont het rundvlees (hoofdwoord van een samenstelling).",
+        "datum": "2026-12-02"
+      },
+      "m6": {
         "stand": "VERIFIED",
         "tests": "stap-ingredienten.test (4), m5-afronding.spec test 7",
         "reden": "\"Snij het vlees\" toont het rundvlees (hoofdwoord van een samenstelling).",
@@ -582,6 +720,12 @@
         "datum": "2026-12-02"
       },
       "m5": {
+        "stand": "VERIFIED",
+        "tests": "capture-bronnen.spec 1",
+        "reden": "",
+        "datum": "2026-12-02"
+      },
+      "m6": {
         "stand": "VERIFIED",
         "tests": "capture-bronnen.spec 1",
         "reden": "",
@@ -613,6 +757,12 @@
         "tests": "spraak.test, capture-bronnen.spec 11 (spraak nagebootst)",
         "reden": "",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "VERIFIED",
+        "tests": "spraak.test, capture-bronnen.spec 11 (spraak nagebootst)",
+        "reden": "",
+        "datum": "2026-12-02"
       }
     },
     {
@@ -630,6 +780,12 @@
       "veiligInAppCode": true,
       "screenshot": "docs/foodlo/audit-schermen/25-vervanger-vegetarisch.jpg",
       "m5": {
+        "stand": "VERIFIED",
+        "tests": "mee-eters-veilig.spec (kookstand)",
+        "reden": "",
+        "datum": "2026-12-02"
+      },
+      "m6": {
         "stand": "VERIFIED",
         "tests": "mee-eters-veilig.spec (kookstand)",
         "reden": "",
@@ -663,6 +819,12 @@
         "tests": "lijst-sync.test, kringloop/lijst/weekmenu-lijst.spec",
         "reden": "",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "VERIFIED",
+        "tests": "lijst-sync.test, kringloop/lijst/weekmenu-lijst.spec",
+        "reden": "",
+        "datum": "2026-12-02"
       }
     },
     {
@@ -679,6 +841,12 @@
       "status": "GROEN",
       "veiligInAppCode": true,
       "m5": {
+        "stand": "VERIFIED",
+        "tests": "keukenmaat.test (5), m5-afronding.spec test 4",
+        "reden": "\"2 el boter\" blijft op de lijst met \"Heb je meestal al in huis — kijk even na\"; nooit stil weggehaald.",
+        "datum": "2026-12-02"
+      },
+      "m6": {
         "stand": "VERIFIED",
         "tests": "keukenmaat.test (5), m5-afronding.spec test 4",
         "reden": "\"2 el boter\" blijft op de lijst met \"Heb je meestal al in huis — kijk even na\"; nooit stil weggehaald.",
@@ -704,6 +872,12 @@
         "tests": "code: lijstkeuze alleen bij meer dan één lijst (boodschappen.tsx)",
         "reden": "Geen aparte test.",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "VERIFIED",
+        "tests": "m6-afronding.spec 'A-029' (2 lijsten: keuze; 1 lijst: geen keuze, titel één keer)",
+        "reden": "",
+        "datum": "2026-12-03"
       }
     },
     {
@@ -721,6 +895,12 @@
       "veiligInAppCode": true,
       "screenshot": "docs/foodlo/audit-schermen/21-voorraad-niet-bijhouden.jpg",
       "m5": {
+        "stand": "VERIFIED",
+        "tests": "m5-afronding.spec test 3",
+        "reden": "Zonder bijhouden: \"Op basis van wat je hier noteerde\" en \"genoteerd\" i.p.v. \"in huis\" (voorraad en recept).",
+        "datum": "2026-12-02"
+      },
+      "m6": {
         "stand": "VERIFIED",
         "tests": "m5-afronding.spec test 3",
         "reden": "Zonder bijhouden: \"Op basis van wat je hier noteerde\" en \"genoteerd\" i.p.v. \"in huis\" (voorraad en recept).",
@@ -752,6 +932,12 @@
         "tests": "navigatie, vandaag, voorraad, personas.spec",
         "reden": "",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "VERIFIED",
+        "tests": "navigatie, vandaag, voorraad, personas.spec",
+        "reden": "",
+        "datum": "2026-12-02"
       }
     },
     {
@@ -772,6 +958,12 @@
       "commit": "ba7bace",
       "herstel": "'Wat eten we vandaag?' toont het geplande gerecht; testmodus maakt er geen vervanging meer van.",
       "m5": {
+        "stand": "VERIFIED",
+        "tests": "opdrachten.test, acties.test, week-assistent.spec",
+        "reden": "",
+        "datum": "2026-12-02"
+      },
+      "m6": {
         "stand": "VERIFIED",
         "tests": "opdrachten.test, acties.test, week-assistent.spec",
         "reden": "",
@@ -806,6 +998,12 @@
         "tests": "intentie.test, vraag-foodlo.test, vraag-foodlo.spec",
         "reden": "",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "VERIFIED",
+        "tests": "intentie.test, vraag-foodlo.test, vraag-foodlo.spec",
+        "reden": "",
+        "datum": "2026-12-02"
       }
     },
     {
@@ -827,6 +1025,12 @@
         "datum": "2026-12-02"
       },
       "m5": {
+        "stand": "GRIJS",
+        "tests": "vraag-foodlo.test (nagebootste API)",
+        "reden": "Wacht op de staging-AI-sleutel met kostenlimiet (Sam regelt die); geen echte LLM getest.",
+        "datum": "2026-12-02"
+      },
+      "m6": {
         "stand": "GRIJS",
         "tests": "vraag-foodlo.test (nagebootste API)",
         "reden": "Wacht op de staging-AI-sleutel met kostenlimiet (Sam regelt die); geen echte LLM getest.",
@@ -854,6 +1058,12 @@
         "datum": "2026-12-02"
       },
       "m5": {
+        "stand": "FIXED",
+        "tests": "voeding-sync.test, twee-toestellen.spec, voeding-sync-0028.mjs, migratie-repetitie (staging-go)",
+        "reden": "VERIFIED na 0009/0010 op staging (runbook stap 5). GO eigenaar enkel staging; staging bestaat nog niet.",
+        "datum": "2026-12-02"
+      },
+      "m6": {
         "stand": "FIXED",
         "tests": "voeding-sync.test, twee-toestellen.spec, voeding-sync-0028.mjs, migratie-repetitie (staging-go)",
         "reden": "VERIFIED na 0009/0010 op staging (runbook stap 5). GO eigenaar enkel staging; staging bestaat nog niet.",
@@ -891,6 +1101,12 @@
         "tests": "gezin-dubbel.test, lid-koppelen-0027.mjs, migratie-repetitie (staging-go)",
         "reden": "Melding werkt; echt koppelen wacht op 0027 op staging (GO, staging bestaat nog niet).",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "GRIJS",
+        "tests": "gezin-dubbel.test, lid-koppelen-0027.mjs, migratie-repetitie (staging-go)",
+        "reden": "Melding werkt; echt koppelen wacht op 0027 op staging (GO, staging bestaat nog niet).",
+        "datum": "2026-12-02"
       }
     },
     {
@@ -914,6 +1130,12 @@
         "tests": "verbeteringen-v2.spec (\"Toch inplannen?\")",
         "reden": "",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "VERIFIED",
+        "tests": "verbeteringen-v2.spec (\"Toch inplannen?\")",
+        "reden": "",
+        "datum": "2026-12-02"
       }
     },
     {
@@ -933,6 +1155,12 @@
       "commit": "a722d3e",
       "herstel": "BUG-204/205, opgelost vóór deze herstelronde (andere agent).",
       "m5": {
+        "stand": "VERIFIED",
+        "tests": "laat-kiezen.test (BUG-204)",
+        "reden": "",
+        "datum": "2026-12-02"
+      },
+      "m6": {
         "stand": "VERIFIED",
         "tests": "laat-kiezen.test (BUG-204)",
         "reden": "",
@@ -966,6 +1194,12 @@
         "tests": "nieuwe-gebruiker-volledig.spec, verbeteringen-start.spec",
         "reden": "",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "VERIFIED",
+        "tests": "nieuwe-gebruiker-volledig.spec, verbeteringen-start.spec",
+        "reden": "",
+        "datum": "2026-12-02"
       }
     },
     {
@@ -995,6 +1229,12 @@
         "tests": "verbeteringen-start.spec, planner/bronnen.test",
         "reden": "",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "VERIFIED",
+        "tests": "verbeteringen-start.spec, planner/bronnen.test",
+        "reden": "",
+        "datum": "2026-12-02"
       }
     },
     {
@@ -1018,6 +1258,12 @@
         "tests": "aanmelden.spec, verbeteringen-start.spec",
         "reden": "",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "VERIFIED",
+        "tests": "aanmelden.spec, verbeteringen-start.spec",
+        "reden": "",
+        "datum": "2026-12-02"
       }
     },
     {
@@ -1035,6 +1281,12 @@
       "veiligInAppCode": true,
       "screenshot": "docs/foodlo/audit-schermen/06-week-samenstellen-voorstel.jpg",
       "m5": {
+        "stand": "VERIFIED",
+        "tests": "m5-afronding.spec test 1",
+        "reden": "Eén terugknop in de kop met bestemming (\"Terug naar Week\"); 7 schermen.",
+        "datum": "2026-12-02"
+      },
+      "m6": {
         "stand": "VERIFIED",
         "tests": "m5-afronding.spec test 1",
         "reden": "Eén terugknop in de kop met bestemming (\"Terug naar Week\"); 7 schermen.",
@@ -1063,6 +1315,12 @@
         "tests": "m5-afronding.spec test 2, schermen extra-duidelijk",
         "reden": "",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "VERIFIED",
+        "tests": "m5-afronding.spec test 2, schermen extra-duidelijk",
+        "reden": "",
+        "datum": "2026-12-02"
       }
     },
     {
@@ -1080,6 +1338,12 @@
       "veiligInAppCode": true,
       "screenshot": "docs/foodlo/audit-schermen/01-vandaag-390.jpg",
       "m5": {
+        "stand": "VERIFIED",
+        "tests": "vandaag-specs, kwaliteit-20",
+        "reden": "",
+        "datum": "2026-12-02"
+      },
+      "m6": {
         "stand": "VERIFIED",
         "tests": "vandaag-specs, kwaliteit-20",
         "reden": "",
@@ -1104,6 +1368,12 @@
         "tests": "m5-afronding.spec test 7 (frietjes)",
         "reden": "Stoofvlees heeft frietaardappelen; Beheer › Monitoring heeft verzonnen activiteit. Pieter Proef met een volle week: komt door de nep-databank (geen RLS), niet aangepast.",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "VERIFIED",
+        "tests": "tests/demo/demodata.test.ts (frietjes, activiteit Marie, stappen, ideeën); m5-afronding.spec test 7",
+        "reden": "Pieter Proef met een volle week komt door de nep-databank (geen RLS): geen fout in de app of de demodata.",
+        "datum": "2026-12-03"
       }
     },
     {
@@ -1121,6 +1391,12 @@
       "veiligInAppCode": false,
       "screenshot": "docs/foodlo/audit-schermen/33-premium-testmodus.jpg",
       "m5": {
+        "stand": "GRIJS",
+        "tests": "docs/foodlo/PREMIUM-ONDERZOEK.md",
+        "reden": "Onderzoek en voorstel klaar; niets achter een betaalmuur. Beslissing eigenaar nodig.",
+        "datum": "2026-12-02"
+      },
+      "m6": {
         "stand": "GRIJS",
         "tests": "docs/foodlo/PREMIUM-ONDERZOEK.md",
         "reden": "Onderzoek en voorstel klaar; niets achter een betaalmuur. Beslissing eigenaar nodig.",
@@ -1145,6 +1421,12 @@
         "tests": "makers-community.mjs, makers-abonnement.mjs, migratie-repetitie (volledig)",
         "reden": "Wacht op akkoord 0008/0021.",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "GRIJS",
+        "tests": "makers-community.mjs, makers-abonnement.mjs, migratie-repetitie (volledig)",
+        "reden": "Wacht op akkoord 0008/0021.",
+        "datum": "2026-12-02"
       }
     },
     {
@@ -1162,6 +1444,12 @@
       "veiligInAppCode": false,
       "screenshot": "docs/foodlo/audit-schermen/35-bcc-uitbetalingen-testmodus.jpg",
       "m5": {
+        "stand": "GRIJS",
+        "tests": "fase5-bcc.spec, partner-portaal.spec (testmodus)",
+        "reden": "Betaalprovider kiezen (gate G5).",
+        "datum": "2026-12-02"
+      },
+      "m6": {
         "stand": "GRIJS",
         "tests": "fase5-bcc.spec, partner-portaal.spec (testmodus)",
         "reden": "Betaalprovider kiezen (gate G5).",
@@ -1193,6 +1481,12 @@
         "tests": "nieuwe-gebruiker-volledig.spec",
         "reden": "",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "VERIFIED",
+        "tests": "nieuwe-gebruiker-volledig.spec",
+        "reden": "",
+        "datum": "2026-12-02"
       }
     },
     {
@@ -1211,6 +1505,12 @@
       "opgelost": false,
       "herstel": "Open (BUG-213)",
       "m5": {
+        "stand": "VERIFIED",
+        "tests": "m5-afronding.spec test 6 (200 %, 390 px)",
+        "reden": "Rij stapelt bij grote tekst; naam en \"Bekijk hun gerechten\" over de volle breedte.",
+        "datum": "2026-12-02"
+      },
+      "m6": {
         "stand": "VERIFIED",
         "tests": "m5-afronding.spec test 6 (200 %, 390 px)",
         "reden": "Rij stapelt bij grote tekst; naam en \"Bekijk hun gerechten\" over de volle breedte.",
@@ -1241,6 +1541,12 @@
         "tests": "twee-toestellen.spec test 2",
         "reden": "",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "VERIFIED",
+        "tests": "twee-toestellen.spec test 2",
+        "reden": "",
+        "datum": "2026-12-02"
       }
     },
     {
@@ -1263,6 +1569,12 @@
         "datum": "2026-12-02"
       },
       "m5": {
+        "stand": "GRIJS",
+        "tests": "voeding-sync-0028.mjs 15/15, migratie-repetitie (staging-aanbevolen)",
+        "reden": "Wacht op akkoord 0028 (niet in de GO van 2 dec).",
+        "datum": "2026-12-02"
+      },
+      "m6": {
         "stand": "GRIJS",
         "tests": "voeding-sync-0028.mjs 15/15, migratie-repetitie (staging-aanbevolen)",
         "reden": "Wacht op akkoord 0028 (niet in de GO van 2 dec).",
@@ -1293,6 +1605,12 @@
         "tests": "bronnen.test",
         "reden": "",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "VERIFIED",
+        "tests": "bronnen.test",
+        "reden": "",
+        "datum": "2026-12-02"
       }
     },
     {
@@ -1310,6 +1628,12 @@
       "veiligInAppCode": true,
       "opgelost": false,
       "m5": {
+        "stand": "GRIJS",
+        "tests": "privacy.test",
+        "reden": "Privacy-review door de eigenaar nodig (wat mag naar een taalmodel); meten op staging (A-034).",
+        "datum": "2026-12-02"
+      },
+      "m6": {
         "stand": "GRIJS",
         "tests": "privacy.test",
         "reden": "Privacy-review door de eigenaar nodig (wat mag naar een taalmodel); meten op staging (A-034).",
@@ -1340,6 +1664,12 @@
         "tests": "vraag-foodlo.spec test 2",
         "reden": "",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "VERIFIED",
+        "tests": "vraag-foodlo.spec test 2",
+        "reden": "",
+        "datum": "2026-12-02"
       }
     },
     {
@@ -1365,6 +1695,12 @@
         "tests": "—",
         "reden": "Gedeelde foto via het deelmenu: plan = service worker bewaart de foto even (Cache API) en \"Nieuw recept\" haalt ze op. Niet gebouwd in M5.",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "VERIFIED",
+        "tests": "gedeelde-foto.test.ts (5); m6-afronding.spec 'A-056' (echte service worker in Chrome, POST-navigatie met 2 foto's); capture-bronnen.spec test 10 (terugval zonder service worker)",
+        "reden": "Service worker bewaart de foto's even in de cache van het toestel, 'Nieuw recept' haalt ze op en wist ze. Op een echt Android-toestel nog niet geprobeerd; iOS kent geen share target (native werk).",
+        "datum": "2026-12-03"
       }
     },
     {
@@ -1390,6 +1726,12 @@
         "tests": "—",
         "reden": "Na meting op staging: credits per foto.",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "VERIFIED",
+        "tests": "credits.server.test.ts (4 nieuwe: 4 foto's = 4 reserveringen, terugstorten bij te weinig credits of AI-fout); foto.test.ts (fotoLeesKost 3); m6-afronding.spec (tekst vooraf)",
+        "reden": "Per foto één keer 'foto lezen' via de bestaande credits_reserveren (geen migratie). Telt ook 4 keer mee voor de daglimiet per functie. Echte credits op staging nog niet gemeten.",
+        "datum": "2026-12-03"
       }
     },
     {
@@ -1415,6 +1757,12 @@
         "tests": "capture: melding tijdens inspreken (data-testid spraak-privacy); kookstand vroeg al toestemming",
         "reden": "Tekst voor de privacyverklaring (site_content, beheer) moet de eigenaar nog plaatsen.",
         "datum": "2026-12-02"
+      },
+      "m6": {
+        "stand": "FIXED",
+        "tests": "capture: melding tijdens inspreken (data-testid spraak-privacy); kookstand vroeg al toestemming",
+        "reden": "Tekst voor de privacyverklaring (site_content, beheer) moet de eigenaar nog plaatsen.",
+        "datum": "2026-12-02"
       }
     },
     {
@@ -1433,6 +1781,12 @@
       "opgelost": true,
       "herstel": "M5: 0002.up/.down aangepast; rls-beheer.mjs controleert 'zwijgt' i.p.v. 'geweigerd'.",
       "m5": {
+        "stand": "VERIFIED",
+        "tests": "migratie-repetitie.mjs (alle-voorstellen), rls-beheer.mjs met alle voorstellen (0 afwijkingen), alles.mjs 43/43",
+        "reden": "Gevonden door de migratierepetitie.",
+        "datum": "2026-12-02"
+      },
+      "m6": {
         "stand": "VERIFIED",
         "tests": "migratie-repetitie.mjs (alle-voorstellen), rls-beheer.mjs met alle voorstellen (0 afwijkingen), alles.mjs 43/43",
         "reden": "Gevonden door de migratierepetitie.",
@@ -1720,6 +2074,20 @@
   ],
   "m5": {
     "datum": "2026-12-02",
+    "legende_stand": {
+      "VERIFIED": "werkt en aangetoond met een test",
+      "FIXED": "opgelost in app-code; bewijs op staging/toestel of test ontbreekt nog",
+      "OPEN": "nog te doen binnen de app",
+      "GRIJS": "wacht op externe toegang, akkoord of beslissing van de eigenaar"
+    }
+  },
+  "m6": {
+    "datum": "2026-12-03",
+    "telling": {
+      "VERIFIED": 47,
+      "FIXED": 4,
+      "GRIJS": 8
+    },
     "legende_stand": {
       "VERIFIED": "werkt en aangetoond met een test",
       "FIXED": "opgelost in app-code; bewijs op staging/toestel of test ontbreekt nog",
