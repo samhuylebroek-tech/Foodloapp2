@@ -3,7 +3,7 @@
  * verborgen kaarten terughalen. Op je account na voorstel 0016, anders op dit toestel.
  */
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Info } from "lucide-react";
+import { Info } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Groep } from "@/components/mobiel/Lijst";
@@ -60,17 +60,11 @@ function SuggestiesPagina() {
 
   return (
     <AppShell
+      terug={{ to: "/instellingen", label: "Terug naar Instellingen" }}
       title="Suggesties en meldingen"
       ondertitel="Kies welke tips Foodlo je uit zichzelf toont en welke meldingen je krijgt."
     >
       <div className="mx-auto max-w-2xl space-y-7 pb-8">
-        <Link
-          to="/instellingen"
-          className="inline-flex min-h-12 items-center gap-2 text-base font-semibold text-primary"
-        >
-          <ArrowLeft className="size-5" aria-hidden />
-          Terug naar Instellingen
-        </Link>
         {!slim ? (
           <p
             role="note"

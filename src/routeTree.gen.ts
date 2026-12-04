@@ -45,6 +45,7 @@ import { Route as VoorraadRouteImport } from './routes/voorraad'
 import { Route as WachtwoordHerstellenRouteImport } from './routes/wachtwoord-herstellen'
 import { Route as WeekSamenstellenRouteImport } from './routes/week-samenstellen'
 import { Route as WelkomRouteImport } from './routes/welkom'
+import { Route as ApiDelenRouteImport } from './routes/api/delen'
 import { Route as BeheerIndexRouteImport } from './routes/beheer.index'
 import { Route as BeheerActiviteitRouteImport } from './routes/beheer.activiteit'
 import { Route as BeheerAiRouteImport } from './routes/beheer.ai'
@@ -303,6 +304,11 @@ const WeekSamenstellenRoute = WeekSamenstellenRouteImport.update({
 const WelkomRoute = WelkomRouteImport.update({
   id: '/welkom',
   path: '/welkom',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDelenRoute = ApiDelenRouteImport.update({
+  id: '/api/delen',
+  path: '/api/delen',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BeheerIndexRoute = BeheerIndexRouteImport.update({
@@ -739,6 +745,7 @@ export interface FileRoutesByFullPath {
   '/wachtwoord-herstellen': typeof WachtwoordHerstellenRoute
   '/week-samenstellen': typeof WeekSamenstellenRoute
   '/welkom': typeof WelkomRoute
+  '/api/delen': typeof ApiDelenRoute
   '/beheer/activiteit': typeof BeheerActiviteitRoute
   '/beheer/ai': typeof BeheerAiRoute
   '/beheer/ai-totaal': typeof BeheerAiTotaalRoute
@@ -852,6 +859,7 @@ export interface FileRoutesByTo {
   '/wachtwoord-herstellen': typeof WachtwoordHerstellenRoute
   '/week-samenstellen': typeof WeekSamenstellenRoute
   '/welkom': typeof WelkomRoute
+  '/api/delen': typeof ApiDelenRoute
   '/beheer/activiteit': typeof BeheerActiviteitRoute
   '/beheer/ai': typeof BeheerAiRoute
   '/beheer/ai-totaal': typeof BeheerAiTotaalRoute
@@ -969,6 +977,7 @@ export interface FileRoutesById {
   '/wachtwoord-herstellen': typeof WachtwoordHerstellenRoute
   '/week-samenstellen': typeof WeekSamenstellenRoute
   '/welkom': typeof WelkomRoute
+  '/api/delen': typeof ApiDelenRoute
   '/beheer/activiteit': typeof BeheerActiviteitRoute
   '/beheer/ai': typeof BeheerAiRoute
   '/beheer/ai-totaal': typeof BeheerAiTotaalRoute
@@ -1088,6 +1097,7 @@ export interface FileRouteTypes {
     | '/wachtwoord-herstellen'
     | '/week-samenstellen'
     | '/welkom'
+    | '/api/delen'
     | '/beheer/activiteit'
     | '/beheer/ai'
     | '/beheer/ai-totaal'
@@ -1201,6 +1211,7 @@ export interface FileRouteTypes {
     | '/wachtwoord-herstellen'
     | '/week-samenstellen'
     | '/welkom'
+    | '/api/delen'
     | '/beheer/activiteit'
     | '/beheer/ai'
     | '/beheer/ai-totaal'
@@ -1317,6 +1328,7 @@ export interface FileRouteTypes {
     | '/wachtwoord-herstellen'
     | '/week-samenstellen'
     | '/welkom'
+    | '/api/delen'
     | '/beheer/activiteit'
     | '/beheer/ai'
     | '/beheer/ai-totaal'
@@ -1435,6 +1447,7 @@ export interface RootRouteChildren {
   WachtwoordHerstellenRoute: typeof WachtwoordHerstellenRoute
   WeekSamenstellenRoute: typeof WeekSamenstellenRoute
   WelkomRoute: typeof WelkomRoute
+  ApiDelenRoute: typeof ApiDelenRoute
   InstellingenAiGebruikRoute: typeof InstellingenAiGebruikRoute
   InstellingenBeveiligingRoute: typeof InstellingenBeveiligingRoute
   InstellingenPrivacyRoute: typeof InstellingenPrivacyRoute
@@ -1705,6 +1718,13 @@ declare module '@tanstack/react-router' {
       path: '/welkom'
       fullPath: '/welkom'
       preLoaderRoute: typeof WelkomRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/delen': {
+      id: '/api/delen'
+      path: '/api/delen'
+      fullPath: '/api/delen'
+      preLoaderRoute: typeof ApiDelenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/beheer/': {
@@ -2472,6 +2492,7 @@ const rootRouteChildren: RootRouteChildren = {
   WachtwoordHerstellenRoute: WachtwoordHerstellenRoute,
   WeekSamenstellenRoute: WeekSamenstellenRoute,
   WelkomRoute: WelkomRoute,
+  ApiDelenRoute: ApiDelenRoute,
   InstellingenAiGebruikRoute: InstellingenAiGebruikRoute,
   InstellingenBeveiligingRoute: InstellingenBeveiligingRoute,
   InstellingenPrivacyRoute: InstellingenPrivacyRoute,

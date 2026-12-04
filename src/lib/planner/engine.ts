@@ -181,6 +181,11 @@ export type PlanContext = {
   alGepland?: ReadonlySet<string> | undefined;
   /** Wat al vastligt in de periode (bestaande maaltijden): telt mee voor variatie. */
   vast?: readonly { datum: string; recipeId: string }[] | undefined;
+  /**
+   * A-010 — wat in de weken vóór deze periode op het menu stond (je weekmenu, hoogstens
+   * `VARIATIE_DAGEN` terug): niet steeds hetzelfde gerecht of eiwit over 2 à 3 weken.
+   */
+  verleden?: readonly { datum: string; recipeId: string }[] | undefined;
   /** Per slot (datum|moment): recepten die niet (meer) mogen (al getoond, weggeklikt). */
   uitgesloten?: Readonly<Record<string, readonly string[]>> | undefined;
   versoepel?: readonly Filter[] | undefined;
@@ -284,6 +289,89 @@ function productenVan(k: Kandidaat): Set<string> {
       .map((n) => canoniekeNaam(n))
       .filter(Boolean),
   );
+}
+
+// ---------------------------------------------------------------- variatie over weken (A-010)
+
+/** Zo ver kijkt de planner terug voor variatie: drie weken. */
+export const VARIATIE_DAGEN = 21;
+/** Hetzelfde eiwit vaker dan dit in 14 dagen, dan zakt het (± 1,5 keer per week is gewoon). */
+export const EIWIT_PER_TWEE_WEKEN = 3;
+
+const EIWIT_NAAM: Record<string, string> = {
+  kip: "kip",
+  rund: "rundvlees",
+  varken: "varkensvlees",
+  vis: "vis",
+  peulvrucht: "peulvruchten",
+  tofu: "tofu",
+  ei: "eiergerecht",
+};
+
+export type Variatie = { punten: number; reden: Reden | null };
+
+/**
+ * A-010 — variatie over 2 à 3 weken: hetzelfde gerecht dat de voorbije 3 weken al op het menu
+ * stond, zakt (hoe recenter, hoe meer); een eiwit dat de voorbije 14 dagen al vaak op het menu
+ * stond ook. Een eiwit dat al twee weken niet meer op het menu stond, krijgt een klein duwtje met
+ * die reden. `eerder` = je vorige weken én wat in deze periode al gekozen is. Zachte regel: een
+ * dag blijft nooit leeg door variatie.
+ */
+export function variatieOverWeken(
+  k: Kandidaat,
+  datum: string,
+  eerder: readonly { datum: string; kandidaat: Kandidaat }[],
+): Variatie {
+  const voor = eerder
+    .map((g) => ({ ...g, d: dagenTussen(g.datum, datum) }))
+    .filter((g) => g.d >= 1 && g.d <= VARIATIE_DAGEN);
+  if (!voor.length) return { punten: 0, reden: null };
+  let punten = 0;
+  const titel = normaliseerTekst(k.title);
+  const zelfde = voor
+    .filter((g) => g.kandidaat.id === k.id || normaliseerTekst(g.kandidaat.title) === titel)
+    .sort((a, b) => a.d - b.d)[0];
+  if (zelfde) punten -= zelfde.d <= 14 ? 8 : 5;
+  const eiwit = eiwitVan(k);
+  if (!eiwit) return { punten, reden: null };
+  const veertien = voor.filter((g) => g.d <= 14);
+  const n = veertien.filter((g) => eiwitVan(g.kandidaat) === eiwit).length;
+  if (n >= EIWIT_PER_TWEE_WEKEN) punten -= 2 * (n - EIWIT_PER_TWEE_WEKEN + 1);
+  const metEiwit = veertien.filter((g) => eiwitVan(g.kandidaat)).length;
+  // Alleen "al twee weken" zeggen als je menu echt twee weken teruggaat.
+  const tweeWeken = voor.some((g) => g.d >= 12);
+  if (n === 0 && metEiwit >= 4 && tweeWeken && !zelfde) {
+    punten += 1.5;
+    return {
+      punten,
+      reden: {
+        soort: "eigen",
+        tekst: `Afwisseling: al twee weken geen ${EIWIT_NAAM[eiwit] ?? eiwit}`,
+        gewicht: 1.5,
+      },
+    };
+  }
+  return { punten, reden: null };
+}
+
+const VERLEDEN = new WeakMap<object, WeakMap<object, Gekozen[]>>();
+
+/** De vorige weken als gekozen gerechten (alleen recepten die de planner kent). */
+function verledenVan(ctx: PlanContext): Gekozen[] {
+  if (!ctx.verleden?.length) return [];
+  let perKandidaten = VERLEDEN.get(ctx.kandidaten);
+  if (!perKandidaten) VERLEDEN.set(ctx.kandidaten, (perKandidaten = new WeakMap()));
+  const bewaard = perKandidaten.get(ctx.verleden);
+  if (bewaard) return bewaard;
+  const per = new Map(ctx.kandidaten.map((k) => [k.id, k]));
+  const uit = ctx.verleden
+    .map((v) => {
+      const k = per.get(v.recipeId);
+      return k ? { datum: v.datum, kandidaat: k } : null;
+    })
+    .filter((x): x is Gekozen => !!x);
+  perKandidaten.set(ctx.verleden, uit);
+  return uit;
 }
 
 /** Kleine vaste variatie (0 … 0,6) per recept en dag: geen Math.random, dus herhaalbaar. */
@@ -528,6 +616,13 @@ function scoor(
         gewicht: punten,
       });
     }
+  }
+
+  // A-010: variatie over 2 à 3 weken (je vorige weken en wat deze periode al gekozen is).
+  if (ctx.verleden?.length) {
+    const v = variatieOverWeken(k, dag.datum, [...verledenVan(ctx), ...gekozen]);
+    score += v.punten;
+    if (v.reden) extra.push(v.reden);
   }
 
   // A-001: je eigen recepten eerst; de catalogus en makers vullen aan.

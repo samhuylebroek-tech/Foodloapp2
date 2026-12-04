@@ -3,6 +3,7 @@ import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { wisAlleKennismakingen } from "@/lib/kennismaking";
 import { wisOfflineCache } from "@/lib/offline-cache";
+import { wisAlleGesprekken } from "@/lib/assistent/gesprek-sessie";
 
 export function useAuth() {
   const [session, setSession] = useState<Session | null>(null);
@@ -14,6 +15,7 @@ export function useAuth() {
       if (event === "SIGNED_OUT") {
         wisAlleKennismakingen();
         wisOfflineCache();
+        wisAlleGesprekken();
       }
       setSession(s);
       setLoading(false);

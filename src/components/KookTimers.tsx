@@ -19,10 +19,23 @@ type LopendeTimer = {
  * en rekenen met een eindtijdstip, zodat ze ook na het vergrendelen van de
  * telefoon juist zijn.
  */
-export function KookTimers({ voorstellen }: { voorstellen: TimerVoorstel[] }) {
+export function KookTimers({
+  voorstellen,
+  startVerzoek,
+}: {
+  voorstellen: TimerVoorstel[];
+  /** M4: timer starten van buitenaf (spraak "timer 10 minuten"); `sleutel` maakt elk verzoek uniek. */
+  startVerzoek?: { sleutel: number; voorstel: TimerVoorstel } | null;
+}) {
   const [timers, setTimers] = useState<LopendeTimer[]>([]);
   const [nu, setNu] = useState(() => Date.now());
   const [aankondiging, setAankondiging] = useState("");
+
+  useEffect(() => {
+    if (startVerzoek) start(startVerzoek.voorstel);
+    // Alleen bij een nieuw verzoek.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startVerzoek?.sleutel]);
 
   const lopend = timers.some((t) => t.eind !== null && !t.klaar);
   useEffect(() => {

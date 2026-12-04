@@ -7,8 +7,7 @@
  * verandert niets. Redenen van gezinsleden die niet gedeeld zijn, staan nergens.
  * Het gesprek zelf zit in `VraagFoodlo` (components/assistent).
  */
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
 import { VraagFoodlo } from "@/components/assistent/VraagFoodlo";
 
@@ -54,13 +53,30 @@ const TERUG: Record<
   lijst: { to: "/boodschappen", tekst: "Terug naar je lijst" },
 };
 
-const KLAS = "inline-flex min-h-12 items-center gap-2 text-base font-semibold text-primary";
-
 function AssistentPagina() {
   const { van, vraag, verzameling, recept } = Route.useSearch();
   const scherm: Van = recept ? (van === "kookstand" ? "kookstand" : "recept") : (van ?? "week");
   return (
     <AppShell
+      terug={
+        verzameling
+          ? {
+              to: "/verzamelingen/$id",
+              params: { id: verzameling },
+              label: "Terug naar de verzameling",
+            }
+          : recept
+            ? {
+                to: "/recepten/$id",
+                params: { id: recept },
+                search: scherm === "kookstand" ? { koken: true } : {},
+                label: scherm === "kookstand" ? "Terug naar het koken" : "Terug naar het recept",
+              }
+            : {
+                to: TERUG[scherm as "vandaag" | "week" | "lijst"].to,
+                label: TERUG[scherm as "vandaag" | "week" | "lijst"].tekst,
+              }
+      }
       title="Vraag Foodlo"
       ondertitel={
         recept
@@ -69,27 +85,6 @@ function AssistentPagina() {
       }
     >
       <div className="mx-auto max-w-3xl space-y-6 pb-8">
-        {verzameling ? (
-          <Link to="/verzamelingen/$id" params={{ id: verzameling }} className={KLAS}>
-            <ArrowLeft className="size-5" aria-hidden />
-            Terug naar de verzameling
-          </Link>
-        ) : recept ? (
-          <Link
-            to="/recepten/$id"
-            params={{ id: recept }}
-            search={scherm === "kookstand" ? { koken: true } : {}}
-            className={KLAS}
-          >
-            <ArrowLeft className="size-5" aria-hidden />
-            {scherm === "kookstand" ? "Terug naar het koken" : "Terug naar het recept"}
-          </Link>
-        ) : (
-          <Link to={TERUG[scherm as "vandaag" | "week" | "lijst"].to} className={KLAS}>
-            <ArrowLeft className="size-5" aria-hidden />
-            {TERUG[scherm as "vandaag" | "week" | "lijst"].tekst}
-          </Link>
-        )}
         <VraagFoodlo
           scherm={scherm}
           receptId={recept}

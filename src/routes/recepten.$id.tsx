@@ -71,7 +71,16 @@ import { useT, useVoorkeuren } from "@/lib/voorkeuren";
 import { CATEGORIES, DIFFICULTIES, type Ingredient, type Recipe } from "@/lib/types";
 import { Copy, Lock, Users } from "lucide-react";
 import { KookTimers } from "@/components/KookTimers";
-import { bewaarVoortgang, leesVoortgang, vindTimers, wisVoortgang } from "@/lib/kookstand";
+import {
+  bewaarVoortgang,
+  duurLabel,
+  leesVoortgang,
+  vindTimers,
+  wisVoortgang,
+} from "@/lib/kookstand";
+import { SpraakBediening } from "@/components/capture/Spraak";
+import { useVastePlekPast } from "@/hooks/useVastePlekPast";
+import { leesNetBewaard } from "@/lib/capture/na-bewaren";
 import { meldMetHerstel, useKringloopVernieuw } from "@/hooks/useAanvulling";
 import { HalfGelukt, lijstUitleg, planErbij, planVervang, wijzigMenu } from "@/lib/kringloop-db";
 import { useVoorraadNamen } from "@/hooks/useVoorraadStand";
@@ -113,6 +122,7 @@ import { markeerKookstand } from "@/lib/eerste-stappen";
 import { KookAssistent, VraagFoodloKnop } from "@/components/assistent/KookAssistent";
 import { aanpasOpdrachtUit, type Opdracht as AanpasOpdracht } from "@/lib/assistent/aanpassen";
 import { ReceptKost } from "@/components/budget/ReceptKost";
+import { useVoorraadBijhouden } from "@/lib/intelligentie/voorraad-modus";
 
 /** Voorstel van "Vul dit gerecht aan": alleen wat nu leeg is (BUG-145). */
 type AanvulVoorstel = {
@@ -237,6 +247,17 @@ function ReceptPage() {
   const zoek = Route.useSearch();
   const [personen, setPersonen] = useState<number | null>(zoek.personen ?? null);
   const [kookstand, setKookstand] = useState(zoek.koken === true);
+  // M6: bij heel grote tekst op een klein scherm is de kop van de kookstand te hoog om vast te
+  // staan; dan schoof "Bedien met je stem" erachter. Dan scrolt de kop gewoon mee.
+  const kopVast = useVastePlekPast(40);
+  const [netBewaard, setNetBewaard] = useState(false);
+  useEffect(() => {
+    if (leesNetBewaard(id)) setNetBewaard(true);
+  }, [id]);
+  const [timerVerzoek, setTimerVerzoek] = useState<{
+    sleutel: number;
+    voorstel: { seconden: number; label: string };
+  } | null>(null);
   const [stap, setStap] = useState(zoek.koken === true ? -1 : 0);
   const [klaarVragen, setKlaarVragen] = useState(zoek.klaar === true);
   // V2: na per ongeluk wegklikken of herladen verder koken bij de juiste stap.
@@ -280,6 +301,7 @@ function ReceptPage() {
   const vernieuwKringloop = useKringloopVernieuw();
   // Keuken als één geheel: het recept weet wat er in huis is.
   const { data: voorraadNamen = [] } = useVoorraadNamen();
+  const [voorraadBijgehouden] = useVoorraadBijhouden();
   useBlocker({
     shouldBlockFn: () => !window.confirm(t("Stoppen met koken? Je stap blijft bewaard.")),
     disabled: !kookstand,
@@ -965,7 +987,8 @@ function ReceptPage() {
       <div className="min-h-screen bg-background">
         {/* Vaste kop: wat kook je, waar ben je, en een bewuste uitgang. */}
         <div
-          className="sticky top-0 z-20 border-b border-border/70 bg-background/95 px-4 pb-3 backdrop-blur-md"
+          className={`${kopVast ? "sticky top-0" : "relative"} z-20 border-b border-border/70 bg-background/95 px-4 pb-3 backdrop-blur-md`}
+          data-kop-vast={kopVast ? "ja" : "nee"}
           style={{ paddingTop: "calc(env(safe-area-inset-top) + 0.75rem)" }}
         >
           {/* Recepttitel naast "Stoppen"; de stap eronder over de volle breedte. Zo breekt
@@ -1084,7 +1107,27 @@ function ReceptPage() {
             </>
           )}
           {/* Vaste plek in de boom: lopende timers blijven bestaan bij het bladeren. */}
-          <KookTimers voorstellen={voorbereiding ? [] : vindTimers(stappen[stap] ?? "")} />
+          <KookTimers
+            voorstellen={voorbereiding ? [] : vindTimers(stappen[stap] ?? "")}
+            startVerzoek={timerVerzoek}
+          />
+          {/* M4 (A-025): bedienen met je stem, pas na een tik en toestemming. */}
+          <SpraakBediening
+            stapTekst={voorbereiding ? "" : netteStap(t(stappen[stap] ?? ""))}
+            onCommando={(c) => {
+              if (c.soort === "volgende") {
+                if (voorbereiding || !laatste) setStap(stap + 1);
+                else setKlaarVragen(true);
+              } else if (c.soort === "vorige") {
+                if (stap > -1) setStap(stap - 1);
+              } else if (c.soort === "timer") {
+                setTimerVerzoek({
+                  sleutel: Date.now(),
+                  voorstel: { seconden: c.seconden, label: duurLabel(c.seconden) },
+                });
+              }
+            }}
+          />
           {!voorbereiding ? (
             <details className="paneel mt-8 p-4">
               <summary className="flex min-h-12 cursor-pointer items-center text-lg font-semibold">
@@ -1362,6 +1405,56 @@ function ReceptPage() {
               </p>
             ) : null}
 
+            {/* M4: net bewaard → meteen verder (eenmalig). */}
+            {netBewaard ? (
+              <section
+                aria-labelledby="net-bewaard-titel"
+                data-testid="net-bewaard"
+                className="rounded-2xl border-2 border-primary/40 bg-card p-4"
+              >
+                <h2 id="net-bewaard-titel" className="text-lg font-bold">
+                  {t("Bewaard bij je recepten. Wat wil je nu doen?")}
+                </h2>
+                <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setPlanOpen(true);
+                    }}
+                    className="h-auto min-h-14 whitespace-normal text-base"
+                  >
+                    <CalendarPlus aria-hidden />
+                    {t("Plan in")}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    disabled={!ingredients.length}
+                    onClick={() => {
+                      setBoodschappenOpen(true);
+                    }}
+                    className="h-auto min-h-14 whitespace-normal text-base"
+                  >
+                    <ShoppingCart aria-hidden />
+                    {t("Zet op lijst")}
+                  </Button>
+                  {recipe.instructions.length > 0 ? (
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setNetBewaard(false);
+                        setStap(-1);
+                        void meet("kookmodus.gestart", undefined, { id });
+                        setKookstand(true);
+                      }}
+                      className="h-auto min-h-14 whitespace-normal text-base"
+                    >
+                      <ChefHat aria-hidden />
+                      {t("Kook nu")}
+                    </Button>
+                  ) : null}
+                </div>
+              </section>
+            ) : null}
             {recipe.instructions.length > 0 ? (
               <Button
                 onClick={() => {
@@ -1534,7 +1627,8 @@ function ReceptPage() {
                     (i) => !isBasis(i.name) && zitInVoorraad(i.name, voorraadNamen),
                   ).length
                 }{" "}
-                {t("van")} {ingredients.filter((i) => !isBasis(i.name)).length} {t("in huis")}
+                {t("van")} {ingredients.filter((i) => !isBasis(i.name)).length}{" "}
+                {voorraadBijgehouden ? t("in huis") : t("genoteerd in je voorraad")}
               </p>
             ) : null}
             <ul className="mt-2 space-y-2 text-lg">
@@ -1550,7 +1644,7 @@ function ReceptPage() {
                       {inHuis ? (
                         <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 align-middle text-[0.85rem] font-semibold text-secondary-foreground">
                           <Check className="size-3.5" aria-hidden />
-                          {t("in huis")}
+                          {voorraadBijgehouden ? t("in huis") : t("genoteerd")}
                         </span>
                       ) : null}
                       <IngredientMarkering ingredient={i.name} oordeel={veiligOordeel} />

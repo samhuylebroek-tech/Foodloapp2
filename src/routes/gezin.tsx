@@ -369,11 +369,15 @@ function GezinPage() {
               {actieveLeden.map((l) => {
                 const ik = l.user_id === user?.id;
                 return (
-                  <div key={l.id} className="flex min-h-18 items-center gap-1 pr-2">
+                  <div
+                    key={l.id}
+                    // A-050: bij grote tekst stapelt de rij (naam over de volle breedte, knop eronder).
+                    className="flex min-h-18 flex-wrap items-center gap-1 pr-2"
+                  >
                     {ik ? (
-                      <div className="flex min-w-0 flex-1 items-center gap-3.5 px-4 py-3">
+                      <div className="flex min-w-[min(100%,15rem)] flex-1 flex-wrap items-center gap-3.5 px-4 py-3">
                         <Avatar naam={naamVan(l.user_id)} sleutel={l.user_id} className="size-11" />
-                        <span className="min-w-0">
+                        <span className="min-w-[min(100%,8rem)] flex-1">
                           <span className="block text-[1.05rem] font-semibold">Jij</span>
                           <span className="block text-[0.95rem] text-muted-foreground">
                             {l.rol === "eigenaar" ? "heeft het gezin gestart" : "gezinslid"}
@@ -384,15 +388,15 @@ function GezinPage() {
                       <Link
                         to="/vrienden/$id"
                         params={{ id: l.user_id }}
-                        className="flex min-h-16 min-w-0 flex-1 items-center gap-3.5 rounded-xl px-4 py-3 hover:bg-muted/70"
+                        className="flex min-h-16 min-w-[min(100%,15rem)] flex-1 flex-wrap items-center gap-3.5 rounded-xl px-4 py-3 hover:bg-muted/70"
                       >
                         <Avatar
                           naam={naamVan(l.user_id)}
                           sleutel={l.user_id}
                           className="size-10 shrink-0"
                         />
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-[1.05rem] font-semibold">
+                        <span className="min-w-[min(100%,8rem)] flex-1">
+                          <span className="block hyphens-auto break-words text-[1.05rem] font-semibold">
                             {naamVan(l.user_id)}
                           </span>
                           <span className="block text-[0.95rem] text-muted-foreground">
@@ -413,7 +417,7 @@ function GezinPage() {
                             verwijderLid.mutate(l.id);
                         }}
                         aria-label={`Uit het gezin halen: ${naamVan(l.user_id)}`}
-                        className="flex size-12 shrink-0 items-center justify-center rounded-full text-destructive hover:bg-muted"
+                        className="ml-auto flex size-12 shrink-0 items-center justify-center rounded-full text-destructive hover:bg-muted"
                       >
                         <Trash2 className="size-5" aria-hidden />
                       </button>

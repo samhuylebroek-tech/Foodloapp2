@@ -79,6 +79,8 @@ test("foto van een recept die niet lukt: duidelijke melding, niets bewaard", asy
     .locator("label", { hasText: "Kies een foto" })
     .locator('input[type="file"]')
     .setInputFiles({ name: "recept.png", mimeType: "image/png", buffer: png });
+  // M4: eerst de foto('s) kiezen, daarna lezen (zo kunnen er meer bladzijden bij).
+  await page.getByRole("button", { name: /Lees de foto met de slimme hulp/ }).click();
   await expect(
     page.locator("[data-sonner-toast], [role=alert], [role=status]").first(),
   ).toBeVisible({ timeout: 30_000 });

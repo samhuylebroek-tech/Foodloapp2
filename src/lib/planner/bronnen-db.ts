@@ -10,7 +10,7 @@ import { MODERATIE_VOORAF } from "@/lib/makers";
 import { db, isOntbrekendeTabel } from "@/lib/module-beschikbaar";
 import { normaliseerTekst } from "@/lib/zoeken";
 import type { PlanKandidaat } from "./engine";
-import type { MakerRecept } from "./bronnen";
+import type { BronRecept, MakerRecept } from "./bronnen";
 
 type Rij = Record<string, unknown>;
 
@@ -99,6 +99,54 @@ export async function haalMakerRecepten(userId: string): Promise<MakerRecept[]> 
       handle: m?.handle ?? null,
     };
   });
+}
+
+/**
+ * M6 — ideeën uit Ontdek (tabel `inspiration_recipes`) met hun ingrediënten, als plannerbron.
+ * Alleen lezen; de filter op bruikbare ideeën (met hoeveelheden) zit in `aanvulKandidaten`.
+ * Lukt het niet, dan een lege lijst: de planner gaat verder met de catalogus.
+ */
+export async function haalIdeeRecepten(): Promise<BronRecept[]> {
+  const { data: recepten, error } = await supabase
+    .from("inspiration_recipes")
+    .select(
+      "id, title, category, tags, servings, prep_minutes, cook_minutes, difficulty, instructions",
+    )
+    .order("title")
+    .limit(300);
+  if (error || !recepten?.length) return [];
+  const ids = recepten.map((r) => r.id);
+  const regels: { inspiration_id: string; name: string; quantity: number | null; unit: string }[] =
+    [];
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data, error: fout } = await supabase
+      .from("inspiration_ingredients")
+      .select("inspiration_id, name, quantity, unit, position")
+      .in("inspiration_id", ids.slice(i, i + 100))
+      .order("position")
+      .limit(5000);
+    if (fout) return [];
+    regels.push(...(data ?? []));
+  }
+  const per = new Map<string, { name: string; quantity: number | null; unit: string }[]>();
+  for (const g of regels)
+    (per.get(g.inspiration_id) ?? per.set(g.inspiration_id, []).get(g.inspiration_id)!).push({
+      name: g.name,
+      quantity: g.quantity,
+      unit: g.unit ?? "",
+    });
+  return recepten.map((r) => ({
+    id: r.id,
+    title: r.title,
+    category: r.category ?? null,
+    tags: r.tags ?? [],
+    servings: r.servings ?? null,
+    prep_minutes: r.prep_minutes ?? 0,
+    cook_minutes: r.cook_minutes ?? 0,
+    difficulty: r.difficulty ?? null,
+    instructions: r.instructions ?? [],
+    ingredienten: per.get(r.id) ?? [],
+  }));
 }
 
 async function verwijderKopie(id: string) {

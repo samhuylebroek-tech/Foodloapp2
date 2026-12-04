@@ -52,14 +52,32 @@ export function startNaarBron(r: StartRecept): BronRecept {
   return { ...r, ingredienten: r.ingredienten };
 }
 
+/** Minstens zoveel van de ingrediënten moet een hoeveelheid hebben (kost en porties). */
+export const MIN_AANDEEL_HOEVEELHEID = 0.6;
+
 /**
- * Alle extra kandidaten (catalogus en makers), zonder dubbels met je kookboek of met elkaar.
- * Makers komen vóór de catalogus (bij gelijke titel wint de maker die je volgt).
+ * M6 — ideeën uit de tabel `inspiration_recipes` tellen als plannerbron, maar alleen als ze
+ * ingrediënten mét hoeveelheden hebben: zonder ingrediëntenlijst kan Foodlo allergieën en dieet
+ * niet controleren (zo'n idee komt er nooit in), zonder hoeveelheden klopt de kost en de lijst niet.
+ */
+export function bruikbaarIdee(r: BronRecept): boolean {
+  const n = r.ingredienten.filter((i) => i.name.trim()).length;
+  if (!n) return false;
+  const met = r.ingredienten.filter((i) => i.name.trim() && i.quantity != null && i.quantity > 0);
+  return met.length / n >= MIN_AANDEEL_HOEVEELHEID;
+}
+
+/**
+ * Alle extra kandidaten (makers, ideeën uit Ontdek en de catalogus), zonder dubbels met je
+ * kookboek of met elkaar. Makers komen eerst (bij gelijke titel wint de maker die je volgt), dan
+ * de ideeën uit de tabel, dan de statische catalogus.
  */
 export function aanvulKandidaten(o: {
   eigenTitels: Iterable<string>;
   catalogus: readonly BronRecept[];
   makers?: readonly MakerRecept[] | undefined;
+  /** M6: ideeën uit `inspiration_recipes` (alleen bruikbare; zie `bruikbaarIdee`). */
+  ideeen?: readonly BronRecept[] | undefined;
 }): PlanKandidaat[] {
   const gezien = new Set([...o.eigenTitels].map((t) => normaliseerTekst(t)));
   const uit: PlanKandidaat[] = [];
@@ -69,7 +87,7 @@ export function aanvulKandidaten(o: {
     gezien.add(t);
     uit.push(naarKandidaat(m, { soort: "maker", maker: m.maker, handle: m.handle ?? undefined }));
   }
-  for (const c of o.catalogus) {
+  for (const c of [...(o.ideeen ?? []).filter(bruikbaarIdee), ...o.catalogus]) {
     const t = normaliseerTekst(c.title);
     if (gezien.has(t)) continue;
     gezien.add(t);

@@ -75,7 +75,7 @@ Beslissingen "#n" verwijzen naar `BESLISSINGEN-EIGENAAR.md`.
 | | Acties met woorden (Favoriet, Delen, Aanpassen, Meer) | Verbeterd (ronde 1) | F1 | — | PR #1 |
 | | Inplannen, op de lijst, kookstand | Behouden | F1 | — | — |
 | | Herkomst / creator | Gebouwd (marathon), getest met makers.spec + community.spec (telefoon/desktop) en tests/rls/makers-community.mjs; actief in productie na migratie 0008 | F2 | "Van <maker>" op openbare makerrecepten (Ontdek-catalogus blijft "Foodlo-keuken") | — |
-| **Kookstand** | Stappen, voortgang, timers, hervatten, scherm aan, score, restje, voorraad aftrekken | Behouden | F1 | — | `kookstand.spec.ts` |
+| **Kookstand** | Stappen, voortgang, timers, hervatten, scherm aan, score, restje, voorraad aftrekken; **M4: bedienen met je stem** (volgende/vorige/herhaal/timer, na toestemming; stap voorlezen) | Behouden + gebouwd (M4) | F1 | — | `kookstand.spec.ts`, `capture-bronnen.spec.ts`, `spraak.test.ts` |
 | | **Klaar met koken (P3)**: sterren, Niet nu / Niet voor mij, restje (naam, porties, richtwaarde bewaardatum), "Voorraad bijwerken?" als voorstel met vinkjes en bevestiging (onbekende eenheid = vraag; één keer ongedaan maken), notitie; "Gekookt" op Vandaag en in Week | Gebouwd (marathon P3), getest met koken.test (18) en na-het-koken.spec (telefoon/desktop); "gekookt" op het account na migratie 0015, tot dan op het toestel | F1 | Voorraad gaat niet meer stil omlaag na het koken (gedragswijziging). "Niet voor mij" voorlopig op het toestel (0006) | `KlaarMetKoken.tsx`, `voorraad-aftrek.ts`, 0015 |
 | | Altijd bovenaan beginnen | Opgelost (ronde 1) | F1 | — | BUG-132 |
 | | Spraak, handsfree | Latere fase | F2 | — | MODULE-AUDIT P2 |
@@ -112,14 +112,16 @@ Beslissingen "#n" verwijzen naar `BESLISSINGEN-EIGENAAR.md`.
 |---|---|---|---|---|---|---|---|
 | 1 | Zelf typen (formulier) | Recept toevoegen → "Zelf typen" | nee | ja, "Klopt alles?" | Behouden | volledig (`kernflow.spec.ts`) | F1 |
 | 1b | Stap voor stap (beginners, FR-RI-06) | Nieuw recept → "Stap voor stap" | nee | ja, stap 4 "Klopt alles?" | Gebouwd (marathon), getest met recept-stappen.spec en grote-tekst-woorden.spec (telefoon/desktop); werkt meteen in productie (geen migratie) | `recept-stappen.spec.ts` | F1 |
-| 2 | Link van een website | "Link plakken" → "Inlezen" | eerst gratis (JSON-LD), dan AI | ja, "Kijk je recept na" (allergie, dubbelcheck, velden om na te kijken); mislukt → uitleg + "Plak de tekst"/"Neem een foto"/"Typ het zelf" | Gebouwd (fase 2), getest met recepten-bronnen.spec + receptinvoer.spec (telefoon/desktop) en recepten-alle-bronnen.test; werkt meteen in productie (geen migratie) | foutpad E2E | F1 |
+| 2 | Link van een website | "Link plakken" → "Inlezen" | eerst gratis (JSON-LD, **microdata (M4)**), dan AI; zonder AI: paginatekst/bijschrift door de tekstparser, video zonder recept → link + bijschrift + "vul aan" (M4) | ja, "Kijk je recept na" (allergie, dubbelcheck, velden om na te kijken); mislukt → uitleg + "Plak de tekst"/"Neem een foto"/"Typ het zelf" | Gebouwd (fase 2), getest met recepten-bronnen.spec + receptinvoer.spec (telefoon/desktop) en recepten-alle-bronnen.test; werkt meteen in productie (geen migratie) | foutpad E2E | F1 |
 | 3 | Video-link (YouTube, TikTok, Instagram, Facebook) | "Video-link" | nee (beschrijving zonder AI gelezen) | ja | Gebouwd (fase 2), getest met recepten-bronnen.spec + receptinvoer.spec (telefoon/desktop) en recepten-alle-bronnen.test; werkt meteen in productie (geen migratie). Alleen link + maker, geen download of ingesloten speler; tijdcodes (0:45) klikbaar bij YouTube/Vimeo. Maker staat in de omschrijving (geen kolom zonder migratie) | video → nakijken → bewaren → videolink | F1 |
 | 4 | Tekst plakken | "Tekst plakken" → "Recept eruit halen" | AI, terugval zonder AI (tekst-parser) | ja | Gebouwd (fase 2), getest met recepten-bronnen.spec + receptinvoer.spec (telefoon/desktop) en recepten-alle-bronnen.test; werkt meteen in productie (geen migratie) | allergeen + dubbel E2E | F1 |
-| 5 | Foto of screenshot van een recept | "Foto van recept" | AI | ja, nakijkscherm; onleesbaar → uitleg + alternatieven | Verbeterd (fase 2); handschrift met echte AI nog testen | foutpad E2E | F1 |
+| 5 | Foto of screenshot van een recept (**M4: tot 4 foto's als één recept, volgorde/weghalen; tekst op het toestel met TextDetector waar beschikbaar**) | "Foto van recept" | AI (één oproep voor alle foto's); op het toestel gratis | ja, nakijkscherm; onleesbaar → uitleg + alternatieven | Gebouwd (M4), getest met foto.test en capture-bronnen.spec (telefoon/desktop; TextDetector nagebootst); werkt in productie zonder migratie; echte AI-lezing wacht op sleutel/credits | capture-bronnen E2E | F1 |
+| 5b | PDF (tekstlaag) en Word (.docx) (**M4**) | "PDF of Word" | nee (op het toestel, DecompressionStream) | ja; scan-PDF → "Foto van recept" met uitleg; .doc → "sla op als .docx of PDF" | Gebouwd (M4), getest met bestanden.test en capture-bronnen.spec (telefoon/desktop); werkt in productie zonder migratie | PDF → bewaren → plannen → lijst E2E | F1 |
+| 5c | Inspreken (**M4**): plakveld, ingrediënten, stappen | "Spreek het recept in" / "Stap inspreken" | nee (Web Speech API, nl-BE) | ja; bron "gedicteerd" | Gebouwd (M4), getest met spraak.test en capture-bronnen.spec (spraak nagebootst); geen spraak in de browser → uitleg i.p.v. knop | capture-bronnen E2E | F1 |
 | 6 | Foto van een gerecht (recept raden) | "Gerecht herkennen" | AI | ja, met "een gok" | Behouden | alleen de UI | F1 |
 | 7 | Ingrediënten herkennen op een foto | "Herken op foto" (in het formulier) | AI | alleen in het tekstveld | Verbeteren: eigen nakijkstap | geen | F1 |
 | 8 | Zoeken op naam (app, web, AI-ideeën, laten uitschrijven) | "Zoeken" | zoeken gratis, ideeën AI | ja, "Gevonden recept" | Behouden | alleen de UI | F1 |
-| 9 | Delen naar de app (PWA share target) | systeem "Delen" → Foodlo | zoals 2/3/4 | ja | Gebouwd (fase 2), getest met recepten-bronnen.spec + receptinvoer.spec (telefoon/desktop) en recepten-alle-bronnen.test; werkt meteen in productie (geen migratie): video-link → "Video-link", alleen tekst → "Tekst plakken", link → "Link plakken". Android-intent (Capacitor) nog niet ingesteld | share-route E2E | F1 |
+| 9 | Delen naar de app (PWA share target) | systeem "Delen" → Foodlo | zoals 2/3/4 | ja | Gebouwd (fase 2), getest met recepten-bronnen.spec + receptinvoer.spec (telefoon/desktop) en recepten-alle-bronnen.test; werkt meteen in productie (geen migratie): video-link → "Video-link", alleen tekst → "Tekst plakken", link → "Link plakken". **M4:** `share_target` POST naar `/api/delen` met bestanden (PDF/.docx/tekst gelezen zonder AI; foto → "Foto van recept" met uitleg), getest met delen.test + capture-bronnen.spec (POST/GET nagebootst). Op een toestel en Android-intent (Capacitor) nog niet getest/ingesteld | share-route E2E | F1 |
 | 10 | Uit Ontdek | "Toevoegen aan mijn recepten" | nee | ja | Behouden | geen eigen test | F1 |
 | 11 | Recept van een vriend of gezinslid kopiëren | Meer → "Zet in mijn gerechten" | nee | ja: overzicht vóór kopiëren, foto's gaan mee (ronde 2) | Verbeterd (BUG-144) | `recept-beheer.spec.ts` | F1 |
 | 12 | Vanuit het weekmenu (zoeken, voorstellen, recept van een naam) | ReceptKiezer | AI behalve zoeken | ja, "Controleer het recept" | Behouden | regels getest | F1 |
@@ -127,7 +129,7 @@ Beslissingen "#n" verwijzen naar `BESLISSINGEN-EIGENAAR.md`.
 | 14 | Nieuw recept koppelen aan een maaltijd | "Klaar en koppelen" | nee | ja | Behouden | ? | F1 |
 | — | Hulpmiddelen in het formulier: AI-foto, stappen verbeteren, foto van de bron ophalen | in het formulier | AI | ja (voorstel) | Behouden | — | F1 |
 | — | "Vul dit gerecht aan" op de receptpagina | receptpagina | AI | ja: voorstel met "Overnemen" of "Niet doen" (ronde 2) | Verbeterd (BUG-145) | typecheck, regressie (geen AI in de testomgeving) | F1 |
-| — | Document of PDF importeren | — | — | — | Te ontwikkelen | — | F2 |
+| — | Document of PDF importeren | zie 5b | — | — | Gebouwd (M4) | zie 5b | F1 |
 | — | Export van een andere app (bv. Paprika) | — | — | — | Latere fase | — | F2 |
 | — | Creator-editor: concept, publiceren, voorbeeld | — | — | — | Latere fase (zie B) | — | F2 |
 
@@ -350,3 +352,31 @@ Per module de stand zoals in `docs/foodlo/EINDSTAND-V2.md` (**werkt** = ook met 
 | Inplannen met dagknoppen + bevestiging bij allergeen (A-022/A-037) | Gebouwd, getest | verbeteringen-v2, personas |
 | Recept toevoegen: eerst de keuze (A-015); foto-testmodus demo (A-011) | Gebouwd, getest; echte foto-herkenning vraagt AI-sleutel + credits | verbeteringen-v2, receptinvoer, kernflow |
 | Planner vult aan uit Ontdek (A-001) | Niet gebouwd: beslissing eigenaar + catalogus zonder hoeveelheden (A-018) | — |
+
+### M5 (2 dec 2026)
+| Functie | Status | Test |
+|---|---|---|
+| Planner vult aan uit Ontdek (A-001) | Gebouwd (M1), getest; makers actief na 0008 | planner/bronnen.test, nieuwe-gebruiker-volledig |
+| Migratierepetitie (alle voorstellen, up → down → up) | Gebouwd, getest op PGlite; niets uitgevoerd | `tests/rls/migratie-repetitie.mjs` (exit 0), alles.mjs 43/43 |
+| Eén terugknop met bestemming (A-042), pijl bij grote tekst (A-021/A-043) | Gebouwd, getest | m5-afronding.spec |
+| Weekkaart "Oplossen" (A-007) | Gebouwd, getest | m5-afronding.spec |
+| Keukenmaten op de lijst "Heb je meestal al" (A-028) | Gebouwd, getest | keukenmaat.test, m5-afronding.spec |
+| Voorraad niet bijhouden: "genoteerd" (A-030) | Gebouwd, getest | m5-afronding.spec |
+| Gezin bij 200 % (A-050) | Gebouwd, getest | m5-afronding.spec |
+| Stap ↔ ingrediënt via hoofdwoord (A-023) | Gebouwd, getest | stap-ingredienten.test, m5-afronding.spec |
+| Deelmenu: grens op uitpakken (S-14) | Gebouwd, getest | inpakken.test |
+| Premium | Alleen onderzoek + voorstel, niets achter een betaalmuur | PREMIUM-ONDERZOEK.md |
+
+### M6 (3 dec 2026)
+| Wat | Stand | Bewijs |
+|---|---|---|
+| Variatie over drie weken: zelfde gerecht en eiwit zakken, "al twee weken geen …" (A-010) | Gebouwd, getest; werkt zonder migratie | variatie-weken.test, m6-afronding.spec |
+| Restjesdag voorstellen met de geregistreerde restjes, ongedaan maken (A-010) | Gebouwd, getest | variatie-weken.test, m6-afronding.spec |
+| Ideeën uit Ontdek als plannerbron, alleen met hoeveelheden (≥ 60 %) | Gebouwd, getest | variatie-weken.test (bronnen) |
+| Gedeelde foto via het deelmenu komt aan (service worker, op het toestel, 10 min) (A-056) | Gebouwd, getest in Chromium; echte Android/iOS niet getest | gedeelde-foto.test, m6-afronding.spec |
+| Foto lezen per foto aangerekend, kost vooraf in gewone taal (A-057) | Gebouwd, getest; prijs en daglimiet = beslissing Sam | credits.server.test, foto.test |
+| Vraag Foodlo onthoudt het gesprek per tabblad, zonder voorstellen en gezondheidsberichten, gewist bij afmelden | Gebouwd, getest | gesprek-sessie.test, m6-afronding.spec |
+| Weekoverzicht desktop: lege vakken compact "Nog vrij" (A-008, BUG-232) | Gebouwd, getest | m6-afronding.spec |
+| Eén lijst = geen kiezer (A-029) | Bewezen | m6-afronding.spec |
+| Demodata compleet (A-045) | Bewezen | tests/demo/demodata.test |
+| 200 %: "toestemming van …" en kop kookstand (BUG-233/234) | Gebouwd | schermen, a11y |

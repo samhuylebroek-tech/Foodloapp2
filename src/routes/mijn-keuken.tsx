@@ -1,5 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Smartphone, UserRound } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
+import { Smartphone, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
@@ -93,17 +93,11 @@ function MijnKeukenPagina() {
 
   return (
     <AppShell
+      terug={{ to: "/instellingen", label: "Terug naar Instellingen" }}
       title="Mijn kookprofiel"
       ondertitel="Zo stelt Foodlo een week samen die je echt kan koken."
     >
       <div className="mx-auto max-w-2xl space-y-9 pb-28">
-        <Link
-          to="/instellingen"
-          className="inline-flex min-h-12 items-center gap-2 text-base font-semibold text-primary"
-        >
-          <ArrowLeft className="size-5" aria-hidden />
-          Terug naar Instellingen
-        </Link>
         <p className="flex items-start gap-2 text-[0.95rem] text-muted-foreground">
           {plan.opslag === "account" ? (
             <UserRound className="mt-0.5 size-5 shrink-0" aria-hidden />

@@ -3,6 +3,89 @@
 Namen van instellingen, nooit waarden. Waarden staan alleen in de geheime instellingen van de omgeving
 (Lovable/hosting), nooit in code, `.env.example` of chat.
 
+**Stand 2 dec 2026 (M5):** er is in deze omgeving **geen enkele externe dienst echt getest**. Alles hieronder is
+technisch voorbereid en in de demo getest met testadapters of nabootsingen. Productie valt buiten scope.
+Sam regelt een staging-Supabase en een AI-sleutel met kostenlimiet; tot dan blijft alles in testmodus.
+
+## Overzicht
+| Onderdeel | Namen (geheim = vet) | Stand | Kost (schatting) |
+|---|---|---|---|
+| Staging-Supabase | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, **`SUPABASE_SERVICE_ROLE_KEY`**, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PROJECT_ID` | wacht op Sam | gratis plan volstaat voor staging; Pro ± $25/maand als back-ups (PITR) nodig zijn |
+| Auth (e-mail, Google/Apple via Lovable) | in Supabase › Authentication; app-URL `VITE_FOODLO_APP_URL` | technisch klaar | gratis tot 50 000 actieve gebruikers (Supabase) |
+| Opslag (foto's) | buckets `recipe-photos`, `community-fotos` (0021) | technisch klaar | ± $0,021/GB/maand boven 1 GB (Supabase) |
+| AI (Vraag Foodlo, foto/link lezen) | **`FOODLO_AI_STAGING_KEY`**, `FOODLO_AI_STAGING_URL`, `FOODLO_AI_STAGING_MODEL`, … (sectie hieronder); **`LOVABLE_API_KEY`** (bestaande import) | technisch klaar, wacht op sleutel | dagbudget, standaard € 2/dag |
+| Weer | geen (Open-Meteo, geen sleutel) | testadapter; echte bron niet beslist | gratis niet-commercieel; commercieel abonnement nodig |
+| Winkels / mandje | geen (testadapter `TEST-…`) | testmodus | — |
+| Betaalprovider | geen; schakelaar `BETAALPROVIDER_GEKOPPELD` in code (false) | testmodus, provider niet gekozen | per transactie (zie BETAALPROVIDER-EISEN.md) |
+| Web push | `VAPID_PUBLIC_KEY`, **`VAPID_PRIVATE_KEY`**, `VAPID_SUBJECT` | technisch klaar, geen echte verzending getest | gratis (pushdienst van de browser) |
+| E-mail | **`RESEND_API_KEY`** (of **`LOVABLE_API_KEY`**), `MAIL_AFZENDER` | technisch klaar | Resend gratis tot 3 000 mails/maand |
+| Capacitor (Android/iOS) | `capacitor.config.ts` (`appId` com.foodloapp.app) | skelet, niet op toestel getest | Apple Developer € 99/jaar, Google Play $25 eenmalig |
+
+## Staging-Supabase (eerst)
+1. Maak een nieuw project "foodlo-staging" in Supabase (regio EU, bv. Frankfurt). Nooit een kopie van productie.
+2. Zet de zes Supabase-namen uit het overzicht in de **staging**-omgeving van de hosting (Lovable › Project ›
+   Secrets, of de hostingprovider). `SUPABASE_SERVICE_ROLE_KEY` alleen serverzijde, nooit met `VITE_`.
+3. Bouw het schema: `supabase/migrations/` in volgorde, dan `0002a`, dan de goedgekeurde voorstellen volgens
+   `MIGRATIE-RUNBOOK.md` (0009 → 0010 → 0027). Eerst back-up en de PGlite-repetitie.
+4. Maak 3 verzonnen testaccounts (A, B in één gezin; C erbuiten). Geen echte klantgegevens.
+5. **Testen:** aanmelden op de staging-build; Instellingen toont bij allergieën "Op al je toestellen";
+   `select count(*) from auth.users` = 3. Draai `MIGRATIE-RUNBOOK.md` stap 4 en 5.
+
+## Auth
+- Supabase › Authentication › URL Configuration: *Site URL* = staging-adres; *Redirect URLs* = staging-adres +
+  `/wachtwoord-herstellen` (de app gebruikt `emailRedirectTo` en `redirectTo` op basis van `VITE_FOODLO_APP_URL`).
+- E-mailbevestiging aan; wachtwoordregels minstens 8 tekens; "Leaked password protection" aan.
+- Google/Apple gaan via `@lovable.dev/cloud-auth-js` (Lovable beheert de OAuth-sleutels). Op staging: alleen
+  als Lovable een staging-project ondersteunt; anders e-mail en wachtwoord.
+- **Testen:** account maken → bevestigingsmail → aanmelden → wachtwoord vergeten → nieuw wachtwoord → afmelden
+  (de offline kopie van je allergieën wordt gewist).
+
+## Opslag (buckets en policies)
+| Bucket | Privé | Policies | Komt uit |
+|---|---|---|---|
+| `recipe-photos` | ja | eigen map (`<user_id>/…`) of gedeeld recept via `has_share` | basis + 0002a |
+| `community-fotos` | ja | schrijven in eigen map; lezen bij openbaar, goedgekeurd recept | 0021 (geen akkoord) |
+- Productie heeft `recipe-photos` al met dezelfde regels (gecontroleerd door de eigenaar, 2026-11-11).
+- **Testen:** als A een foto bij een recept zetten; als C de URL van dat bestand opvragen → geweigerd;
+  account A verwijderen → bestand weg (`tests/rls/account-verwijderen.mjs` bewijst dit lokaal).
+
+## Weer
+- Er is geen sleutel nodig (Open-Meteo), maar commercieel gebruik vraagt een abonnement en een serverproxy per
+  gemeente (geen GPS). Beslissing #15/#16 is nog open; tot dan alleen `TestWeerAdapter` ("testgegevens").
+- **Testen (na beslissing):** echte adapter achter dezelfde `WeerAdapter`-vorm; een koude dag (≤ 10 °C) geeft
+  geen koude salade bovenaan (`weer-seizoen.test.ts`).
+
+## Winkels en winkelmandje
+- `src/lib/supermarkt/provider.ts` (`WinkelAanbieder`) heeft alleen een testaanbieder: mandje krijgt een kenmerk
+  `TEST-…` en er gaat niets naar een winkel. Een echte winkel vraagt een partnerakkoord en eigen API-gegevens
+  (nieuwe adapter, nieuwe geheime namen per winkel).
+- **Testen:** lijst › "Naar de winkel" toont "testmodus"; `mandje.test.ts`.
+
+## Betaalprovider (alleen testmodus)
+- Geen provider gekozen; eisen staan in `BETAALPROVIDER-EISEN.md` (marketplace, KYC, btw, terugbetalen).
+  `BETAALPROVIDER_GEKOPPELD = false` in `src/lib/betaalpoort.ts`; pas na gate G5 (juridisch, btw, security).
+- Premium en makerabonnementen werken alleen met testfacturen (`modus = 'test'`, CHECK in 0012/0021/0023).
+- **Testen (later, testmodus van de provider):** gehoste checkout, webhook met handtekening, terugbetaling,
+  opzegging; nooit kaartgegevens in Foodlo.
+
+## Web push (meldingen buiten de app)
+- Maak een VAPID-sleutelpaar (bv. `npx web-push generate-vapid-keys` op een eigen toestel, buiten de repo).
+  `VAPID_PUBLIC_KEY` en `VAPID_PRIVATE_KEY` in de geheime instellingen; `VAPID_SUBJECT` = `mailto:` van Foodlo.
+- De app vraagt pas toestemming na een tik (Instellingen › Meldingen). Zonder sleutels: alleen meldingen in de app.
+- **Testen:** op staging in Chrome (Android en desktop) melding aanzetten, testmelding sturen, uitzetten.
+  iOS: alleen als de app op het beginscherm staat (iOS 16.4+). Nog nooit echt verzonden.
+
+## E-mail
+- `RESEND_API_KEY` (eigen domein met SPF/DKIM) of de Lovable-mail (`LOVABLE_API_KEY`); `MAIL_AFZENDER`
+  bv. `Foodlo <hallo@…>`. Zonder sleutel: geen mail, de app zegt dat eerlijk.
+- **Testen:** uitnodiging voor een gezin sturen naar een eigen testadres; link opent staging.
+
+## Capacitor (Android/iOS)
+- `capacitor.config.ts` bestaat (splash, statusbalk, scherm aan in de kookstand). Niet op een toestel gebouwd.
+- Nodig: Android Studio + ondertekensleutel (buiten de repo), Apple-account + Xcode op een Mac. Deelmenu op iOS
+  vraagt een native share extension (`CAPTURE-STATUS.md`).
+- **Testen:** `npx cap sync android`, installeren op een testtoestel, aanmelden op staging, kookstand blijft aan.
+
 ## AI-staging voor "Vraag Foodlo" (M3)
 Doel: de taalhulp van Vraag Foodlo testen met een echte, goedkope LLM in een **aparte staging-omgeving**, met een
 harde kostenlimiet. Productie verandert hier niet door.
@@ -35,3 +118,27 @@ serverinstantie; maandbudget voor alle AI samen (`credits.server.ts`, standaard 
 4. Controleer de veiligheid: zet een notenallergie, vraag "verras me met iets groens" → nooit een notengerecht.
 5. Kijk de kost na in Beheer › AI (ai_usage) en vergelijk met het dagbudget.
 6. Zet daarna het dagbudget op 0 en controleer dat alles op regels blijft werken.
+
+## Recepten van links testen op staging (M4, A-012)
+In de cloud-demo zijn alleen zelfgeschreven testpagina's getest (`tests/e2e/fixtures/import`, als
+`*.foodlo.test`; die omleiding werkt **alleen** als `SUPABASE_URL` een lokaal adres is). Echte sites kunnen
+alleen op staging (met internet; voor pagina's zonder receptgegevens ook met de AI-sleutel uit de vorige sectie).
+
+**Werkwijze:** per bron 20 links plakken bij "Link plakken". Noteer per link: herkend ja/nee, naam/ingrediënten/
+stappen juist, "zonder credits" ja/nee, tijd. Beheer › Imports (`recipe_import_jobs`) toont methode
+(`structuurdata`, `microdata`, `tekst-zonder-ai`, `bijschrift-zonder-ai`, `link-bijschrift`, AI), duur en fouten.
+Doel: ≥ 18/20 voor websites met receptgegevens; sociale media: nooit een crash, altijd nakijken of een uitweg.
+
+| Bron | 20 te testen links (kies van elk één concreet recept) |
+|---|---|
+| Websites BE/NL | dagelijksekost.vrt.be, 15gram.be, njam.tv, libelle-lekker.be, colruyt.be (recepten), delhaize.be (recepten), hellofresh.be, ah.nl/allerhande, jumbo.com (recepten), leukerecepten.nl, smulweb.nl, lekkerensimpel.com, uitpaulineskeuken.nl, 24kitchen.nl, okokorecepten.nl, eefkooktzo.nl, culy.nl, laurasbakery.nl, rutgerbakt.nl, een persoonlijke WordPress-blog |
+| Websites internationaal | bbcgoodfood.com, allrecipes.com, seriouseats.com, jamieoliver.com, food52.com, bonappetit.com, epicurious.com, simplyrecipes.com, budgetbytes.com, minimalistbaker.com, cookieandkate.com, recipetineats.com, marmiton.org, chefkoch.de, giallozafferano.it, nytimes.com/cooking (betaalmuur), delish.com, tasty.co, kingarthurbaking.com, een pagina met alleen een printversie |
+| Instagram | 5 berichten met het recept volledig in het bijschrift, 5 reels met recept in het bijschrift, 3 carrousels (recept op de foto's), 3 reels zonder recept, 2 privé-accounts, 1 verwijderd bericht, 1 link met `?igsh=` |
+| TikTok | 8 video's met recept in de beschrijving, 6 zonder recept, 2 korte `vm.tiktok.com`-links, 2 privé, 1 verwijderd, 1 foto-carrousel |
+| YouTube / Shorts | 8 video's met ingrediënten in de beschrijving, 4 met tijdcodes, 4 Shorts, 2 zonder beschrijving, 1 `youtu.be`-link met `?t=`, 1 privé/verwijderd |
+| Facebook | 6 openbare berichten van kookpagina's, 4 video's (fb.watch), 4 Reels, 3 groepsberichten (afgeschermd), 2 gedeelde links naar een website, 1 verwijderd |
+| Pinterest | 10 pins die naar een receptsite linken, 5 `pin.it`-korte links, 3 pins zonder bron, 2 idea pins |
+
+**Deelmenu (A-016):** installeer de app als PWA op Android (Chrome › Toevoegen aan startscherm), deel vanuit
+Chrome een link, vanuit Bestanden een PDF/.docx, en vanuit Galerij een foto; controleer dat Foodlo opent in
+"Nieuw recept" met de juiste keuze. iOS ondersteunt `share_target` niet (native nodig, zie CAPTURE-STATUS.md).

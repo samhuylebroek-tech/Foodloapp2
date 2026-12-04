@@ -10,7 +10,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { ArrowLeft, Loader2, LogOut, ShieldCheck, Smartphone } from "lucide-react";
+import { Loader2, LogOut, ShieldCheck, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Groep, LinkRij } from "@/components/mobiel/Lijst";
@@ -119,16 +119,12 @@ function BeveiligingPagina() {
 
   const rijen = lijst.data?.rijen ?? [];
   return (
-    <AppShell title="Aanmelden en beveiliging" ondertitel="Waar je aangemeld bent.">
+    <AppShell
+      terug={{ to: "/instellingen/privacy", label: "Terug naar Privacy & toestemmingen" }}
+      title="Aanmelden en beveiliging"
+      ondertitel="Waar je aangemeld bent."
+    >
       <div className="mx-auto max-w-2xl space-y-7 pb-8">
-        <Link
-          to="/instellingen/privacy"
-          className="inline-flex min-h-12 items-center gap-2 text-base font-semibold text-primary"
-        >
-          <ArrowLeft className="size-5" aria-hidden />
-          Terug naar Privacy & toestemmingen
-        </Link>
-
         <section aria-labelledby="sessies-titel" className="space-y-3">
           <h2 id="sessies-titel" className="text-sectietitel">
             {lijst.data?.echt === false ? "Recent gebruikte toestellen" : "Waar je aangemeld bent"}

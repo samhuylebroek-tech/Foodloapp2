@@ -38,7 +38,7 @@ jobs:
         run: bun run test
       - name: Lint-ratchet (nieuw = foutloos, gewijzigd = niet slechter)
         run: |
-          BASIS="origin/${{ github.base_ref || 'main' }}"
+          BASIS="origin/${{ github.base_ref || 'v2/dev' }}"
           git fetch --no-tags origin "${BASIS#origin/}"
           node scripts/lint-ratchet.mjs "$BASIS"
       - name: Build (lokaal, geen deploy)

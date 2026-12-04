@@ -20,8 +20,14 @@ DROP POLICY IF EXISTS feedback_eigen_lezen ON public.feedback;
 DROP POLICY IF EXISTS feedback_eigen_indienen ON public.feedback;
 DROP POLICY IF EXISTS feedback_eigen_verwijderen ON public.feedback;
 DROP POLICY IF EXISTS feedback_eigen_aanpassen ON public.feedback;
+-- Kolomrecht van 0002 eerst weg, anders blijft UPDATE (message) als aparte kolomregel staan.
+REVOKE UPDATE (message) ON public.feedback FROM authenticated;
 GRANT UPDATE ON public.feedback TO authenticated;
 
+CREATE OR REPLACE FUNCTION public.is_admin(_user_id uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (SELECT 1 FROM public.admin_users WHERE user_id = _user_id AND active);
+$$;
 GRANT EXECUTE ON FUNCTION public.is_admin(uuid) TO authenticated;
 
 CREATE POLICY "aankopen_select_own" ON public.aankopen AS PERMISSIVE FOR SELECT TO authenticated

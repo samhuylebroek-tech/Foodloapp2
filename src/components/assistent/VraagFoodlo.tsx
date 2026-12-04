@@ -29,6 +29,7 @@ import {
   type Voorstel,
 } from "@/lib/assistent/acties";
 import { DAGLIMIET, nogVandaag, registreerVraag } from "@/lib/assistent/gebruik";
+import { bewaarGesprek, leesGesprek } from "@/lib/assistent/gesprek-sessie";
 import { herkenMetHulp, type HerkenBron, type TaalModelKlant } from "@/lib/assistent/herkenner";
 import {
   isControle,
@@ -78,6 +79,8 @@ type Bericht =
       omgeving?: Omgeving | undefined;
       voorstel?: Voorstel;
       voorbeelden?: readonly string[];
+      /** M6: teruggezet na herladen; het voorstel van toen is niet meer uit te voeren. */
+      hadVoorstel?: boolean | undefined;
     };
 
 /** ISO-weeknummer (België: week begint maandag). */
@@ -108,14 +111,29 @@ export function VraagFoodlo({
   const { weekmenu, zetWeekmenu } = useVoorkeuren();
   const { ctx, nietLeesbaar, regels, recepten } = useAssistentContext();
   const { beschikbaar: etersOpAccount } = useModuleBeschikbaar("maaltijd_eters");
-  const [berichten, setBerichten] = useState<Bericht[]>([]);
+  // M6: het gesprek blijft bewaard na herladen (alleen in dit tabblad, zonder gezondheidsgegevens).
+  const [berichten, setBerichten] = useState<Bericht[]>(() => leesGesprek(user?.id).berichten);
   const [standen, setStanden] = useState<Record<string, KaartStand>>({});
   const [invoer, setInvoer] = useState("");
   const [nog, setNog] = useState(() => nogVandaag(user?.id));
   useEffect(() => setNog(nogVandaag(user?.id)), [user?.id]);
   const herstel = useRef<Record<string, Uitvoering>>({});
-  const onderwerp = useRef<Onderwerp | undefined>(undefined);
+  const onderwerp = useRef<Onderwerp | undefined>(leesGesprek(user?.id).onderwerp);
+  const teruggezet = useRef(!!user?.id);
+  useEffect(() => {
+    // Was de gebruiker bij het openen nog niet bekend: nu het bewaarde gesprek terugzetten.
+    if (!user?.id || teruggezet.current) return;
+    teruggezet.current = true;
+    const g = leesGesprek(user.id);
+    if (g.berichten.length) setBerichten((b) => (b.length ? b : g.berichten));
+    if (g.onderwerp && !onderwerp.current) onderwerp.current = g.onderwerp;
+  }, [user?.id]);
+  useEffect(() => {
+    if (user?.id && teruggezet.current) bewaarGesprek(user.id, berichten, onderwerp.current);
+  }, [user?.id, berichten]);
   const teller = useRef(0);
+  // Nieuwe ids mogen niet botsen met die van een teruggezet gesprek (M6): eigen voorvoegsel.
+  const reeks = useRef(Math.random().toString(36).slice(2, 7));
   const gevraagd = useRef(false);
   const vandaag = lokaleDatum();
 
@@ -223,7 +241,7 @@ export function VraagFoodlo({
 
   async function vraagIets(zin: string) {
     if (!ctx || !user || !zin.trim()) return;
-    const id = `b${++teller.current}`;
+    const id = `b${reeks.current}${++teller.current}`;
     setBerichten((b) => [...b, { id: `${id}-jij`, wie: "jij", tekst: zin.trim() }]);
     setInvoer("");
     const namen = ctx.leden.map((l) => l.naam);
@@ -293,7 +311,7 @@ export function VraagFoodlo({
   useEffect(() => {
     if (!ctx || !verz || verzGevraagd.current) return;
     verzGevraagd.current = true;
-    const id = `b${++teller.current}`;
+    const id = `b${reeks.current}${++teller.current}`;
     const ids = [...(verz.collection_recipes ?? [])]
       .sort((a, b) => a.positie - b.positie)
       .map((r) => r.recipe_id);
@@ -447,7 +465,7 @@ export function VraagFoodlo({
   }
 
   function plan(receptIdIdee: string, datum: string) {
-    const id = `b${++teller.current}`;
+    const id = `b${reeks.current}${++teller.current}`;
     const titel =
       [...(ctx?.plan.kandidaten ?? []), ...(ctx?.extra ?? [])].find((k) => k.id === receptIdIdee)
         ?.title ?? "dit recept";
@@ -526,6 +544,12 @@ export function VraagFoodlo({
                     onOngedaan={() => void ongedaan(b.id)}
                     onPlan={plan}
                   />
+                ) : null}
+                {!b.voorstel && b.hadVoorstel ? (
+                  <p className="text-base text-muted-foreground" data-testid="voorstel-na-herladen">
+                    Dit voorstel was van vóór het herladen. Vraag het opnieuw als je het wil
+                    uitvoeren.
+                  </p>
                 ) : null}
                 {b.voorbeelden ? (
                   <p className="text-base text-muted-foreground">

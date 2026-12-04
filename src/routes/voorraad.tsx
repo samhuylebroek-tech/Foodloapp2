@@ -238,14 +238,16 @@ function VoorraadPage() {
     const lijst = watKanIkKoken(
       veilig.map((r) => ({ id: r.id, title: r.title, ingredienten: perRecept.get(r.id) ?? [] })),
       voorraadNamen,
-      { minAanwezig: 1, max: 6 },
+      // M5 (BUG-227): eerst alles, dan pas inkorten. Anders viel een recept dat "Gebruik eerst"
+      // opmaakt buiten de zes vóór het naar boven kon (de notitie beloofde het wel).
+      { minAanwezig: 1, max: 100 },
     );
-    if (!slim || !oudInHuis.length) return lijst;
+    if (!slim || !oudInHuis.length) return lijst.slice(0, 6);
     // Wat iets opmaakt dat al even in huis is, komt eerst (verder dezelfde volgorde).
     const oudeNamen = oudInHuis.slice(0, 3).map((o) => o.naam);
     const maaktOp = (m: (typeof lijst)[number]) =>
       m.aanwezig.some((n) => zitInVoorraad(n, oudeNamen)) ? 0 : 1;
-    return [...lijst].sort((a, b) => maaktOp(a) - maaktOp(b));
+    return [...lijst].sort((a, b) => maaktOp(a) - maaktOp(b)).slice(0, 6);
   }, [recepten, ingredienten, voorraadNamen, user?.id, slim, oudInHuis]);
 
   // Voorraad telt mee in Vandaag en Slim aanvullen: die mee verversen (anders tot 20 s verouderd).
@@ -766,7 +768,11 @@ function VoorraadPage() {
             {t("Wat kan ik koken?")}
           </h2>
           <p className="mt-1 text-base text-muted-foreground">
-            {t("Je eigen recepten. Bovenaan: waarvoor je het minst hoeft te kopen.")}
+            {bijgehouden
+              ? t("Je eigen recepten. Bovenaan: waarvoor je het minst hoeft te kopen.")
+              : t(
+                  "Op basis van wat je hier noteerde. Je houdt je voorraad niet bij, dus kijk zelf even na of het er nog is.",
+                )}
           </p>
           {slim && oudInHuis.length ? (
             <p
@@ -814,9 +820,12 @@ function VoorraadPage() {
                           {t(m.title)}
                         </span>
                         <span className="mt-0.5 block text-base font-medium text-primary">
-                          {m.ontbreekt.length === 0
-                            ? t("Je hebt alles in huis")
-                            : `${t("Je hebt")} ${m.aanwezig.length} ${t("van de")} ${m.totaal}`}
+                          {/* A-030: zonder bijhouden zegt Foodlo niet dat iets "in huis" is. */}
+                          {!bijgehouden
+                            ? `${m.aanwezig.length} ${t("van de")} ${m.totaal} ${t("genoteerd")}`
+                            : m.ontbreekt.length === 0
+                              ? t("Je hebt alles in huis")
+                              : `${t("Je hebt")} ${m.aanwezig.length} ${t("van de")} ${m.totaal}`}
                         </span>
                       </span>
                       <ChefHat

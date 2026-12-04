@@ -63,3 +63,28 @@ Stand 2026-11-21 (fase 8). Branch `claude/sleepy-euler-eghoc3`. Niets uitgevoerd
 - Echte Supabase Auth: echte sessies en `auth.sessions` in productie, TOTP.
 - Echte opslag-RLS van `community-fotos` met een echte bucket.
 - Gedrag onder gelijktijdige belasting (S-09).
+
+## Aanvulling M5 (2 dec 2026): serverfuncties en routes uit M1–M4
+
+Nagekeken: `vraagFoodloTaalmodel` en `vraagFoodloStand` (M3, `ai.functions.ts`), de linkimport zonder AI en
+de testpagina-omleiding (M4, `import.server.ts`, `capture/link-zonder-ai.ts`), de deelmenu-ontvanger
+`/api/delen` (M4) en het uitpakken van PDF/Word (`capture/inpakken.ts`). M1 en M2 voegden geen serverfuncties
+toe (planner, allergieën en gezin lopen via RLS; zie de migratierepetitie).
+
+| ID | Ernst | Wat | Stand |
+|---|---|---|---|
+| S-14 | Middel (beschikbaarheid) | `/api/delen` vraagt (bewust) geen aanmelding en pakte PDF/Word-stromen uit **zonder bovengrens**: een "zipbom" van enkele MB kon uitgepakt gigabytes geheugen vragen. Zonder `content-length` (chunked) las `formData()` bovendien alles in. | **Opgelost (M5)**: hoogstens 25 MB per uitgepakte stroom (`pakUit`, test `inpakken.test.ts`), POST zonder lengte wordt doorgestuurd zonder te lezen. Rest: geen snelheidslimiet per IP op `/api/delen` (hosting/WAF). |
+| S-15 | Hoog (latent, migraties) — A-059 | Voorstel 0002 trok `EXECUTE` op `is_admin` in, terwijl 0008/0011/0012/0021 `is_admin(auth.uid())` in policies gebruiken: elke query van een gewone gebruiker op 14 tabellen zou falen. | **Opgelost in het voorstel (M5)**: `is_admin` blijft aanroepbaar maar zegt over andere accounts altijd `false`. Bewezen met `migratie-repetitie.mjs` en `rls-beheer.mjs` op alle voorstellen. |
+| S-16 | Laag (hygiëne) | `allergeen_woorden` (0010) krijgt via de standaardrechten van Supabase tabelrechten voor anon; RLS staat aan met alleen een leesregel voor authenticated, dus anon kan niets. | Open (P3): later een apart `REVOKE`, niet in het goedgekeurde 0010. |
+| S-17 | Info | `vraagFoodloTaalmodel`: aanmelding, zod, `voorAI` op elke tekst, daglimiet per gebruiker (in geheugen, zoals S-08), dagbudget in euro, `metCredits`; veiligheid deterministisch ná het model. Zonder sleutel geen netwerkverkeer. | In orde; echte LLM niet getest (geen sleutel). |
+| S-18 | Info | Testpagina-omleiding `*.foodlo.test` werkt alleen als `SUPABASE_URL` een lokaal adres is (127.0.0.1/localhost); pad zonder `..`. Echte links gaan via `veiligeUrl`/`veiligOphalen` (SSRF-bescherming, grootte- en tijdslimiet). | In orde. |
+
+### Afhankelijkheden (alleen gelezen, niets aangepast)
+`bun audit` (2 dec 2026; `npm audit` kan niet zonder `package-lock.json`, en die mag er niet komen):
+**5 meldingen, alle "high"**: `js-yaml` 4.3.0 (via eslint en de TanStack-build), `nanoid` 3.3.16 en
+`source-map-js` 1.2.1 (via vite/postcss, alleen build) en `zod` 3.25.76. **zod 3 is de directe
+afhankelijkheid van de app** en valideert de invoer van elke serverfunctie: dat is de enige melding die
+invoer van gebruikers op de server raakt (geheugengebruik bij heel grote, begrensde lijsten; de app begrenst
+lijsten meestal al met `.max()`). De 4.6.7-kopieën (routergenerator, build) zijn niet kwetsbaar. De andere
+vier zijn build- of ontwikkelgereedschap. **Advies:** eerst `zod` naar 4.x (≥ 4.6.6) overzetten (P2; de melding geldt voor elke 3.x), dan `bun audit fix`, op een aparte branch na akkoord (bun.lock verandert dan;
+dat mocht in deze missie niet).

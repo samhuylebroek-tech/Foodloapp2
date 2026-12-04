@@ -4,9 +4,9 @@
  * regels gratis zijn. Bron: dit toestel en, na voorstel 0024, je account (`ai_gebruik_dag`).
  */
 import { useMemo } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Groep } from "@/components/mobiel/Lijst";
 import { useAuth } from "@/hooks/useAuth";
@@ -69,16 +69,12 @@ function AiGebruikPagina() {
   const op = o.rest === 0;
 
   return (
-    <AppShell title="AI-gebruik" ondertitel="Wat de slimme hulp deed, zonder wat je vroeg.">
+    <AppShell
+      terug={{ to: "/instellingen", label: "Terug naar Instellingen" }}
+      title="AI-gebruik"
+      ondertitel="Wat de slimme hulp deed, zonder wat je vroeg."
+    >
       <div className="mx-auto max-w-2xl space-y-7 pb-8">
-        <Link
-          to="/instellingen"
-          className="inline-flex min-h-12 items-center gap-2 text-base font-semibold text-primary"
-        >
-          <ArrowLeft className="size-5" aria-hidden />
-          Terug naar Instellingen
-        </Link>
-
         <section aria-labelledby="ai-vandaag" className="paneel space-y-3 p-5">
           <h2 id="ai-vandaag" className="flex items-center gap-2 text-sectietitel">
             <Sparkles className="size-6 shrink-0 text-primary" aria-hidden />

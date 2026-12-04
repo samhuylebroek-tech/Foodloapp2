@@ -1271,6 +1271,10 @@ function PlannerPage() {
                   {alleMomenten.map((m) => {
                     const bij = items.filter((p) => p.meal_type === m);
                     if (!bij.length && items.length && momenten.length === 1) return null;
+                    // A-008 (M6): lege momenten zijn kleine knoppen onderaan ("Nog vrij"); alleen
+                    // een helemaal lege dag krijgt een groot vak, voor de hoofdmaaltijd. Zo staan
+                    // de avondmaaltijden op 1280 px bovenaan, niet onder lege ontbijtvakken.
+                    if (!bij.length && (items.length || m !== hoofdMoment)) return null;
                     return (
                       <div key={m} className="min-w-0">
                         <p
@@ -1365,6 +1369,37 @@ function PlannerPage() {
                       </div>
                     );
                   })}
+                  {(() => {
+                    const vrij = alleMomenten.filter(
+                      (m) =>
+                        !items.some((p) => p.meal_type === m) &&
+                        (items.length > 0 || m !== hoofdMoment),
+                    );
+                    if (voorbij || !vrij.length || momenten.length < 2) return null;
+                    return (
+                      <div className="mt-auto space-y-1 pt-1" data-testid="nog-vrij-raster">
+                        <p
+                          className={`px-1.5 text-[0.9rem] font-semibold ${isVandaag ? "text-inkt-zacht" : "text-muted-foreground"}`}
+                        >
+                          Nog vrij
+                        </p>
+                        <div className="flex flex-col gap-1">
+                          {vrij.map((m) => (
+                            <button
+                              key={m}
+                              type="button"
+                              onClick={() => setKiezen({ datum: dag, moment: m })}
+                              aria-label={`Gerecht toevoegen: ${m}, ${d.toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long" })}`}
+                              className={`flex min-h-12 w-full items-center gap-1.5 rounded-full border border-dashed px-3 text-left text-[0.95rem] font-semibold transition-colors ${isVandaag ? "border-inkt-foreground/30 text-inkt-foreground hover:bg-white/10" : "border-border text-muted-foreground hover:border-primary/50 hover:text-foreground"}`}
+                            >
+                              <Plus className="size-4 shrink-0" aria-hidden />
+                              <span className="min-w-0 first-letter:uppercase">{m}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
             );
@@ -1464,6 +1499,7 @@ function PlannerPage() {
         ) : null}
         {p.recipe_id ? (
           <MaaltijdVeiligheid
+            compact
             className="mt-2 border-t border-border/70 pt-2"
             planId={p.id}
             titel={p.recipes?.title ?? "dit gerecht"}
@@ -2318,6 +2354,3 @@ function PlannerPage() {
     </AppShell>
   );
 }
-
-
-

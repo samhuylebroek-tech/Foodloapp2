@@ -102,3 +102,55 @@ Op volgorde van wat de lancering het meest blokkeert. De nummers #1–#33 komen 
 - **Geheugen = bestaand voorkeurenprofiel** (`weekmenu.vermijd`, `weekmenu.perDag`), nooit vrije AI-tekst; allergieën en dieet worden uit een gesprek nooit bewaard (doorverwijzing naar Mijn allergieën).
 - **"Te pittig"** wordt een voorstel om chili, sambal, cayennepeper en harissa te vermijden (bevestigen nodig); "te zout/flauw" geeft alleen een tip.
 - **Strenger bij recepten buiten je kookboek (A-053):** ook een niet-leesbaar gezinslid zónder account sluit ze uit.
+
+## 2026-12-02 — M4 Foodlo Capture
+- **Bestanden zonder AI en zonder pakket.** PDF (tekstlaag) en .docx worden op het toestel gelezen met `DecompressionStream`; geen pdf.js/mammoth (geen nieuwe pakketten). Gescande PDF's worden niet als beeld gerenderd: eerlijk doorsturen naar "Foto van recept".
+- **Meerdere foto's = één AI-oproep, één keer de kost van "foto lezen"**, hoogstens 4 foto's, vooraf verkleind tot 1600 px. Eerlijker per foto rekenen vraagt een wijziging in `credits_reserveren` (later, met akkoord).
+- **Foto's lezen kiest de gebruiker zelf**: kiezen en lezen zijn nu twee stappen (eerst foto's verzamelen en ordenen, dan "Lees …"). Op het toestel (TextDetector) staat vóór de slimme hulp als de browser het kan.
+- **Links zonder AI-sleutel** (demo, of AI faalt): paginatekst/bijschrift door dezelfde tekstparser; een video zonder recept wordt "link + bijschrift, vul aan" i.p.v. een fout. Met sleutel blijft AI de eerste keus na JSON-LD/microdata (gedrag productie ongewijzigd).
+- **Testpagina's via `*.foodlo.test`** alleen als `SUPABASE_URL` lokaal is (`.test` bestaat nooit op internet): dubbele grendel, unit-getest.
+- **Spraak in de kookstand alleen na een tik en een eenmalige toestemming**, met de uitleg dat Chrome via Google omzet. Strenge commando's (hele korte zin), zodat een gesprek geen stap verspringt.
+- **Deelmenu → `/api/delen` (POST, multipart).** Bewaart niets, vraagt geen aanmelding; tekst gaat via de URL (ingekort tot ± 9 kB gecodeerd, met melding). Een gedeelde foto kan zonder opslag niet doorgegeven worden: opnieuw kiezen (eerlijke melding); later via service worker.
+- **Na bewaren** eenmalig "Plan in / Zet op lijst / Kook nu" via sessionStorage (geen URL-parameter: links en bestaande tests blijven gelijk).
+
+## 2026-12-02 — M5 Afronding
+- **Beslissingen eigenaar verwerkt:** GO voor 0009/0010/0027 en voorstel 0027 **enkel op een aparte staging** met
+  back-up en getest terugdraaiplan; staging bestaat nog niet → niets uitgevoerd, alles voorbereid (runbook).
+  0026/0028/0006 en de rest: geen akkoord. `FOODLO_AI_ASSISTENT_LOVABLE` blijft uit. Productie buiten scope.
+- **PR #1 is samengevoegd in `v2/dev`** (merge 0298850, met GO van de eigenaar, CI groen). Niet in `main`, geen
+  productie. Vervolgwerk in draft PR #2 naar `v2/dev`.
+- **Repetitie alleen op PGlite**, vier bundels; "bewuste resten" na `.down` alleen als het `.down`-bestand ze zelf
+  uitlegt (bucket, ingetrokken auditrechten, enumwaarde).
+- **0002 aangepast in plaats van 0008/0011/0012/0021** (A-059): één plek, en het doel van S7 (niets verklappen over
+  andere accounts) blijft gehaald zonder `REVOKE`.
+- **Eén terugknop in de kop met bestemming** (A-042); bij heel grote tekst alleen de pijl (A-021/A-043).
+- **Keukenmaten blijven op de lijst** met "Heb je meestal al" (A-028): nooit stil weghalen; alleen basisproducten in
+  een keukenmaat of zonder hoeveelheid.
+- **Weekkaart: "Oplossen"** (A-007) alleen op Week; Vandaag en recept tonen de keuzes meteen (daar is het één gerecht).
+- **Premium**: alleen onderzoek en voorstel (`PREMIUM-ONDERZOEK.md`), niets achter een betaalmuur.
+- **Geen afhankelijkheden bijgewerkt** ondanks 5 "high"-meldingen (`bun audit`): bun.lock mocht niet veranderen;
+  advies zod 4 (P2) in SECURITY-REVIEW-V2.
+
+
+## 2026-12-03 — M6 Alles afwerken wat zonder externe toegang kan
+- **Variatie over 3 weken (A-010) is een zachte regel.** Hetzelfde gerecht in de vorige 14 dagen: −8, 15–21
+  dagen: −5; hetzelfde eiwit vaker dan 3 keer in 14 dagen zakt; een eiwit dat al twee weken niet op het menu
+  stond krijgt +1,5 met de reden "Afwisseling: al twee weken geen …" (alleen als het menu echt twee weken
+  teruggaat). Veiligheid en mee-eters blijven harde filters; een dag blijft nooit leeg door variatie.
+- **Restjesdag voorstellen, niet opleggen.** Foodlo toont één kaart "Nog restjes? Maak … een restjesdag" met de
+  geregistreerde restjes (zelfde veiligheidsregel als op Vandaag); pas na een tik wordt die dag een restjesdag,
+  met ongedaan maken. Zonder registratie veronderstelt Foodlo geen restjes.
+- **Ideeën uit Ontdek (`inspiration_recipes`) tellen mee als plannerbron**, alleen met een ingrediëntenlijst waarvan
+  minstens 60 % een hoeveelheid heeft (anders klopt kost en lijst niet; zonder lijst geen allergiecontrole).
+  Volgorde bij gelijke titel: maker > idee > catalogus. Label "Nieuw voor jou".
+- **Gedeelde foto (A-056) blijft op het toestel.** De service worker vangt alleen POST `/api/delen` met foto's op,
+  bewaart ze in de cache `foodlo-gedeeld-v1` (hoogstens 4, 15 MB, 10 minuten) en "Nieuw recept" haalt ze op en
+  wist ze. Tekst, links en documenten gaan zoals voorheen naar de server. Zonder service worker: de eerlijke melding.
+- **Per foto aanrekenen (A-057)** met de bestaande `credits_reserveren` (N keer, alles terug bij een fout): geen
+  migratie. Gevolg: 4 foto's tellen 4 keer mee voor de daglimiet van "foto lezen". Vooraf staat de kost in gewone
+  taal onder de knop.
+- **Vraag Foodlo onthoudt het gesprek per tabblad** (sessionStorage), zonder voorstellen ("Doe maar" na herladen kan
+  verouderd zijn) en zonder berichten over allergie, dieet of gezondheid (eigen woordenlijst; de strengere
+  AI-filter `voorAI` en A-054 blijven ongewijzigd). Gewist bij afmelden.
+- **Kookstand bij heel grote tekst:** de kop staat dan niet vast (zelfde maat als BUG-205), zodat niets erachter
+  verdwijnt.

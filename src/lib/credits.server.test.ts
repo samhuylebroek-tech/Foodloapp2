@@ -9,6 +9,9 @@ const log: Oproep[] = [];
 const staat = {
   cache: new Map<string, { result: unknown; hits: number }>(),
   reserveringFout: null as string | null,
+  /** A-057: na zoveel geslaagde reserveringen faalt de volgende (null = nooit). */
+  reserveringFoutNa: null as number | null,
+  reserveringen: 0,
   terugstortenGooit: false,
   afrondenGooit: false,
   upsertGooit: false,
@@ -77,6 +80,9 @@ const nepAdmin = {
     log.push({ soort: "rpc", naam, args });
     if (naam === "credits_reserveren") {
       if (staat.reserveringFout) return { data: null, error: { message: staat.reserveringFout } };
+      if (staat.reserveringFoutNa !== null && staat.reserveringen >= staat.reserveringFoutNa)
+        return { data: null, error: { message: "ONVOLDOENDE_CREDITS" } };
+      staat.reserveringen++;
       return { data: { txn: staat.txn, kosten: 2, saldo: 8 }, error: null };
     }
     if (naam === "credits_terugstorten" && staat.terugstortenGooit) throw new Error("netwerk weg");
@@ -99,6 +105,8 @@ beforeEach(() => {
   log.length = 0;
   staat.cache.clear();
   staat.reserveringFout = null;
+  staat.reserveringFoutNa = null;
+  staat.reserveringen = 0;
   staat.terugstortenGooit = false;
   staat.afrondenGooit = false;
   staat.upsertGooit = false;
@@ -113,6 +121,51 @@ describe("hashInvoer", () => {
     expect(hashInvoer("f", "Spaghetti  Bolognese ")).toBe(hashInvoer("f", "spaghetti bolognese"));
     expect(hashInvoer("f", "x")).not.toBe(hashInvoer("g", "x"));
     expect(hashInvoer("f", "x", 1)).not.toBe(hashInvoer("f", "x", 2));
+  });
+});
+
+describe("metCredits: per foto aanrekenen (A-057)", () => {
+  it("4 foto's = 4 reserveringen, 4 keer afronden, kosten opgeteld", async () => {
+    const uit = await metCredits(
+      { userId: "u1", feature: "import_foto", aantal: 4 },
+      async () => 1,
+    );
+    expect(rpcs()).toEqual([
+      ...Array(4).fill("credits_reserveren"),
+      ...Array(4).fill("credits_afronden"),
+    ]);
+    expect(uit.credits).toBe(8);
+    expect(gebruik()).toEqual([expect.objectContaining({ ok: true, credits: 8 })]);
+  });
+
+  it("te weinig credits voor de derde foto: de eerste twee terug, AI niet gestart", async () => {
+    staat.reserveringFoutNa = 2;
+    const run = vi.fn(async () => 1);
+    await expect(
+      metCredits({ userId: "u1", feature: "import_foto", aantal: 4 }, run),
+    ).rejects.toThrow(/Je credits zijn op/);
+    expect(run).not.toHaveBeenCalled();
+    expect(rpcs()).toEqual([
+      "credits_reserveren",
+      "credits_reserveren",
+      "credits_reserveren",
+      "credits_terugstorten",
+      "credits_terugstorten",
+    ]);
+  });
+
+  it("AI faalt: alle reserveringen terug", async () => {
+    await expect(
+      metCredits({ userId: "u1", feature: "import_foto", aantal: 3 }, async () => {
+        throw new Error("AI viel om");
+      }),
+    ).rejects.toThrow("AI viel om");
+    expect(rpcs().filter((n) => n === "credits_terugstorten")).toHaveLength(3);
+  });
+
+  it("zonder aantal (of onzin) blijft het één keer", async () => {
+    await metCredits({ userId: "u1", feature: "f", aantal: 0 }, async () => 1);
+    expect(rpcs()).toEqual(["credits_reserveren", "credits_afronden"]);
   });
 });
 

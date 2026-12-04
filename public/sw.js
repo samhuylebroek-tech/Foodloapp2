@@ -3,6 +3,13 @@
 const CACHE = "foodlo-offline-v6";
 // Offline-scherm (ronde 3): vooraf bewaard, getoond als een pagina niet laadt en niet in de cache zit.
 const OFFLINE = "/offline.html";
+// A-056 (M6): een foto die via het deelmenu binnenkomt, blijft even op dit toestel (nooit op de
+// server) tot "Nieuw recept" ze ophaalt en wist. Zelfde namen als src/lib/capture/gedeelde-foto.ts.
+const GEDEELD = "foodlo-gedeeld-v1";
+const GEDEELD_PAD = "/__gedeeld/";
+const GEDEELD_MAX = 4;
+const GEDEELD_MAX_BYTES = 15000000;
+const GEDEELD_BEWAREN_MS = 10 * 60 * 1000;
 
 // Meldingen tonen en naar de juiste pagina springen.
 self.addEventListener("push", (e) => {
@@ -49,13 +56,87 @@ self.addEventListener("install", (e) => {
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(
-    caches.keys().then((namen) => Promise.all(namen.filter((n) => n !== CACHE).map((n) => caches.delete(n)))),
+    caches
+      .keys()
+      .then((namen) =>
+        Promise.all(namen.filter((n) => n !== CACHE && n !== GEDEELD).map((n) => caches.delete(n))),
+      ),
   );
   self.clients.claim();
 });
 
+function isFoto(f) {
+  return (
+    f &&
+    typeof f === "object" &&
+    typeof f.size === "number" &&
+    f.size > 0 &&
+    f.size <= GEDEELD_MAX_BYTES &&
+    (/^image\/(jpeg|png|webp|gif|heic|heif)$/i.test(f.type || "") ||
+      /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(f.name || ""))
+  );
+}
+
+/** Ruimt gedeelde foto's op die niemand ophaalde (ouder dan 10 minuten). */
+async function ruimGedeeldOp(c) {
+  const nu = Date.now();
+  for (const req of await c.keys()) {
+    const res = await c.match(req);
+    const op = Number((res && res.headers.get("x-foodlo-op")) || 0);
+    if (!op || nu - op > GEDEELD_BEWAREN_MS) await c.delete(req);
+  }
+}
+
+/**
+ * Deelmenu (Web Share Target): bevat het pakket foto's, dan bewaren we die even in de cache van
+ * dit toestel en gaat de gebruiker naar "Nieuw recept" (foto), dat ze ophaalt en wist. Al het
+ * andere (tekst, link, PDF, Word) gaat ongewijzigd naar de server zoals voorheen.
+ */
+async function deelFoto(req) {
+  const kopie = req.clone();
+  let form;
+  try {
+    form = await req.formData();
+  } catch {
+    return fetch(kopie);
+  }
+  const fotos = form.getAll("bestanden").filter(isFoto).slice(0, GEDEELD_MAX);
+  if (!fotos.length) return fetch(kopie);
+  try {
+    const c = await caches.open(GEDEELD);
+    await ruimGedeeldOp(c);
+    const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    const op = String(Date.now());
+    await Promise.all(
+      fotos.map((f, i) =>
+        c.put(
+          `${GEDEELD_PAD}${id}/${i}`,
+          new Response(f, {
+            headers: {
+              "content-type": f.type || "image/jpeg",
+              "x-foodlo-naam": encodeURIComponent(f.name || `foto-${i + 1}.jpg`),
+              "x-foodlo-op": op,
+            },
+          }),
+        ),
+      ),
+    );
+    const p = new URLSearchParams({ gedeeldefoto: id });
+    const titel = form.get("title");
+    if (typeof titel === "string" && titel.trim()) p.set("title", titel.trim().slice(0, 200));
+    return Response.redirect(`/recepten/nieuw?${p.toString()}`, 303);
+  } catch {
+    // Geen opslag op dit toestel: de server geeft de eerlijke uitleg ("kies de foto nog eens").
+    return fetch(kopie);
+  }
+}
+
 self.addEventListener("fetch", (e) => {
   const req = e.request;
+  if (req.method === "POST" && new URL(req.url).pathname === "/api/delen") {
+    e.respondWith(deelFoto(req));
+    return;
+  }
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;

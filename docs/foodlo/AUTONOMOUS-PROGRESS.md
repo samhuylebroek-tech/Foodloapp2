@@ -1,6 +1,7 @@
 # Autonome voltooiingsmissie Foodlo V2 — voortgang
 
-Branch `claude/sleepy-euler-eghoc3` (draft-PR #1, nooit mergen). Alles getest tegen de nep-databank
+Branch `claude/sleepy-euler-eghoc3`. **PR #1 is samengevoegd in `v2/dev`** (merge 0298850, GO eigenaar, CI groen;
+niet in `main`, geen productie). Vervolgwerk in draft PR #2 naar `v2/dev`. Alles getest tegen de nep-databank
 (`npm run demo`); geen migratie uitgevoerd, geen echte sleutels, betalingen of AI.
 
 ## Modules
@@ -9,7 +10,8 @@ Branch `claude/sleepy-euler-eghoc3` (draft-PR #1, nooit mergen). Alles getest te
 | **M1 — Kernketen nieuwe gebruiker** | **Af** (2026-12-01/02) | 06580fa, 942fb5b, 96b05de, 8c4cbcf + afronding |
 | **M2 — Allergieën persistent en gesynchroniseerd** | **Af in app-code** (2026-12-02); actief na 0009/0010 (+0028) op staging | zie commits M2 |
 | **M3 — Eén intelligentielaag "Vraag Foodlo"** | **Af in app-code** (2026-12-02); taalhulp wacht op staging-sleutel | dc4e9e3, 59b12f8 + afronding |
-| M4–M5 | Open | — |
+| **M4 — Foodlo Capture volledig en eerlijk** | **Af in app-code** (2026-12-02); echte sites/AI/toestellen wachten op staging | zie commits M4 (lokaal) |
+| **M5 — Audit-ID's, modules, productieklaarheid** | **Af** (2026-12-02); migraties wachten op staging | 2455046 + M5 deel 2/3 |
 
 ### M1 in het kort
 - **Startcatalogus (A-018)**: 66 eigen recepten, statisch in de app (`src/lib/startcatalogus-data.ts`),
@@ -65,6 +67,44 @@ Branch `claude/sleepy-euler-eghoc3` (draft-PR #1, nooit mergen). Alles getest te
 - **Veiligheid gevonden en opgelost**: A-053/BUG-218 (catalogus bij niet-leesbaar kind zonder account),
   A-055/BUG-217 (vraag via link vóór het gezin geladen was → kip voor vegetariër). UI: BUG-219.
 
+### M4 in het kort
+- **PDF en Word zonder AI** (`src/lib/capture/`): PDF-tekstlaag (FlateDecode via `DecompressionStream`, ToUnicode,
+  objectstromen, paginavolgorde) en .docx (zip + `word/document.xml`) op het toestel → dezelfde tekstparser →
+  nakijken. Scan-PDF → "Foto van recept" met eerlijke melding; .doc → "sla op als .docx of PDF".
+- **Meerdere foto's** (tot 4): kiezen, volgorde (hoger/lager), weghalen, dan lezen als één recept. Op het toestel
+  met `TextDetector` waar de browser het kan (gratis); anders eerlijk "niet beschikbaar" en de slimme hulp
+  (één AI-oproep, verkleind tot 1600 px; demo: testmodus).
+- **Inspreken** (Web Speech, nl-BE) in het plakveld, bij ingrediënten en per stap; "nieuwe regel", "punt";
+  zonder spraak in de browser: uitleg i.p.v. knop. **Kookstand met je stem** (A-025): volgende/vorige/herhaal/
+  timer, pas na een tik + toestemming (vermeldt dat Chrome via Google omzet), stap voorlezen.
+- **Links**: microdata nieuw (zonder AI); zonder AI-sleutel of als AI faalt: paginatekst/bijschrift door de
+  tekstparser; video zonder recept → link + bijschrift + "vul aan". Testpagina's als `*.foodlo.test` (alleen met
+  lokale databank) uit `tests/e2e/fixtures/import`. 20 links per bron voor staging in de configuratiehandleiding.
+- **Deelmenu**: `share_target` POST (tekst, url, bestanden) → `/api/delen` → juiste keuze in "Nieuw recept";
+  bewaart niets. Gedeelde foto: opnieuw kiezen (A-056). Native (Capacitor): zie CAPTURE-STATUS.md.
+- **Overal**: bron bewaard (url, bestandsnaam, "gedicteerd", "op je toestel"), ontbrekende velden gemarkeerd,
+  dubbel-herkenning, en na bewaren eenmalig **Plan in / Zet op lijst / Kook nu**.
+- Tabel 8 vragen × bron: `docs/foodlo/CAPTURE-STATUS.md`.
+
+
+### M5 in het kort
+- **Beslissingen eigenaar (2 dec):** GO 0009/0010/0027 **enkel op staging** met back-up en getest terugdraaiplan;
+  staging bestaat nog niet → niets uitgevoerd, alles voorbereid. 0026/0028/0006 en de rest: geen akkoord.
+  `FOODLO_AI_ASSISTENT_LOVABLE` blijft uit. Productie buiten scope. Sam regelt staging + AI-sleutel met kostenlimiet.
+- **Migratierepetitie** (`tests/rls/migratie-repetitie.mjs`, alleen PGlite): 4 bundels, up → controles → down =
+  exact de beginstand (schema + klantgegevens) → opnieuw up → RLS-tests. Vond **A-059** (0002 brak de policies van
+  0008/0011/0012/0021) en een onvolledige 0002.down; beide opgelost in de voorstellen.
+- **Runbook** (volgorde, afhankelijkheden van alle voorstellen, back-up, controles, terugdraaien, wie keurt goed) en
+  **configuratiehandleiding** (staging-Supabase, auth, opslag, AI, weer, winkels, betalen, push, e-mail, Capacitor).
+- **App:** één terugknop met bestemming (A-042), pijl bij heel grote tekst (A-021/A-043), "Oplossen" op de weekkaart
+  (A-007), "Heb je meestal al" bij keukenmaten (A-028), "genoteerd" i.p.v. "in huis" zonder voorraad bijhouden
+  (A-030), Gezin bij 200 % (A-050), "Snij het vlees" toont het rundvlees (A-023), frietjes en BCC-activiteit in de
+  demo (A-045), privacymelding tijdens inspreken (A-058), "Gebruik eerst" viel buiten de zes (BUG-227).
+- **Security:** S-14 zipbom op `/api/delen` opgelost (grens 25 MB per stroom); `bun audit`: 5 "high" (zod 3 is
+  de enige die server-invoer raakt; bijwerken vraagt bun.lock → P2, na akkoord).
+- **Premium:** alleen onderzoek en voorstel (`PREMIUM-ONDERZOEK.md`), niets achter een betaalmuur.
+- **Eindrapport:** `EINDRAPPORT-AUTONOOM.md`.
+
 ## Audit-ID's
 | ID | Stand | Test |
 |---|---|---|
@@ -87,6 +127,21 @@ Branch `claude/sleepy-euler-eghoc3` (draft-PR #1, nooit mergen). Alles getest te
 | A-054 (nieuw) | OPEN — voorAI laat zinnen met "pasta" e.d. helemaal weg (P2, privacy-review) | — |
 | A-055 (nieuw) | VERIFIED — vraag via link vóór het gezin geladen was (BUG-217) | vraag-foodlo.spec test 2 |
 | A-052 (nieuw) | OPEN tot 0028 op staging (akkoord nodig) — servercheck kende allergie van gezinslid met account niet | voeding-sync-0028.mjs 15/15 |
+| **A-013** | **VERIFIED** (M4) — PDF, Word, meerdere foto's, inspreken | bestanden.test, spraak.test, foto.test, capture-bronnen.spec |
+| A-011 | FIXED (M4) — OCR-terugval op het toestel (TextDetector) + meerdere foto's; VERIFIED op een toestel met TextDetector; AI-lezing wacht op sleutel | foto.test, capture-bronnen.spec 4–5 |
+| A-012 | OPEN (technisch klaar) — testpagina's groen; echte sites alleen op staging (20 links per bron) | links.test, capture-bronnen.spec 8–9 |
+| A-016 | FIXED (M4) — deelmenu met bestanden; VERIFIED pas op een Android-toestel | delen.test, capture-bronnen.spec 10 |
+| **A-025** | **VERIFIED** (demo, spraak nagebootst) — kookstand met je stem | spraak.test, capture-bronnen.spec 11 |
+| A-024 | VERIFIED (M4) — na bewaren Plan in / Zet op lijst / Kook nu | capture-bronnen.spec 1 |
+| A-056 (nieuw) | OPEN — gedeelde foto komt niet mee via het deelmenu | — |
+| A-057 (nieuw) | OPEN — meerdere foto's = één keer credits (unit economics) | — |
+| A-058 (nieuw) | OPEN — spraak in Chrome via Google (privacy-review) | — |
+| **M5 eindstand** | VERIFIED 41 · FIXED 7 · OPEN 2 · GRIJS 9 (59 ID's, zie AUDIT-BEVINDINGEN.json veld `m5`) | |
+| A-007, A-021, A-023, A-028, A-030, A-042, A-043, A-050 | VERIFIED (M5) | m5-afronding.spec, keukenmaat.test, stap-ingredienten.test |
+| A-045, A-058 | FIXED (M5) — deels; privacytekst door eigenaar | m5-afronding.spec |
+| A-010, A-056 | OPEN | — |
+| A-012, A-034, A-036, A-046, A-047, A-048, A-052, A-054, A-057 | GRIJS (extern/akkoord) | — |
+| A-059 (nieuw) | VERIFIED — 0002 brak latere voorstellen (is_admin) | migratie-repetitie.mjs, rls-beheer.mjs |
 
 ## Testresultaten (echte aantallen, M1)
 - tsc 0 fouten; vitest 112 bestanden / 1365 tests groen; lint-ratchet 0 ✗.
@@ -121,6 +176,17 @@ Branch `claude/sleepy-euler-eghoc3` (draft-PR #1, nooit mergen). Alles getest te
 - Schermen zelf bekeken (390 px licht en Extra duidelijk 200 %): dubbele rijen bij aanpassen, titel paneel letter
   per letter, kip voor vegetariër (BUG-217) gevonden en opgelost; geen horizontaal scrollen.
 
+## Testresultaten (echte aantallen, M4)
+- tsc 0 fouten; vitest **121 bestanden / 1581 tests** groen (nieuw: bestanden.test 21, spraak.test 21, links.test 11,
+  foto.test 4, delen.test 7); PGlite `alles.mjs` **41/41** (exit 0); `npm run -s build` exit 0; geen migratie nodig.
+- E2E `capture-bronnen.spec` (11 tests: PDF→bewaren→plannen→lijst, Word/.doc, scan-PDF, meerdere foto's, TextDetector,
+  dicteren, geen spraak, links ×2, deelmenu POST/GET, kookstand-stem) + regressie receptinvoer, verbeteringen-v2,
+  recepten-bronnen, kookstand, recept-beheer, recept-stappen, recept-volgorde, kernflow: telefoon + desktop
+  **107/107** (exit 0). Slotrun na de schermcorrectie: **32/32** (exit 0).
+- Schermen zelf bekeken (390 px licht en Extra duidelijk 200 %): fotoknoppen liepen uit de kaart en de leesknop werd
+  afgeknipt (BUG-220) → opgelost; geen horizontaal scrollen. Bestaand (niet van M4): de kookstandkop is bij 200 % heel
+  hoog, waardoor "Bedien met je stem" achter de kop kan schuiven tot je verder scrolt.
+
 ## Externe integraties
 | Dienst | Stand |
 |---|---|
@@ -132,17 +198,48 @@ Branch `claude/sleepy-euler-eghoc3` (draft-PR #1, nooit mergen). Alles getest te
 | Servercheck gezinslid met account (0028) | Voorstel + PGlite; apart akkoord nodig |
 | Feedback op het account (0006) | Technisch klaar; actief na 0006 |
 | Taalhulp Vraag Foodlo (staging-LLM) | Technisch klaar (adapter, kostenrem, metering); ontbreekt: staging-sleutel + Supabase-staging. Getest alleen met TestTaalModel en nagebootste API |
+| Links van echte sites/sociale media (M4) | Technisch klaar (JSON-LD, microdata, terugval zonder AI); getest met testpagina's; echte sites alleen op staging (20 links per bron, A-012) |
+| Foto's lezen met AI (M4, meerdere) | Technisch klaar; demo = testmodus; wacht op AI-sleutel + credits |
+| Tekst op het toestel (TextDetector) / spraak (Web Speech) | Werkt in browsers die het kennen; getest met nabootsing; echte toestellen nog niet |
+| Deelmenu (share target, M4) | Technisch klaar; op een Android-toestel nog niet getest; iOS/Capacitor vraagt native werk |
 | Taalhulp via Lovable-gateway | Technisch klaar, bewust uit (`FOODLO_AI_ASSISTENT_LOVABLE=aan` na akkoord eigenaar) |
 
 ## Beperkingen, schuld en risico's
 - Kolomstandaard `profiles.onboarding_klaar` in productie aangenomen als `false` (niet nagekeken, N-2).
-- Ideeën uit de tabel `inspiration_recipes` tellen (nog) niet mee als plannerkandidaat; alleen de statische catalogus.
+- Ideeën uit de tabel `inspiration_recipes` tellen sinds M6 mee als plannerkandidaat, alleen met hoeveelheden (≥ 60 %).
 - Lijstinstelling, aanvulschakelaar en kennismaking staan op het toestel (geen migratie).
 - Telefoonbrede volledige E2E-run niet herhaald in M1 (alleen gerichte specs); WebKit niet beschikbaar.
 - M2: een venster dat open staat sluit als je allergieën intussen op een ander toestel veranderen
   (bewust: veiligheid boven gemak). De nep-databank kent geen realtime: synchronisatie = opnieuw laden
   bij terugkeer/elke 2 min. Echte twee-toestellen-test op staging nog niet gedaan.
-- M2: kopregel "toestemming van …" kan bij 200 % nog midden in een woord afbreken (smal kader naast het slot).
+- M2: kopregel "toestemming van …" brak bij 200 % midden in een woord → opgelost in M6 (BUG-233).
 - M3: `voorAI` is streng (A-054): vragen met "pasta", "brood" e.d. bereiken een taalmodel nooit.
-- M3: het gesprek leeft per sessie (niet bewaard na herladen); vervolgvragen werken binnen één bezoek.
+- M3: het gesprek blijft sinds M6 bewaard na herladen (sessionStorage van het tabblad, zonder voorstellen en gezondheidsberichten, gewist bij afmelden).
 - M3: recept aanpassen op een recept uit de Foodlo-keuken vraagt eerst te bewaren; makerrecepten gaan wel (kopie).
+- M4: sinds M6 kost elke foto één keer "foto lezen" (A-057) en komt een gedeelde foto mee via het deelmenu (A-056);
+  spraak in Chrome gaat via Google (A-058, privacy-review). Gescande PDF's worden niet op het toestel gelezen.
+
+## Testresultaten (echte aantallen, M5)
+- tsc 0; vitest **124 bestanden / 1593** groen; build exit 0; lint-ratchet 0 ✗; PGlite `alles.mjs` **43/43** (exit 0),
+  `migratie-repetitie.mjs` exit 0 (4 bundels).
+- E2E: regressie telefoon + desktop (29 specs) — eerste run 266/310 gelopen vóór een herstart van de container, 6 echte
+  fouten → opgelost (BUG-227, BUG-228 in de test, BUG-231) en hertest groen; resterende desktop-tests 49/49;
+  `m5-afronding` 14/14; kwaliteit-20 op 5 projecten **100/100**; axe op 34 schermen × 2 thema's × 2 breedtes **12/12**
+  na BUG-229/BUG-230. Details en eerlijke lijst van wat niet getest is: `EINDRAPPORT-AUTONOOM.md` §2.
+- Schermen vóór (5d85667) / na met galerij: `docs/foodloapp-v2/schermen/actueel/README.md`.
+
+## Eindstand externe integraties (M5)
+Geen enkele externe dienst echt getest. Technisch klaar en gedocumenteerd (`CONFIGURATIE-HANDLEIDING.md`): staging-
+Supabase, auth, opslag, AI-staging met kostenlimiet, web push (VAPID), e-mail. Testmodus: winkels, betalen, weer.
+Wacht op Sam: staging-Supabase + back-up (dan runbook 0009 → 0010 → 0027), AI-sleutel met kostenlimiet.
+
+## M6 (3 dec 2026) — alles wat zonder externe toegang kan
+Gebouwd: variatie over drie weken + restjesdag-voorstel (A-010), gedeelde foto via het deelmenu (A-056), kost per foto
+(A-057), ideeën uit Ontdek als plannerbron (alleen met hoeveelheden), Vraag Foodlo onthoudt het gesprek per tabblad,
+200 %-fixes (BUG-233/234/237), desktop-weekoverzicht compact (BUG-232). Audit: **VERIFIED 47 · FIXED 4 · OPEN 0 · GRIJS 8**.
+
+Testresultaten (echte aantallen): tsc 0; vitest **128 bestanden / 1632** groen; build exit 0; lint-ratchet 0 ✗;
+PGlite **43/43**. E2E: telefoon 144 + 87 groen, 1 testfout door de weekdag (BUG-236) → spec 6/6; desktop 298 groen,
+2 rood → stemtest robuuster 8/8, `recept-volgorde` 4/4 (BUG-238 open, eenmalig); mobiel-360 62/62; mobiel-390 114
+groen (4 overgeslagen); tablet-768 72/72; na de weerfix 18/18. Schermen vóór/na: `schermen/voor-m6` en
+`schermen/actueel/README.md`. Beslissingen voor Sam: `EINDRAPPORT-AUTONOOM.md` §3a.

@@ -13,7 +13,7 @@
  */
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CalendarRange, Loader2, ShieldCheck, Wand2 } from "lucide-react";
+import { CalendarRange, Loader2, ShieldCheck, Wand2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
@@ -24,6 +24,7 @@ import {
   DagVoorstelKaart,
   LegeDagenSamenvatting,
   MenuSamenvatting,
+  RestjesdagVoorstel,
   type DagInstelling,
 } from "@/components/planner/SlimmePlanner";
 import { datumTekst, labelVoor, maandagVan } from "@/components/planner/gedeeld";
@@ -43,7 +44,8 @@ import { useWeekbudget } from "@/hooks/useWeekbudget";
 import { euro } from "@/lib/budget";
 import { vatSamen } from "@/lib/intelligentie/geschiedenis";
 import { nietTonenLijst } from "@/lib/intelligentie/niet-nu";
-import { restjesOpDag } from "@/lib/intelligentie/restjes";
+import { restjesOpDag, restjeVeilig } from "@/lib/intelligentie/restjes";
+import { restjesdagVoorstel } from "@/lib/intelligentie/restjes-week";
 import { useRestjes } from "@/hooks/useRestjes";
 import { leesKennismaking, standaardPersonen } from "@/lib/kennismaking";
 import {
@@ -75,6 +77,7 @@ import {
   type PlanContext,
   type PlanDag,
   type PlanKandidaat,
+  VARIATIE_DAGEN,
 } from "@/lib/planner/engine";
 import { lokaleDatum } from "@/lib/tijd";
 import { serverOordeel } from "@/lib/voeding-db";
@@ -131,6 +134,7 @@ function WeekSamenstellenPagina() {
   const { goedkoper, week, eerste } = Route.useSearch();
   return (
     <AppShell
+      terug={{ to: "/planner", label: "Terug naar Week" }}
       title={
         goedkoper ? "Maak je week goedkoper" : eerste ? "Je eerste week" : "Stel je week samen"
       }
@@ -140,14 +144,8 @@ function WeekSamenstellenPagina() {
           : "Foodlo stelt een menu voor; jij kijkt het na."
       }
     >
-      <div className="mx-auto max-w-3xl space-y-6 pb-8">
-        <Link
-          to="/planner"
-          className="inline-flex min-h-12 items-center gap-2 text-base font-semibold text-primary"
-        >
-          <ArrowLeft className="size-5" aria-hidden />
-          Terug naar Week
-        </Link>
+      {/* WCAG 2.4.11 (M5): wat focus of scroll krijgt, schuift niet onder de vaste knop onderaan. */}
+      <div className="mx-auto max-w-3xl space-y-6 pb-8 [&_a]:scroll-mb-48 [&_button]:scroll-mb-48 [&_input]:scroll-mb-48">
         {goedkoper ? <Goedkoper week={week} /> : <Samenstellen week={week} eerste={!!eerste} />}
       </div>
     </AppShell>
@@ -363,6 +361,13 @@ function Samenstellen({ week, eerste = false }: { week: string | undefined; eers
       budget,
       alGepland: new Set(blijft.map((b) => b.recipe_id!)),
       vast: blijft.map((b) => ({ datum: b.plan_date, recipeId: b.recipe_id! })),
+      // A-010: je vorige weken (tot 3 weken terug) tellen mee voor variatie.
+      verleden: g.bronnen.plan
+        .filter(
+          (p) =>
+            p.recipe_id && p.plan_date < start && p.plan_date >= plusDagen(start, -VARIATIE_DAGEN),
+        )
+        .map((p) => ({ datum: p.plan_date, recipeId: p.recipe_id! })),
       versoepel,
       seed,
       eerderGetoond: eerder,
@@ -383,6 +388,7 @@ function Samenstellen({ week, eerste = false }: { week: string | undefined; eers
     seed,
     eerder,
     bestaand,
+    start,
   ]);
 
   const menu: MenuVoorstel | null = useMemo(() => {
@@ -402,6 +408,39 @@ function Samenstellen({ week, eerste = false }: { week: string | undefined; eers
     });
     return m;
   }, [ctx, stap, wissels]);
+
+  // A-010: een restjesdag voorstellen als je restjes hebt die op een geplande dag nog goed zijn
+  // (zelfde veiligheidsregel als op Vandaag: met allergieën of dieet alleen bekende, veilige).
+  const restjesdag = useMemo(() => {
+    const veilig = alleRestjes.filter((r) =>
+      restjeVeilig(r, r.receptId ? g.bronnen?.ingredienten[r.receptId] : undefined, kennis),
+    );
+    return restjesdagVoorstel(
+      veilig,
+      dagen
+        .filter((d) => instVoor(d).aan && !instVoor(d).chips.includes("niet-thuis"))
+        .map((d) => ({ datum: d, restjesdag: instVoor(d).chips.includes("restjes") })),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [alleRestjes, g.bronnen, dagen, inst, bestaand, kennis.allergieen.join(","), kennis.dieet]);
+  const kiesRestjesdag = () => {
+    if (!restjesdag) return;
+    const i = instVoor(restjesdag.datum);
+    zetDag(restjesdag.datum, { aan: true, chips: [...i.chips, "restjes"] });
+    toast.success(`${labelVoor(restjesdag.datum)} is een restjesdag.`, {
+      action: {
+        label: "Ongedaan maken",
+        onClick: () => zetDag(restjesdag.datum, i),
+      },
+    });
+  };
+  const restjesdagKaart = restjesdag ? (
+    <RestjesdagVoorstel
+      datum={restjesdag.datum}
+      restjes={restjesdag.restjes}
+      onKies={kiesRestjesdag}
+    />
+  ) : null;
 
   const ids = menu?.dagen.map((d) => d.keuze?.id).filter((x): x is string => !!x) ?? [];
   const idSleutel = ids.join(",");
@@ -651,6 +690,7 @@ function Samenstellen({ week, eerste = false }: { week: string | undefined; eers
           onTweeKeer={() => setVersoepel((v) => [...new Set([...v, "herhaling" as const])])}
         />
         <MenuSamenvatting menu={menu} />
+        {restjesdagKaart}
         {(() => {
           const n = telNieuw(menu.dagen.flatMap((d) => (d.keuze ? [d.keuze] : [])));
           return n ? (
@@ -838,7 +878,7 @@ function Samenstellen({ week, eerste = false }: { week: string | undefined; eers
           className="paneel flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3"
           data-testid="weer-seizoen"
         >
-          <p className="min-w-0 flex-1 text-[0.95rem]">
+          <p className="min-w-0 flex-1 basis-64 text-[0.95rem]">
             {weerF.tekst}
             {weerF.test ? " (testgegevens, geen echte weerdienst)" : ""}
             {weerF.stand === "weer" ? " Geldt voor vandaag tot overmorgen." : ""}
@@ -860,6 +900,7 @@ function Samenstellen({ week, eerste = false }: { week: string | undefined; eers
         <h2 id="dagen-titel" className="text-sectietitel">
           Hoe ziet je week eruit?
         </h2>
+        {restjesdagKaart}
         {dagen.length ? (
           <ul className="space-y-3">
             {dagen.map((d) => {

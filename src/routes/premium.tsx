@@ -62,7 +62,12 @@ function Premium() {
             De prijs is een voorstel. Je kunt Premium uitproberen met een testabonnement: er wordt
             niets aangerekend.
           </TestmodusBand>
-          <section aria-labelledby="vergelijk" className="paneel overflow-x-auto p-4">
+          <section
+            aria-labelledby="vergelijk"
+            // a11y (M5): bij grote tekst scrolt de tabel opzij; dan moet hij ook met het toetsenbord.
+            tabIndex={0}
+            className="paneel overflow-x-auto p-4 focus-visible:outline-2 focus-visible:outline-ring"
+          >
             <h2 id="vergelijk" className="text-sectietitel mb-3">
               Gratis of Premium
             </h2>

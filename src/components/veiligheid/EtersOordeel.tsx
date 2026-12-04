@@ -180,10 +180,16 @@ export function MaaltijdVeiligheid({
   onVervanger,
   className,
   standaardOpen = false,
+  compact = false,
 }: {
   planId: string;
   titel: string;
   standaardOpen?: boolean;
+  /**
+   * A-007 (M5): op de weekkaart staan de keuzes achter één knop "Oplossen", zodat een week met
+   * veel botsingen geen muur van knoppen wordt. De melding zelf blijft altijd zichtbaar.
+   */
+  compact?: boolean;
   oordeel: MaaltijdOordeel | null | undefined;
   mee: MaaltijdEters;
   toon?: Toon;
@@ -192,6 +198,7 @@ export function MaaltijdVeiligheid({
   className?: string | undefined;
 }) {
   const [open, setOpen] = useState(standaardOpen);
+  const [oplossen, setOplossen] = useState(false);
   if (!mee.leden.length) return null;
   const eters = mee.etersVan(planId);
   const ids = eters.map((e) => e.id);
@@ -204,33 +211,47 @@ export function MaaltijdVeiligheid({
   return (
     <div className={cn("space-y-2", className)} data-testid="maaltijd-veiligheid">
       <OordeelMelding oordeel={oordeel}>
-        <div className="mt-2 flex flex-wrap gap-2 pl-7">
-          {ingredient && onVervanger ? (
-            <button type="button" className={knop(toon)} onClick={() => onVervanger(ingredient)}>
-              <Search className="size-5 shrink-0" aria-hidden />
-              Vervanger zoeken
+        {compact && !oplossen ? (
+          <div className="mt-2 pl-7">
+            <button
+              type="button"
+              aria-expanded={false}
+              className={knop(toon)}
+              onClick={() => setOplossen(true)}
+            >
+              Oplossen
+              <span className="sr-only">: {titel}</span>
             </button>
-          ) : null}
-          {onAnder ? (
-            <button type="button" className={knop(toon)} onClick={onAnder}>
-              <Repeat className="size-5 shrink-0" aria-hidden />
-              Ander gerecht kiezen
-            </button>
-          ) : null}
-          {eters.length > 1
-            ? botsers.map((o) => (
-                <button
-                  key={o.lidId}
-                  type="button"
-                  className={knop(toon)}
-                  onClick={() => zetZonder(o.lidId, o.naam)}
-                >
-                  <UserMinus className="size-5 shrink-0" aria-hidden />
-                  {o.naam} eet niet mee
-                </button>
-              ))
-            : null}
-        </div>
+          </div>
+        ) : (
+          <div className="mt-2 flex flex-wrap gap-2 pl-7">
+            {ingredient && onVervanger ? (
+              <button type="button" className={knop(toon)} onClick={() => onVervanger(ingredient)}>
+                <Search className="size-5 shrink-0" aria-hidden />
+                Vervanger zoeken
+              </button>
+            ) : null}
+            {onAnder ? (
+              <button type="button" className={knop(toon)} onClick={onAnder}>
+                <Repeat className="size-5 shrink-0" aria-hidden />
+                Ander gerecht kiezen
+              </button>
+            ) : null}
+            {eters.length > 1
+              ? botsers.map((o) => (
+                  <button
+                    key={o.lidId}
+                    type="button"
+                    className={knop(toon)}
+                    onClick={() => zetZonder(o.lidId, o.naam)}
+                  >
+                    <UserMinus className="size-5 shrink-0" aria-hidden />
+                    {o.naam} eet niet mee
+                  </button>
+                ))
+              : null}
+          </div>
+        )}
       </OordeelMelding>
       <div>
         <p

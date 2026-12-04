@@ -26,3 +26,30 @@ export function restjesVoorWeek(
   }
   return uit.sort((a, b) => a.datum.localeCompare(b.datum));
 }
+
+/**
+ * A-010 — restjesdag voorstellen in "Stel je week samen": de eerste dag van de periode waarop een
+ * geregistreerd restje nog goed is (zelfde regel als hierboven), met alle restjes die die dag nog
+ * goed zijn. Geen voorstel als er al een restjesdag gekozen is, of zonder restjes.
+ * `dagen`: de dagen die je laat plannen (niet "Niet thuis").
+ */
+export function restjesdagVoorstel(
+  restjes: readonly Restje[],
+  dagen: readonly { datum: string; restjesdag?: boolean }[],
+): { datum: string; restjes: Restje[] } | null {
+  if (dagen.some((d) => d.restjesdag)) return null;
+  const eerste = restjesVoorWeek(
+    restjes,
+    dagen.map((d) => d.datum),
+  )[0];
+  if (!eerste) return null;
+  const t = Date.parse(`${eerste.datum}T12:00:00`);
+  const op = restjes
+    .filter((r) => !r.gepland)
+    .filter((r) => {
+      const oud = dagenOud(r, t);
+      return oud >= 0 && oud <= RESTJE_VOORSTEL_DAGEN;
+    })
+    .sort((a, b) => a.gekookt - b.gekookt);
+  return { datum: eerste.datum, restjes: op };
+}
