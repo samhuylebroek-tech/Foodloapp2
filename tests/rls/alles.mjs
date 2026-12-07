@@ -244,6 +244,12 @@ const gevallen = [
     0,
     "M5: bundels staging-go, staging-aanbevolen, volledig, alle — up, controles, down = beginstand, opnieuw up, RLS-tests",
   ],
+  [
+    "../staging/staging-migratie.mjs",
+    null,
+    0,
+    "M7: staging-script 0009/0010/0027 tegen een nep-Management API (weigeringen, droog, heen-terug-heen)",
+  ],
   ["verwijder-gezinseigenaar.mjs", null, 0, "verslag BUG-110/025 (rapporteert, faalt niet)"],
 ];
 
