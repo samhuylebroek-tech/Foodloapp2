@@ -27,6 +27,8 @@ import { DIETEN, bepaalDieet } from "@/lib/dieet";
 import { soortLabel } from "@/lib/recept-keuzes";
 import { Sterren, SterrenSnel } from "@/components/Sterren";
 import { useT } from "@/lib/voorkeuren";
+import { LaadFout } from "@/components/LaadFout";
+import { laadToestand } from "@/lib/laadtoestand";
 import { cn } from "@/lib/utils";
 import { tijdLabel } from "@/lib/tijd";
 import { EmptyState } from "@/components/EmptyState";
@@ -76,7 +78,7 @@ function GerechtenPage() {
   const [bezig, setBezig] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  const { data: recipes = [], isLoading } = useQuery({
+  const receptenQ = useQuery({
     queryKey: ["recipes"],
     queryFn: async () => {
       // Tweede laag naast RLS (BUG-105): nooit recepten van onbekenden.
@@ -93,6 +95,8 @@ function GerechtenPage() {
       return data as Recipe[];
     },
   });
+  const recipes = useMemo(() => receptenQ.data ?? [], [receptenQ.data]);
+  const receptenToestand = laadToestand(receptenQ);
   // Keuken als één geheel: per recept zien of je alles in huis hebt.
   const voorraadStand = useVoorraadStand(recipes.map((r) => r.id));
   const { data: concepten = [] } = useQuery({
@@ -550,8 +554,15 @@ function GerechtenPage() {
           {zichtbaar.length} {t(zichtbaar.length === 1 ? "recept" : "recepten")}
         </p>
 
-        {isLoading ? (
+        {receptenToestand === "laden" ? (
           <PageSkeleton rows={3} />
+        ) : receptenToestand !== "klaar" ? (
+          // M7: geen internet of een storing is geen leeg kookboek.
+          <LaadFout
+            wat="je recepten"
+            offline={receptenToestand === "offline" ? true : undefined}
+            opnieuw={() => void receptenQ.refetch()}
+          />
         ) : recipes.length === 0 ? (
           // A-040: een leeg kookboek is geen zoekresultaat. Drie manieren om te beginnen.
           <EmptyState

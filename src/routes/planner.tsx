@@ -43,6 +43,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { ingredientToLine } from "@/lib/ingredienten";
 import { AppShell } from "@/components/AppShell";
+import { LaadFout } from "@/components/LaadFout";
+import { PageSkeleton } from "@/components/PageSkeleton";
+import { laadToestand } from "@/lib/laadtoestand";
 import { Avatar } from "@/components/Avatar";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -266,7 +269,7 @@ function PlannerPage() {
 
   const gezinsLijst = lijsten.find((l) => l.group_id && l.group_id === gezin?.id);
 
-  const { data: plan = [] } = useQuery({
+  const planQ = useQuery({
     queryKey: ["meal-plan", weergave, weergave === "gezin" ? gezin?.id : user?.id, week[0]],
     enabled: !!user && (weergave === "mij" || !!gezin),
     queryFn: async () => {
@@ -282,6 +285,8 @@ function PlannerPage() {
       return data as unknown as PlanRow[];
     },
   });
+  const plan = useMemo(() => planQ.data ?? [], [planQ.data]);
+  const planToestand = laadToestand(planQ);
 
   // Wie eet mee (voorstel 0010, terugval op dit toestel): initialen op de weekkaart als er zelf
   // gekozen is, en per maaltijd het veiligheidsoordeel (fase 1: overal hetzelfde).
@@ -1765,6 +1770,24 @@ function PlannerPage() {
           />
         ) : null}
 
+        {/* M7: zonder internet of bij een storing nooit een lege week tonen alsof er niets gepland
+            is; eerlijk zeggen wat er is en opnieuw laten proberen. */}
+        {planToestand === "fout" || planToestand === "offline" ? (
+          <LaadFout
+            wat="je weekmenu"
+            compact
+            offline={planToestand === "offline" ? true : undefined}
+            opnieuw={() => void planQ.refetch()}
+            anders={
+              <Button asChild variant="outline" className="h-12 text-base">
+                <Link to="/boodschappen">Naar mijn lijst</Link>
+              </Button>
+            }
+          />
+        ) : planToestand === "laden" ? (
+          <PageSkeleton rows={2} />
+        ) : (
+          <>
         {weekRaster()}
         {tablet ? (
           <TabletWeek
@@ -1807,6 +1830,8 @@ function PlannerPage() {
             </p>
           </section>
         )}
+          </>
+        )}
 
         {/* Werkstroom F: geschatte kost van de week. A-005: onder de dag, zodat het eerste
             gerecht op een telefoon (390 px) boven de vouw staat. */}
@@ -1828,7 +1853,7 @@ function PlannerPage() {
         {/* Usecase 7: lege dagen deze week? Per dag één voorstel, met redenen en ongedaan maken.
             Alleen in je eigen weekmenu (daar is ongedaan maken altijd mogelijk). */}
         {/* Niet tegelijk met "Laat Foodlo kiezen": één voorstel tegelijk. */}
-        {eigenMenu && weekVerschil >= 0 && !voorstelOpen ? (
+        {eigenMenu && weekVerschil >= 0 && !voorstelOpen && planToestand === "klaar" ? (
           <VulAan
             legeDagen={legeDagen}
             moment={hoofdMoment}
@@ -1840,6 +1865,8 @@ function PlannerPage() {
 
         {/* Acties (review 2026-11-12, punt 4): eerst plannen (twee rustige knoppen naast elkaar),
             dan één gevulde hoofdknop voor de boodschappen. Zelf dagen kiezen is een tekstlink. */}
+        {/* M7: alleen als de week echt geladen is (anders lijkt een niet-geladen week leeg). */}
+        {planToestand === "klaar" ? (
         <section aria-label="Acties" className="space-y-3 lg:col-span-2">
           {/* Naast elkaar als het past; bij grote tekst onder elkaar. */}
           <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
@@ -1969,6 +1996,7 @@ function PlannerPage() {
             </Button>
           </div>
         </section>
+        ) : null}
       </div>
 
       <Sheet
