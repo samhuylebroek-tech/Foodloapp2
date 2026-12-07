@@ -1398,15 +1398,23 @@ export function RecipeForm({
         // Hulp voor de planner: mag het bewaren van het recept nooit tegenhouden.
         await bewaarVereisten(recipeId, apparatuurZelf).catch(() => null);
       }
+      // BUG-238 (M7): het recept staat nu bewaard. Een sfeerfoto maken (met AI tot ±30 s) en de
+      // lijsten opnieuw ophalen mogen het verder gaan niet tegenhouden: dat gebeurt op de
+      // achtergrond, en het recept toont de foto zodra ze er is.
       if (!bewaardeFoto) {
         toast.message("Een passende foto wordt toegevoegd…");
-        await zorgVoorReceptFoto(recipeId, naam, user.id).catch(() => null);
+        const fotoVoor = recipeId;
+        void zorgVoorReceptFoto(fotoVoor, naam, user.id)
+          .then((pad) => {
+            if (!pad) return;
+            void qc.invalidateQueries({ queryKey: ["recipe", fotoVoor] });
+            void qc.invalidateQueries({ queryKey: ["recipes"] });
+          })
+          .catch(() => null);
       }
 
-      await Promise.all([
-        qc.invalidateQueries({ queryKey: ["recipes"] }),
-        qc.invalidateQueries({ queryKey: ["eigen-recept-titels"] }),
-      ]);
+      void qc.invalidateQueries({ queryKey: ["recipes"] });
+      void qc.invalidateQueries({ queryKey: ["eigen-recept-titels"] });
 
       toast.success("Recept opgeslagen");
       if (koppelMaaltijd) {
