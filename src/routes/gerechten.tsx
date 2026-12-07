@@ -623,7 +623,9 @@ function GerechtenPage() {
                       </div>
                       <div className="p-3 pb-1">
                         {/* M7: de naam is belangrijke info; niet na twee regels afkappen ("Zalm met citroen en…"). */}
-                        <h2 className="line-clamp-4 break-words hyphens-auto text-kaarttitel">{t(r.title)}</h2>
+                        <h2 className="line-clamp-4 break-words hyphens-auto text-kaarttitel">
+                          {t(r.title)}
+                        </h2>
                         {r.user_id !== user?.id && eigenaren[r.user_id] ? (
                           <p className="mt-1 text-base font-medium text-muted-foreground">
                             {t("van")} {eigenaren[r.user_id]}
