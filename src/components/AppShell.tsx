@@ -1,5 +1,6 @@
 import { Link, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
+import { useVasteBalk } from "@/hooks/useVasteBalk";
 import {
   ArrowLeft,
   BookOpen,
@@ -155,6 +156,9 @@ export function AppShell({
   const { session, loading } = useAuth();
   const t = useT();
   const [nieuwOpen, setNieuwOpen] = useState(false);
+  // M7 (WCAG 2.4.11): hoogte van de vaste kop en onderbalk voor scroll-padding.
+  const kopRef = useVasteBalk("--kop-hoogte");
+  const onderRef = useVasteBalk("--onder-hoogte");
 
   const navigate = useNavigate();
   const router = useRouter();
@@ -267,6 +271,7 @@ export function AppShell({
 
       {/* Topbalk: woordmerk of terug, (desktop) hoofdmenu, Nieuw en Meer. */}
       <header
+        ref={kopRef}
         // P6: dekkend; doorschijnend liet tekst eronder vaag zien ("Terug naar …").
         className="sticky top-0 z-30 border-b border-border/60 bg-background"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
@@ -481,6 +486,7 @@ export function AppShell({
 
       {/* Telefoon: altijd dezelfde vijf plekken, met tekst. */}
       <nav
+        ref={onderRef}
         aria-label="Snelmenu"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border/70 bg-card/95 shadow-[0_-8px_24px_-12px_oklch(0.3_0.02_60/0.18)] backdrop-blur-md md:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}

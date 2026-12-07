@@ -61,6 +61,7 @@ import { zorgVoorLijst, voegToeAanLijst, type ShoppingList } from "@/lib/boodsch
 import { useAuth } from "@/hooks/useAuth";
 import { SterrenKiezer } from "@/components/Sterren";
 import { LaadFout } from "@/components/LaadFout";
+import { useVasteBalk } from "@/hooks/useVasteBalk";
 import { AppShell } from "@/components/AppShell";
 import { RecipePhoto } from "@/components/RecipePhoto";
 import { FotoKiezer } from "@/components/FotoKiezer";
@@ -243,6 +244,9 @@ function PersonenKiezer({ aantal, onZet }: { aantal: number; onZet: (n: number) 
 }
 
 function ReceptPage() {
+  // M7 (WCAG 2.4.11): kookstand-kop en -knoppenbalk tellen mee in scroll-padding.
+  const kookKopRef = useVasteBalk("--kop-hoogte");
+  const kookBalkRef = useVasteBalk("--onder-hoogte");
   const { id } = Route.useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -1012,6 +1016,7 @@ function ReceptPage() {
       <div className="min-h-screen bg-background">
         {/* Vaste kop: wat kook je, waar ben je, en een bewuste uitgang. */}
         <div
+          ref={kookKopRef}
           className={`${kopVast ? "sticky top-0" : "relative"} z-20 border-b border-border/70 bg-background/95 px-4 pb-3 backdrop-blur-md`}
           data-kop-vast={kopVast ? "ja" : "nee"}
           style={{ paddingTop: "calc(env(safe-area-inset-top) + 0.75rem)" }}
@@ -1178,6 +1183,7 @@ function ReceptPage() {
 
         {/* Grote knoppen onderaan, binnen bereik van de duim (ook met natte handen). */}
         <div
+          ref={kookBalkRef}
           className="fixed inset-x-0 bottom-0 z-20 border-t border-border/70 bg-background/95 px-4 pt-3 backdrop-blur-md"
           style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 0.75rem)" }}
         >

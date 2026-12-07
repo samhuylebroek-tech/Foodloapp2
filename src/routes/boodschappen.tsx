@@ -40,6 +40,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { AppShell } from "@/components/AppShell";
+import { useVasteBalk } from "@/hooks/useVasteBalk";
 import { cn } from "@/lib/utils";
 import { Klantenkaarten } from "@/components/Klantenkaarten";
 import { Groep, Icoon } from "@/components/mobiel/Lijst";
@@ -221,6 +222,8 @@ function datumLabel(dag: string) {
 }
 
 function BoodschappenPage() {
+  // M7 (WCAG 2.4.11): de vaste invoerbalk boven de onderbalk telt mee in scroll-padding.
+  const invoerBalk = useVasteBalk("--invoer-hoogte");
   useEffect(() => {
     void meet("boodschappen.bekeken");
   }, []);
@@ -1715,6 +1718,7 @@ function BoodschappenPage() {
             </div>
             {/* Snel toevoegen: op de telefoon vast onderaan, binnen bereik van de duim. */}
             <section
+              ref={invoerBalk}
               aria-label="Iets toevoegen"
               className="fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 border-t border-border/70 bg-background/95 px-4 pb-3 pt-2 backdrop-blur-md md:static md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none lg:col-start-2 lg:row-start-1"
             >
