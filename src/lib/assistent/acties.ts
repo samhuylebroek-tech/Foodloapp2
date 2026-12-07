@@ -1178,7 +1178,7 @@ function aanpassenVoorstel(
     return leegVoorstel(
       `Een recept ${wat} maken`,
       o.zoek
-        ? `Foodlo vond geen eigen recept "${o.zoek}". Open het recept en tik op "Vraag het Foodlo" → "Pas aan".`
+        ? `Foodlo vond geen eigen recept "${o.zoek}". Open het recept en tik op "Vraag Foodlo" → "Pas aan".`
         : 'Welk recept? Bijvoorbeeld: "maak de lasagne vegetarisch".',
     );
   return leegVoorstel(

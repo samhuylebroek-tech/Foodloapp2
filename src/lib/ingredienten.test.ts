@@ -79,6 +79,10 @@ describe("belgischeMaat — omrekenen", () => {
 
   it("toont een komma als decimaalteken", () => {
     expect(toonBelgischeMaat(1.5, "kg")).toBe("1,5 kg");
+    // M7: geen "stuk(s)" op de lijst.
+    expect(toonBelgischeMaat(1, "stuk(s)")).toBe("1 stuk");
+    expect(toonBelgischeMaat(2, "stuk(s)")).toBe("2 stuks");
+    expect(toonBelgischeMaat(3, "teen(tjes)")).toBe("3 teentjes");
   });
 });
 

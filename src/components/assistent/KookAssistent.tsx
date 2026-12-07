@@ -1,5 +1,5 @@
 /**
- * "Vraag het Foodlo" — de kookassistent bij een recept en in de kookstand.
+ * "Vraag Foodlo" — de kookassistent bij een recept en in de kookstand.
  *
  * - Vervangen: eerst de vaste tabel (zonder AI, altijd), getoetst aan jouw allergieën en dieet en
  *   aan die van wie meeëet. Daarna optioneel de slimme hulp; ook die voorstellen gaan door dezelfde
@@ -507,7 +507,7 @@ export function KookAssistent({
       >
         {/* M3: op een smal scherm met grote tekst staat de titel onder de sluitknop (niet ernaast). */}
         <SheetHeader className="pt-12 sm:pr-12 sm:pt-0">
-          <SheetTitle className="text-sectietitel">Vraag het Foodlo</SheetTitle>
+          <SheetTitle className="text-sectietitel">Vraag Foodlo</SheetTitle>
           <SheetDescription className="text-base">
             Vervangers en aanpassingen houden rekening met jouw allergieën en dieet
             {anderen.length ? " en met wie meeëet" : ""}. Dit is hulp, geen garantie: lees altijd
@@ -902,7 +902,7 @@ export function VraagFoodloKnop({
     <Button
       variant={compact ? "zacht" : "outline"}
       onClick={onClick}
-      aria-label={compact ? "Vraag het Foodlo" : undefined}
+      aria-label={compact ? "Vraag Foodlo" : undefined}
       className={
         compact
           ? "h-14 min-w-14 shrink-0 px-4"
@@ -911,7 +911,7 @@ export function VraagFoodloKnop({
     >
       <MessageCircleQuestion className="size-6" aria-hidden />
       <span className={compact ? "hidden min-[360px]:inline" : ""}>
-        {compact ? "Vraag" : "Vraag het Foodlo"}
+        {compact ? "Vraag" : "Vraag Foodlo"}
       </span>
     </Button>
   );

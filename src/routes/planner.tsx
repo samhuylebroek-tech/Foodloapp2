@@ -118,6 +118,7 @@ import {
   stuurMelding,
   titelVanPlan,
 } from "@/lib/samenwerking/db";
+import { hoofdletter } from "@/lib/hoofdletter";
 
 export const Route = createFileRoute("/planner")({
   head: () => ({
@@ -2027,9 +2028,9 @@ function PlannerPage() {
                             key={dag}
                             variant="outline"
                             onClick={() => { void boodschappenVoorDag(dag); setBoodschappenOpen(false); }}
-                            className="h-14 w-full justify-between px-4 text-base capitalize"
+                            className="h-14 w-full justify-between px-4 text-base"
                           >
-                            <span>{labelVoor(dag)}</span>
+                            <span>{hoofdletter(labelVoor(dag))}</span>
                             <span className="text-base font-normal text-muted-foreground">{aantal} {aantal === 1 ? "gerecht" : "gerechten"}</span>
                           </Button>
                         );

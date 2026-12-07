@@ -380,7 +380,8 @@ function GezinPage() {
                         <span className="min-w-[min(100%,8rem)] flex-1">
                           <span className="block text-[1.05rem] font-semibold">Jij</span>
                           <span className="block text-[0.95rem] text-muted-foreground">
-                            {l.rol === "eigenaar" ? "heeft het gezin gestart" : "gezinslid"}
+                            {/* M7: "Jij hebt", niet "Jij heeft". */}
+                            {l.rol === "eigenaar" ? "hebt het gezin gestart" : "gezinslid"}
                           </span>
                         </span>
                       </div>

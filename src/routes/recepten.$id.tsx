@@ -295,7 +295,7 @@ function ReceptPage() {
   const [verwijderVraag, setVerwijderVraag] = useState(false);
   const [kopieVraag, setKopieVraag] = useState(false);
   const [deelOpen, setDeelOpen] = useState(false);
-  // Werkstroom F: "Vraag het Foodlo" (vervangers, aanpassen, kookvraag).
+  // Werkstroom F: "Vraag Foodlo" (vervangers, aanpassen, kookvraag).
   const [assistentOpen, setAssistentOpen] = useState(false);
   const [aanvulVoorstel, setAanvulVoorstel] = useState<AanvulVoorstel | null>(null);
   const vernieuwKringloop = useKringloopVernieuw();
@@ -993,8 +993,9 @@ function ReceptPage() {
         >
           {/* Recepttitel naast "Stoppen"; de stap eronder over de volle breedte. Zo breekt
               "Alles klaarzetten" ook bij grote tekst niet middenin een woord (review punt 1). */}
-          <div className="mx-auto flex max-w-2xl items-start gap-3">
-            <p className="min-w-0 flex-1 break-words pt-1 text-base font-semibold leading-snug text-muted-foreground">
+          {/* M7: bij 200 % brak de titel letter per letter naast "Stoppen"; nu schuift de knop eronder. */}
+          <div className="mx-auto flex max-w-2xl flex-wrap items-start justify-end gap-x-3 gap-y-1">
+            <p className="min-w-[min(100%,9rem)] flex-1 break-words hyphens-auto pt-1 text-base font-semibold leading-snug text-muted-foreground">
               {recipe.title}
             </p>
             <Button
@@ -1007,7 +1008,7 @@ function ReceptPage() {
               <span className="hidden min-[360px]:inline">{t("Stoppen")}</span>
             </Button>
           </div>
-          <div className="mx-auto mt-1 flex max-w-2xl items-center justify-between gap-3">
+          <div className="mx-auto mt-1 flex max-w-2xl flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <p className="min-w-0 text-xl font-bold">
               {voorbereiding ? (
                 t("Alles klaarzetten")
@@ -1155,20 +1156,25 @@ function ReceptPage() {
           className="fixed inset-x-0 bottom-0 z-20 border-t border-border/70 bg-background/95 px-4 pt-3 backdrop-blur-md"
           style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 0.75rem)" }}
         >
-          <div className="mx-auto flex max-w-2xl gap-3">
+          {/* M7: bij grote tekst liep "Volgende" rechts van het scherm. Eén rij; als de balk (in
+              rem van de browser gemeten) smal is, toont "Vorige" alleen een pijl (naam blijft voor
+              schermlezers) zodat "Volgende" heel blijft en de stap zichtbaar blijft. */}
+          <div className="@container mx-auto flex max-w-2xl gap-3">
             {/* Voorbereiding: geen (uitgeschakelde) "Vorige" — de hoofdknop krijgt de volle breedte. */}
             {voorbereiding ? null : (
               <Button
                 variant="zacht"
                 onClick={() => setStap(stap - 1)}
-                className="h-20 flex-1 px-4 text-lg"
+                aria-label="Vorige"
+                className="h-20 min-w-16 flex-1 px-3 text-lg @max-[18rem]:flex-none"
               >
-                Vorige
+                <ArrowLeft className="size-5 shrink-0" aria-hidden />
+                <span className="@max-[18rem]:sr-only">Vorige</span>
               </Button>
             )}
             <Button
               onClick={() => (laatste && !voorbereiding ? setKlaarVragen(true) : setStap(stap + 1))}
-              className="h-20 flex-[2] px-4 text-xl"
+              className="h-20 min-w-0 flex-[2] px-3 text-xl @max-[18rem]:flex-1"
             >
               {voorbereiding ? t("Begin met koken") : laatste ? t("Klaar met koken") : "Volgende"}
             </Button>
@@ -1483,7 +1489,9 @@ function ReceptPage() {
 
             {/* Eén hoofdactie ("Start koken"); inplannen en lijst als twee rustige knoppen naast
                 elkaar met korte labels (eerder drie even zware knoppen onder elkaar). */}
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-1 lg:grid-cols-2">
+            {/* M7: rem-breedte per knop; bij 200 % komen ze onder elkaar in plaats van tekst buiten
+                twee smalle bolletjes ("Inplannen" liep over de rand). */}
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3 md:grid-cols-1 lg:grid-cols-2">
               <Button
                 variant="outline"
                 onClick={() => setPlanOpen(true)}

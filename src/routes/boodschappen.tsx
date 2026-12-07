@@ -155,6 +155,7 @@ import {
   MAX_POGINGEN,
   type Vast,
 } from "@/lib/boodschappen-geheugen";
+import { hoofdletter } from "@/lib/hoofdletter";
 
 export const Route = createFileRoute("/boodschappen")({
   head: () => ({
@@ -2309,8 +2310,8 @@ function BoodschappenPage() {
                         <span className="block truncate text-[1.05rem] font-semibold">
                           {g.titel}
                         </span>
-                        <span className="block text-[0.95rem] capitalize text-muted-foreground">
-                          {datumLabel(g.dag)}
+                        <span className="block text-[0.95rem] text-muted-foreground">
+                          {hoofdletter(datumLabel(g.dag))}
                         </span>
                       </span>
                       <Button
@@ -3225,9 +3226,6 @@ function ItemRij({
                   .join(" · ")}
               </span>
             ) : null}
-            {onVervanger ? (
-              <LijstBotsingLabel naam={item.name} botsing={botsing} onVervanger={onVervanger} />
-            ) : null}
           </span>
           {maatTekst(item) ? (
             <span className="shrink-0 rounded-full bg-muted px-2.5 py-0.5 text-[0.95rem] font-semibold tabular-nums text-muted-foreground">
@@ -3247,6 +3245,13 @@ function ItemRij({
             >
               Heb ik al
             </button>
+          ) : null}
+          {/* M7: de waarschuwing over de volle breedte van de rij, niet in een smal kolommetje
+              naast de hoeveelheid ("Niet voor / Gust: past / niet bij …"). */}
+          {onVervanger && botsing ? (
+            <span className="basis-full">
+              <LijstBotsingLabel naam={item.name} botsing={botsing} onVervanger={onVervanger} />
+            </span>
           ) : null}
         </label>
         {!kiesModus ? (

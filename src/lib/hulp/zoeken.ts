@@ -1,5 +1,5 @@
 /**
- * Zoeken in het Help Center en de assistent "Vraag het Foodlo".
+ * Zoeken in het Help Center en de assistent "Vraag Foodlo".
  *
  * De assistent is bewust **geen** vrije AI: hij kiest het best passende artikel en geeft
  * letterlijk de stappen daaruit terug, met de titel als bron. Vindt hij niets dat goed past,

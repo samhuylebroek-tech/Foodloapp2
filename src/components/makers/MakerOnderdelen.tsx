@@ -80,10 +80,13 @@ export function VolgKnop({
   maker,
   gevolgd,
   className,
+  rustig = false,
 }: {
   maker: Pick<Maker, "id" | "naam">;
   gevolgd: boolean;
   className?: string;
+  /** M7: in een lijst met meerdere makers geen rij gevulde hoofdknoppen (één hoofdknop per scherm). */
+  rustig?: boolean;
 }) {
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -113,7 +116,7 @@ export function VolgKnop({
 
   return (
     <Button
-      variant={gevolgd ? "outline" : "default"}
+      variant={gevolgd ? "outline" : rustig ? "secondary" : "default"}
       aria-pressed={gevolgd}
       disabled={bezig || !user}
       onClick={() => void wissel(!gevolgd)}

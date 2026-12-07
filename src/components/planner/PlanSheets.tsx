@@ -17,6 +17,7 @@ import { type Recipe } from "@/lib/types";
 import { normaliseerTekst } from "@/lib/zoeken";
 import { type PlanRow, labelVoor } from "./gedeeld";
 import { GerechtKaart } from "./ReceptKiezer";
+import { hoofdletter } from "@/lib/hoofdletter";
 
 export function VerplaatsSheet({
   rij,
@@ -58,8 +59,8 @@ export function VerplaatsSheet({
             onChange={(e) => setDatum(e.target.value)}
             className="mt-2 h-14 min-w-0 max-w-full text-base"
           />
-          <p className="mt-1 text-base capitalize text-muted-foreground">
-            {datum ? labelVoor(datum) : ""}
+          <p className="mt-1 text-base text-muted-foreground">
+            {datum ? hoofdletter(labelVoor(datum)) : ""}
           </p>
         </div>
         {opties.length > 1 ? (

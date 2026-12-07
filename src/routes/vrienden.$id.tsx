@@ -12,6 +12,7 @@ import { RecipePhoto } from "@/components/RecipePhoto";
 import type { Recipe } from "@/lib/types";
 import { tijdLabel, lokaleDatum } from "@/lib/tijd";
 import { toonBelgischeMaat } from "@/lib/ingredienten";
+import { hoofdletter } from "@/lib/hoofdletter";
 
 export const Route = createFileRoute("/vrienden/$id")({
   head: () => ({
@@ -312,9 +313,9 @@ function VriendPage() {
             ) : (
               weekmenu.map((m) => (
                 <div key={m.id} className="flex min-h-16 items-center gap-3 px-4 py-3">
-                  <span className="w-24 shrink-0 text-[0.95rem] capitalize leading-tight text-muted-foreground">
-                    {dagLabel(m.plan_date)}
-                    <span className="block">{m.meal_type}</span>
+                  <span className="w-24 shrink-0 text-[0.95rem] leading-tight text-muted-foreground">
+                    {hoofdletter(dagLabel(m.plan_date))}
+                    <span className="block capitalize">{m.meal_type}</span>
                   </span>
                   <span className="min-w-0 flex-1 truncate text-[1.05rem] font-semibold">
                     {m.recipes?.title ?? m.custom_title ?? "Iets lekkers"}

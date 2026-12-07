@@ -133,7 +133,7 @@ function MakersPage() {
                     ) : null}
                   </div>
                   {m.user_id !== user?.id ? (
-                    <VolgKnop maker={m} gevolgd={gevolgd.has(m.id)} />
+                    <VolgKnop maker={m} gevolgd={gevolgd.has(m.id)} rustig />
                   ) : null}
                 </li>
               ))}

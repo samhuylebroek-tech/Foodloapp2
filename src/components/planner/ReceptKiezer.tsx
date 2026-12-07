@@ -71,6 +71,7 @@ import {
   useMeeEters,
   useVeiligheidVoorEters,
 } from "./WieEetMee";
+import { hoofdletter } from "@/lib/hoofdletter";
 
 export function GerechtKaart({
   recept,
@@ -634,9 +635,9 @@ export function ReceptKiezer({
             <Button
               variant="ghost"
               onClick={() => setDagKiezen(true)}
-              className="h-auto min-h-0 w-fit justify-start p-0 text-base font-semibold capitalize text-primary"
+              className="h-auto min-h-0 w-fit justify-start p-0 text-base font-semibold text-primary"
             >
-              {labelVoor(datum)}
+              {hoofdletter(labelVoor(datum))}
               {moment && moment !== "maaltijd" ? ` · ${moment}` : ""}{" "}
               <span className="font-normal underline underline-offset-4">Wijzig</span>
             </Button>

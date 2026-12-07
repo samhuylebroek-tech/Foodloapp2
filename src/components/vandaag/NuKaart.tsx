@@ -310,7 +310,7 @@ export function NuKaart({
             ) : (
               <div data-nu={stap.soort}>
                 {label ? (
-                  <p className="text-base font-semibold uppercase tracking-[0.12em] text-[var(--honing)]">
+                  <p className="text-base font-semibold uppercase tracking-[0.12em] hyphens-auto text-[var(--honing)]">
                     {label}
                   </p>
                 ) : null}

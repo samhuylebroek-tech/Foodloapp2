@@ -58,8 +58,20 @@ export function belgischeMaat(quantity: number | null, unit: string | null | und
 
 export function toonBelgischeMaat(quantity: number | null, unit: string | null | undefined): string {
   const maat = belgischeMaat(quantity, unit);
-  if (maat.quantity === null) return maat.unit;
-  return `${String(maat.quantity).replace(".", ",")} ${maat.unit}`.trim();
+  // M7: nooit "1 stuk(s)" of "2 teen(tjes)" op het scherm, maar "1 stuk" / "2 teentjes".
+  // (Zelfde regel als netteEenheid in ingredient/eenheden; hier apart om een importkring te vermijden.)
+  const een = maat.quantity !== null && Math.abs(maat.quantity) <= 1;
+  const eenheid = /^stuk\(s\)$/i.test(maat.unit)
+    ? een
+      ? "stuk"
+      : "stuks"
+    : /^teen\(tjes\)$/i.test(maat.unit)
+      ? een
+        ? "teentje"
+        : "teentjes"
+      : maat.unit;
+  if (maat.quantity === null) return eenheid;
+  return `${String(maat.quantity).replace(".", ",")} ${eenheid}`.trim();
 }
 
 function leesAantal(tekst: string): number | null {

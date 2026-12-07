@@ -14,6 +14,7 @@ test.describe.configure({ timeout: 300_000 });
 const NEP = "http://127.0.0.1:54439/rest/v1";
 const MAP = process.env["SCHERMEN_MAP"] ?? "docs/foodloapp-v2/schermen/actueel";
 const ZALM = "/recepten/aaaaaaaa-0000-4000-8000-000000000003";
+const GROOT = Number(process.env["SCHERMEN_GROOT"] ?? 150);
 
 async function klaar(page: Page) {
   await page.waitForLoadState("networkidle").catch(() => undefined);
@@ -36,12 +37,13 @@ for (const thema of ["licht", "extra-duidelijk"] as const)
     await voorraadBijhouden(page);
     await zetKlok(page, 17);
     if (thema === "extra-duidelijk")
-      await page.addInitScript(() => {
+      await page.addInitScript((groot) => {
         window.localStorage.setItem("thema", "contrast");
         document.addEventListener("DOMContentLoaded", () => {
-          document.documentElement.style.fontSize = "150%";
+          // M7: SCHERMEN_GROOT=200 voor de controle bij 200 % (zelf bekijken, niet committen).
+          document.documentElement.style.fontSize = `${groot}%`;
         });
-      });
+      }, GROOT);
 
     let nr = 0;
     const foto = async (naam: string) => {
@@ -90,4 +92,15 @@ for (const thema of ["licht", "extra-duidelijk"] as const)
     await foto("maker");
     await page.goto("/instellingen/privacy");
     await foto("privacy");
+    // M7: de overige kernschermen uit de kwaliteitsronde.
+    await page.goto("/gerechten");
+    await foto("recepten");
+    await page.goto("/recepten/nieuw");
+    await foto("nieuw-recept");
+    await page.goto("/mijn-voeding");
+    await foto("mijn-allergieen");
+    await page.goto("/gezin");
+    await foto("gezin");
+    await page.goto("/makers");
+    await foto("makers");
   });

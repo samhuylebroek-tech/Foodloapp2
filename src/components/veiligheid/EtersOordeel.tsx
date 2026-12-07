@@ -60,10 +60,10 @@ export function OordeelMelding({
         ) : (
           <Info className="mt-0.5 size-5 shrink-0" aria-hidden />
         )}
-        <span className="min-w-0 break-words">{oordeel.titel}</span>
+        <span className="min-w-0 break-words hyphens-auto">{oordeel.titel}</span>
       </p>
       {redenen.length ? (
-        <ul className="mt-1 space-y-0.5 pl-7 text-[0.95rem] leading-snug">
+        <ul className="mt-1 space-y-0.5 pl-[min(1.75rem,28px)] text-[0.95rem] leading-snug">
           {redenen.map((o) => (
             <li key={o.lidId} className="break-words">
               {redenRegel(o)}
@@ -72,7 +72,7 @@ export function OordeelMelding({
         </ul>
       ) : null}
       {ookZacht.length ? (
-        <p className="mt-1 pl-7 text-[0.95rem] leading-snug break-words">
+        <p className="mt-1 pl-[min(1.75rem,28px)] text-[0.95rem] leading-snug break-words">
           Liever niet: {ookZacht.map(redenRegel).join("; ")}
         </p>
       ) : null}
@@ -111,7 +111,9 @@ export function OordeelLabel({ oordeel }: { oordeel: MaaltijdOordeel | null | un
 
 const knop = (toon: Toon) =>
   cn(
-    "inline-flex min-h-12 max-w-full items-center gap-2 rounded-full px-4 text-base font-semibold leading-tight",
+    // M7: bij 200 % tekst brak de knoptekst uit de knop ("Vervan zoeke"); nu groeit de knop mee
+    // en breekt de tekst netjes af binnen de rand.
+    "inline-flex h-auto min-h-12 max-w-full items-center gap-2 rounded-3xl px-4 py-1.5 text-left text-base font-semibold leading-tight hyphens-auto",
     toon === "inkt"
       ? "border-2 border-foreground/30 bg-card text-foreground hover:bg-muted"
       : "border-2 border-border bg-card text-foreground hover:bg-muted",
@@ -212,7 +214,7 @@ export function MaaltijdVeiligheid({
     <div className={cn("space-y-2", className)} data-testid="maaltijd-veiligheid">
       <OordeelMelding oordeel={oordeel}>
         {compact && !oplossen ? (
-          <div className="mt-2 pl-7">
+          <div className="mt-2 pl-[min(1.75rem,28px)]">
             <button
               type="button"
               aria-expanded={false}
@@ -224,17 +226,18 @@ export function MaaltijdVeiligheid({
             </button>
           </div>
         ) : (
-          <div className="mt-2 flex flex-wrap gap-2 pl-7">
+          <div className="mt-2 flex flex-wrap gap-2 pl-[min(1.75rem,28px)]">
+            {/* M7: inspringen in px (niet in rem): bij 200 % at de rem-inspringing de helft van de breedte op. */}
             {ingredient && onVervanger ? (
               <button type="button" className={knop(toon)} onClick={() => onVervanger(ingredient)}>
                 <Search className="size-5 shrink-0" aria-hidden />
-                Vervanger zoeken
+                <span>Vervanger zoeken</span>
               </button>
             ) : null}
             {onAnder ? (
               <button type="button" className={knop(toon)} onClick={onAnder}>
                 <Repeat className="size-5 shrink-0" aria-hidden />
-                Ander gerecht kiezen
+                <span>Ander gerecht kiezen</span>
               </button>
             ) : null}
             {eters.length > 1
@@ -246,7 +249,7 @@ export function MaaltijdVeiligheid({
                     onClick={() => zetZonder(o.lidId, o.naam)}
                   >
                     <UserMinus className="size-5 shrink-0" aria-hidden />
-                    {o.naam} eet niet mee
+                    <span>{o.naam} eet niet mee</span>
                   </button>
                 ))
               : null}

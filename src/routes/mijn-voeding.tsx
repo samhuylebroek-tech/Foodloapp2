@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Cloud, Lock, ShieldCheck, Smartphone } from "lucide-react";
+import { Cloud, Lock, ShieldCheck, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { PageSkeleton } from "@/components/PageSkeleton";
@@ -234,12 +234,7 @@ function MijnVoedingPagina() {
   return (
     <AppShell title="Mijn allergieën en voorkeuren">
       <div className="space-y-7">
-        <Button asChild variant="ghost" className="-ml-2 w-fit">
-          <Link to="/instellingen" hash="maaltijden">
-            <ArrowLeft className="size-5" aria-hidden /> Instellingen
-          </Link>
-        </Button>
-
+        {/* M7: de tweede terugknop ("← Instellingen") is weg; de kop heeft al "Terug" (A-042). */}
         <div className="paneel flex flex-wrap items-start gap-3 p-4">
           <Lock className="mt-0.5 size-6 shrink-0 text-primary" aria-hidden />
           <p className="min-w-0 flex-1 text-lg font-semibold">{BELOFTE}</p>

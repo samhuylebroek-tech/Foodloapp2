@@ -51,7 +51,7 @@ function HulpCentrum() {
 
         <section aria-labelledby={`${veldId}-kop`} className="paneel space-y-3 p-5">
           <h2 id={`${veldId}-kop`} className="text-kaarttitel">
-            Vraag het Foodlo
+            Vraag Foodlo
           </h2>
           <form
             role="search"
