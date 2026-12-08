@@ -101,9 +101,13 @@ uitgevoerd.
 1. Maak een apart Supabase-project "foodlo-staging" (eigen URL en sleutels; nooit de
    productiesleutels). Zet de sleutels alleen in de omgevingsinstellingen van de staging-app,
    nooit in de repository of in een chat.
-2. Bouw het basisschema: `supabase/migrations/` in volgorde, dan
-   `0002a_basislijn_recepten_fotos.up.sql` (alleen nodig op een lege databank). Gebruik
-   **verzonnen** testgebruikers (geen productiegegevens, geen kopie van productie).
+2. Bouw het basisschema. **Sinds M8 met één commando** (§1c hieronder):
+   `--opbouwen` voert op een leeg project uit: aanvulling (rol `sandbox_exec`) →
+   `supabase/migrations/` → brug `inspiration_*` (BUG-011) → **`drizzle/migrations/`** →
+   `0002a_basislijn_recepten_fotos.up.sql` → bucket `recipe-photos`. Let op: vóór M8 stond hier
+   alleen `supabase/migrations` + 0002a; dat volstaat **niet** (`groups`, `group_members` en 28 andere
+   tabellen staan in `drizzle/migrations`, de inspiratietabellen nergens, de bucket nergens).
+   Gebruik **verzonnen** testgebruikers (geen productiegegevens, geen kopie van productie).
 3. Controleer dat `groups`, `group_members` (met kolom `status`), `meal_plan`, `recipes` en
    `recipe_ingredients` bestaan: 0010 heeft ze nodig.
 
@@ -150,6 +154,44 @@ projectvraag, token nergens in uitvoer of rapport, een `.down` die iets laat sta
 PGLITE_DIR=<pglite-map> node tests/staging/staging-migratie.mjs
 npx vitest run tests/staging                         # de pure veiligheidsregels
 ```
+
+### 1c. Leeg staging-project volledig opbouwen (M8, `--opbouwen`)
+Voor een **nieuw, leeg** project "foodlo-staging" (gids voor Sam: `LIVE-TESTVERSIE.md`). Eén commando
+doet stap 0.2, 0.3 en daarna §1a (bundel heen, terug, heen):
+
+```
+node scripts/staging/staging-migratie.mjs --project-ref <ref> --opbouwen              # droog: plan (67 bestanden)
+SUPABASE_ACCESS_TOKEN=… node scripts/staging/staging-migratie.mjs --project-ref <ref> --opbouwen --uitvoeren
+```
+
+1. Zelfde weigeringen als §1a (ref verplicht, geen productieref, naam met "staging", alleen
+   `api.supabase.com`, rapport buiten de repo, token nooit getoond).
+2. **Weigert (exit 2, niets gewijzigd)** als `public` al tabellen of eigen functies heeft
+   (functies van extensies tellen niet), of als de bucket `recipe-photos` al bestaat.
+3. Voert elk bestand apart uit, in deze volgorde (`opbouwBestanden()` in `scripts/staging/veiligheid.mjs`):
+   `scripts/staging/basis/00-supabase-aanvulling.sql` (rol `sandbox_exec`, NOLOGIN; drizzle 0019
+   geeft die rol rechten) → `supabase/migrations/*.sql` (op naam) →
+   `scripts/staging/basis/10-inspiratie-tabellen.sql` (BUG-011: vorm uit `types.ts`, met de twee
+   vreemde sleutels; leesregels komen uit drizzle 0046) → `drizzle/migrations/*.sql` (op naam) →
+   `0002a` → `scripts/staging/basis/90-opslag-buckets.sql` (`recipe-photos`, privé, 10 MB, alleen
+   afbeeldingen; `community-fotos` hoort bij 0021 en wordt **niet** aangemaakt).
+4. Basiscontroles: alle 52 tabellen uit de migraties bestaan; RLS aan op elke tabel in `public`;
+   kernfuncties (`has_share`, `groep_recht`, `samen_in_groep`, `is_admin`, `handle_new_user`); trigger
+   op `auth.users` (nieuw account → profiel); 0002a-regels voor recepten en foto's; bucket privé.
+5. Daarna §1a: 0009 → 0010 → 0027 heen, runbookcontroles, terug (exact gelijk), heen.
+6. **Stopt bij het eerste falende bestand** (exit 1); het rapport zegt welk bestand en waarom. Het
+   project is dan half opgebouwd: verwijderen en een nieuw leeg project maken (het script bouwt nooit
+   verder op een niet-leeg project).
+
+Bekende onzekerheden op een echte Supabase (niet te testen zonder project): drizzle 0018 maakt
+`pg_cron` (schema `pg_catalog`) en `pg_net` aan — op Supabase toegestaan, maar nooit vanuit dit script
+uitgeprobeerd; drizzle 0019 geeft `sandbox_exec` rechten op tabellen in `cron`, wat afhangt van de rechten
+van de rol `postgres` op dat schema. Faalt een van beide, dan stopt het script bij dat bestand.
+
+Test zonder netwerk (23 controles): `PGLITE_DIR=<pglite-map> node tests/staging/staging-opbouwen.mjs`
+(leeg → opbouwen → 58 tabellen met RLS, policies, functies, nieuw account → profiel, RLS op recepten en
+foto's; schema = RLS-replica + bundel op 4 bewuste verschillen bij `inspiration_*` na; nogmaals opbouwen
+geweigerd; alleen een bucket → geweigerd; ontbrekend `pg_cron` → stop bij 0018). Ook in `tests/rls/alles.mjs`.
 
 ### 1b. Terugdraaiplan testen op staging zelf (vóór gebruikers erbij komen)
 Na stap 3 hieronder, op staging en met de verzonnen testaccounts: voer de `.down` in omgekeerde

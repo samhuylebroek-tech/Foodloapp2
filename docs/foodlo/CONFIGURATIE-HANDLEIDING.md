@@ -12,7 +12,7 @@ Sam regelt een staging-Supabase en een AI-sleutel met kostenlimiet; tot dan blij
 |---|---|---|---|
 | Staging-Supabase | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, **`SUPABASE_SERVICE_ROLE_KEY`**, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PROJECT_ID` | wacht op Sam | gratis plan volstaat voor staging; Pro ± $25/maand als back-ups (PITR) nodig zijn |
 | Auth (e-mail, Google/Apple via Lovable) | in Supabase › Authentication; app-URL `VITE_FOODLO_APP_URL` | technisch klaar | gratis tot 50 000 actieve gebruikers (Supabase) |
-| Opslag (foto's) | buckets `recipe-photos`, `community-fotos` (0021) | technisch klaar | ± $0,021/GB/maand boven 1 GB (Supabase) |
+| Opslag (foto's) | buckets `recipe-photos` (aangemaakt door `--opbouwen`), `community-fotos` (0021) | technisch klaar | ± $0,021/GB/maand boven 1 GB (Supabase) |
 | AI (Vraag Foodlo, foto/link lezen) | **`FOODLO_AI_STAGING_KEY`**, `FOODLO_AI_STAGING_URL`, `FOODLO_AI_STAGING_MODEL`, … (sectie hieronder); **`LOVABLE_API_KEY`** (bestaande import) | technisch klaar, wacht op sleutel | dagbudget, standaard € 2/dag |
 | Weer | geen (Open-Meteo, geen sleutel) | testadapter; echte bron niet beslist | gratis niet-commercieel; commercieel abonnement nodig |
 | Winkels / mandje | geen (testadapter `TEST-…`) | testmodus | — |
@@ -21,12 +21,54 @@ Sam regelt een staging-Supabase en een AI-sleutel met kostenlimiet; tot dan blij
 | E-mail | **`RESEND_API_KEY`** (of **`LOVABLE_API_KEY`**), `MAIL_AFZENDER` | technisch klaar | Resend gratis tot 3 000 mails/maand |
 | Capacitor (Android/iOS) | `capacitor.config.ts` (`appId` com.foodloapp.app) | skelet, niet op toestel getest | Apple Developer € 99/jaar, Google Play $25 eenmalig |
 
+## Live testversie (M8, 8 dec 2026)
+Stap-voor-stapgids voor Sam: **`LIVE-TESTVERSIE.md`** (Supabase-account en -project, token via beveiligd
+formulier, Cloudflare Workers, testchecklist). Databank opbouwen: `MIGRATIE-RUNBOOK.md` §1c (`--opbouwen`).
+
+## Cloudflare Workers (hosting van de testversie)
+De build gebruikt nitro-preset `cloudflare-module` (via `@lovable.dev/vite-tanstack-config`; niets aan gewijzigd).
+`npm run build` maakt `.output/server/wrangler.json` (Worker `index.mjs`, assets `../public`, `nodejs_compat`) en
+`.wrangler/deploy/config.json` (doorverwijzing, zodat `wrangler deploy` ook vanuit de hoofdmap werkt).
+
+| Instelling | Waarde (gecontroleerd met `--dry-run`) |
+|---|---|
+| Build command | `npm run build` |
+| Deploy command | `npx wrangler@4.166.0 deploy --name foodlo-staging --keep-vars` |
+| Production branch | `v2/dev` (nooit `main`) |
+
+- `--name`: de naam die nitro zelf kiest, hangt af van de git-remote (`samhuylebroek-tech-foodloapp2`); de naam
+  van de Worker in Cloudflare moet overeenkomen, dus vast gezet.
+- `--keep-vars`: zonder deze vlag wist elke deploy de tekstvariabelen die in het Cloudflare-scherm staan.
+- **Build-variabelen** (komen in de app, nooit geheim): `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`,
+  `VITE_SUPABASE_PROJECT_ID`, `VITE_FOODLO_APP_URL` (testadres), optioneel `VITE_FOODLO_MARKETING_URL`,
+  `VITE_APP_VERSION`; `NODE_VERSION=22`.
+- **Worker-variabelen** (server): `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (tekst), **`SUPABASE_SERVICE_ROLE_KEY`**
+  (Secret; de nieuwe `sb_secret_…`-sleutels werken, de client stuurt ze als `apikey`). Optioneel: AI-staging,
+  e-mail en VAPID zoals hieronder. Geen `LOVABLE_API_KEY`.
+
+**Gemeten (8 dec 2026, wrangler 4.166.0, geen account):** `deploy --dry-run` exit 0, vanuit `.output` en vanuit de
+hoofdmap (met `--name foodlo-staging --keep-vars`). Server-bundel 414 modules, **8 564 KiB, 1 915 KiB gzip** —
+onder de 3 MB (gecomprimeerd) van Workers Free, marge ± 1,1 MB. 370 statische bestanden (5,6 MB).
+Lokaal in de Cloudflare-runtime (`wrangler dev`, met `--compatibility-date 2026-11-26`): `/`, `/aanmelden`,
+`/planner`, `/boodschappen`, `/gerechten`, `/inspiratie`, `/voorraad`, `/privacy`, `/wachtwoord-herstellen` geven
+200 met een volledige pagina; onbekende paden 404.
+
+**Aandachtspunten (niet op te lossen zonder account, niets aan de code gewijzigd):**
+- `compatibility_date` = de dag van de build (nitro-standaard). De lokale runtime van wrangler 4.166.0 kende die
+  datum nog niet; Cloudflare zelf aanvaardt normaal de huidige datum. Weigert de deploy op die datum, voeg
+  `--compatibility-date <datum van vorige week>` toe aan het deploycommando. Niet vastgezet in de config, omdat
+  dat ook de Lovable-build zou raken.
+- Workers Free: 10 ms rekentijd per verzoek. Server-rendering kan daar overheen gaan (*Error 1102*); dan
+  Workers Paid ($5/maand). Niet meetbaar zonder account.
+- Google/Apple-aanmelden loopt via Lovable en werkt waarschijnlijk niet op een `workers.dev`-adres.
+
 ## Staging-Supabase (eerst)
 1. Maak een nieuw project "foodlo-staging" in Supabase (regio EU, bv. Frankfurt). Nooit een kopie van productie.
 2. Zet de zes Supabase-namen uit het overzicht in de **staging**-omgeving van de hosting (Lovable › Project ›
    Secrets, of de hostingprovider). `SUPABASE_SERVICE_ROLE_KEY` alleen serverzijde, nooit met `VITE_`.
-3. Bouw het schema: `supabase/migrations/` in volgorde, dan `0002a`, dan de goedgekeurde voorstellen volgens
-   `MIGRATIE-RUNBOOK.md` (0009 → 0010 → 0027). Eerst back-up en de PGlite-repetitie.
+3. Bouw het schema met één commando: `staging-migratie.mjs --opbouwen` (`MIGRATIE-RUNBOOK.md` §1c): alle
+   migraties (`supabase/` én `drizzle/`), inspiratietabellen, `0002a`, bucket `recipe-photos`, daarna
+   0009 → 0010 → 0027 heen/terug/heen. Eerst de droge run en de PGlite-test.
 4. Maak 3 verzonnen testaccounts (A, B in één gezin; C erbuiten). Geen echte klantgegevens.
 5. **Testen:** aanmelden op de staging-build; Instellingen toont bij allergieën "Op al je toestellen";
    `select count(*) from auth.users` = 3. Draai `MIGRATIE-RUNBOOK.md` stap 4 en 5.
@@ -43,7 +85,7 @@ Sam regelt een staging-Supabase en een AI-sleutel met kostenlimiet; tot dan blij
 ## Opslag (buckets en policies)
 | Bucket | Privé | Policies | Komt uit |
 |---|---|---|---|
-| `recipe-photos` | ja | eigen map (`<user_id>/…`) of gedeeld recept via `has_share` | basis + 0002a |
+| `recipe-photos` | ja | eigen map (`<user_id>/…`) of gedeeld recept via `has_share` | regels: basis + 0002a; bucket: `scripts/staging/basis/90-opslag-buckets.sql` (alleen nieuwe omgevingen) |
 | `community-fotos` | ja | schrijven in eigen map; lezen bij openbaar, goedgekeurd recept | 0021 (geen akkoord) |
 - Productie heeft `recipe-photos` al met dezelfde regels (gecontroleerd door de eigenaar, 2026-11-11).
 - **Testen:** als A een foto bij een recept zetten; als C de URL van dat bestand opvragen → geweigerd;
