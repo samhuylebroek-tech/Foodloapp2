@@ -5,7 +5,7 @@
  * Nooit productie: een projectref is verplicht, gekende productierefs worden geweigerd, en de
  * projectnaam moet "staging" bevatten. Het token komt alleen uit de omgeving en wordt nooit getoond.
  */
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import path from "node:path";
 
 /** De door de eigenaar goedgekeurde bundel (GO 2 dec 2026, enkel staging), in volgorde. */
@@ -191,3 +191,116 @@ export const RUNBOOK_CONTROLES = [
     ok: (rijen) => rijen.length === 0,
   },
 ];
+
+// ---------------------------------------------------------------------------------------------
+// M8 — Opbouwen van een LEEG staging-project (modus --opbouwen).
+// ---------------------------------------------------------------------------------------------
+
+/** De basislijn uit de voorstellen (alleen voor nieuwe omgevingen; productie heeft dit al). */
+export const BASISLIJN =
+  "docs/foodloapp-v2/migratie-voorstel/0002a_basislijn_recepten_fotos.up.sql";
+
+/**
+ * Alle bestanden voor een leeg project, in volgorde (paden relatief aan de repo):
+ * aanvulling (rol) → supabase/migrations (op naam) → brug inspiratietabellen (BUG-011) →
+ * drizzle/migrations (op naam) → basislijn 0002a → opslagbucket. Dezelfde volgorde als de
+ * PGlite-replica in tests/rls/databank.mjs (supabase vóór drizzle; BUG-011: in productie onbekend).
+ */
+export function opbouwBestanden(repo) {
+  const map = (m) =>
+    readdirSync(path.join(repo, m))
+      .filter((f) => f.endsWith(".sql"))
+      .sort()
+      .map((f) => `${m}/${f}`);
+  return [
+    "scripts/staging/basis/00-supabase-aanvulling.sql",
+    ...map("supabase/migrations"),
+    "scripts/staging/basis/10-inspiratie-tabellen.sql",
+    ...map("drizzle/migrations"),
+    BASISLIJN,
+    "scripts/staging/basis/90-opslag-buckets.sql",
+  ];
+}
+
+/** Namen van de tabellen in schema public die een SQL-tekst aanmaakt (CREATE TABLE). */
+export function tabelNamen(sql) {
+  const namen = new Set();
+  const re =
+    /create\s+table\s+(?:if\s+not\s+exists\s+)?(?:"?public"?\.)?"?([a-z_][a-z0-9_]*)"?\s*\(/gi;
+  // Commentaar weg; een naam met een ander schema ervoor (auth.x, storage.x) past niet in `re`.
+  for (const m of String(sql)
+    .replace(/--[^\n]*/g, "")
+    .matchAll(re))
+    namen.add(m[1].toLowerCase());
+  return namen;
+}
+
+/**
+ * Hoeveel app-objecten staan er al in public? Een leeg Supabase-project heeft er 0. Functies van
+ * extensies (bv. pgcrypto als die in public staat) tellen niet mee.
+ */
+export const LEEG_SQL = `SELECT
+  (SELECT count(*)::int FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public' AND c.relkind IN ('r','p','v','m','f')) AS tabellen,
+  (SELECT count(*)::int FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public' AND NOT EXISTS (SELECT 1 FROM pg_depend d
+      WHERE d.classid = 'pg_proc'::regclass AND d.objid = p.oid AND d.deptype = 'e')) AS functies,
+  (SELECT count(*)::int FROM storage.buckets WHERE id = 'recipe-photos') AS bucket`;
+
+/** Weigering als het project niet leeg is (nooit overschrijven). */
+export function controleerLeeg(rij) {
+  if (!rij) return "Geweigerd: kon niet nagaan of het project leeg is.";
+  const { tabellen = 0, functies = 0, bucket = 0 } = rij;
+  if (tabellen > 0 || functies > 0 || bucket > 0)
+    return `Geweigerd: dit project is niet leeg (public: ${tabellen} tabel(len), ${functies} functie(s); bucket recipe-photos: ${bucket}). --opbouwen werkt alleen op een nieuw, leeg staging-project en overschrijft nooit iets.`;
+  return null;
+}
+
+/** Controles na het opbouwen (vóór de bundel 0009 → 0010 → 0027). */
+export function basisControles(verwachteTabellen) {
+  const lijst = [...verwachteTabellen].sort();
+  const sqlLijst = lijst.map((t) => `'${t.replace(/'/g, "")}'`).join(",");
+  return [
+    {
+      naam: `Alle ${lijst.length} tabellen uit de migraties bestaan`,
+      sql: `SELECT t AS ontbreekt FROM unnest(ARRAY[${sqlLijst}]::text[]) t
+        WHERE to_regclass('public.' || quote_ident(t)) IS NULL`,
+      ok: (rijen) => rijen.length === 0,
+    },
+    {
+      naam: "RLS staat aan op elke tabel in public",
+      sql: `SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'public' AND c.relkind IN ('r','p') AND NOT c.relrowsecurity`,
+      ok: (rijen) => rijen.length === 0,
+    },
+    {
+      naam: "Kernfuncties bestaan (has_share, groep_recht, samen_in_groep, is_admin, handle_new_user)",
+      sql: `SELECT DISTINCT proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+        WHERE n.nspname = 'public' AND proname IN ('has_share','groep_recht','samen_in_groep','is_admin','handle_new_user')`,
+      ok: (rijen) => rijen.length === 5,
+    },
+    {
+      naam: "Nieuw account krijgt een profiel (trigger op auth.users)",
+      sql: `SELECT t.tgname FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'auth' AND c.relname = 'users' AND NOT t.tgisinternal`,
+      ok: (rijen) => rijen.length >= 1,
+    },
+    {
+      naam: "Basislijn 0002a: recepten alleen via has_share; brede fotoleesregel weg",
+      sql: `SELECT
+        EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'recipes'
+          AND policyname = 'recipes_select' AND qual LIKE '%has_share%') AS recepten,
+        EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects'
+          AND policyname = 'recipe_photos_read_zichtbaar') AS zichtbaar,
+        NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects'
+          AND policyname = 'recipe_photos_read') AS breed_weg`,
+      ok: (rijen) => rijen.length === 1 && Object.values(rijen[0]).every((w) => w === true),
+    },
+    {
+      naam: "Bucket recipe-photos bestaat en is privé",
+      sql: `SELECT id, public FROM storage.buckets WHERE id = 'recipe-photos'`,
+      ok: (rijen) => rijen.length === 1 && rijen[0].public === false,
+    },
+  ];
+}
