@@ -331,7 +331,9 @@ export function variatieOverWeken(
   const zelfde = voor
     .filter((g) => g.kandidaat.id === k.id || normaliseerTekst(g.kandidaat.title) === titel)
     .sort((a, b) => a.d - b.d)[0];
-  if (zelfde) punten -= zelfde.d <= 14 ? 8 : 5;
+  // BUG-241 (M7): ook na 15–21 dagen sterk genoeg; een gepland catalogusgerecht wordt je eigen
+  // kopie (+3 voorrang) en kwam anders na 2,5 week toch terug.
+  if (zelfde) punten -= zelfde.d <= 14 ? 10 : 8;
   const eiwit = eiwitVan(k);
   if (!eiwit) return { punten, reden: null };
   const veertien = voor.filter((g) => g.d <= 14);

@@ -67,8 +67,8 @@ test("vanuit het recept: 'maak dit voor 6 zonder noten' → variant en lijst →
   const receptenVoor = await actieveRecepten();
 
   await page.goto(`/recepten/${WITLOOF}`);
-  await page.getByRole("button", { name: "Vraag het Foodlo" }).click();
-  const paneel = page.getByRole("dialog", { name: "Vraag het Foodlo" });
+  await page.getByRole("button", { name: "Vraag Foodlo" }).click();
+  const paneel = page.getByRole("dialog", { name: "Vraag Foodlo" });
   await paneel.getByLabel("Vraag het in je eigen woorden").fill("maak dit voor 6 zonder noten");
   await paneel.getByRole("button", { name: "Stel je vraag" }).click();
 

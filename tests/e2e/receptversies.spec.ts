@@ -28,8 +28,8 @@ test("assistent past aan → origineel bij Versies → terugzetten met bevestigi
   await expect(page.getByRole("heading", { name: /witloof/i }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: /^Versies \(/ })).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Vraag het Foodlo" }).click();
-  const paneel = page.getByRole("dialog", { name: "Vraag het Foodlo" });
+  await page.getByRole("button", { name: "Vraag Foodlo" }).click();
+  const paneel = page.getByRole("dialog", { name: "Vraag Foodlo" });
   await paneel.getByRole("tab", { name: "Aanpassen" }).click();
   await paneel.getByRole("button", { name: "Minder personen" }).click();
   await paneel.getByRole("button", { name: "Minder personen" }).click();

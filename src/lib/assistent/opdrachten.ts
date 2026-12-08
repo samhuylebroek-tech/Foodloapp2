@@ -533,7 +533,7 @@ export function herkenOpdracht(zin: string, ctx: HerkenContext): Herkenning {
     if (ingredient.length >= 3) return { ok: true, opdracht: { soort: "wat-met", ingredient } };
   }
 
-  // 9. A-033: korte kookvragen met een vast antwoord (zelfde lijst als "Vraag het Foodlo").
+  // 9. A-033: korte kookvragen met een vast antwoord (zelfde lijst als "Vraag Foodlo").
   const antwoord = regelAntwoord(zin);
   if (antwoord) return { ok: true, opdracht: { soort: "kookvraag", antwoord } };
 

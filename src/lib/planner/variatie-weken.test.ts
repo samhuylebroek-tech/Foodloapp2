@@ -6,6 +6,7 @@ import type { Restje } from "@/lib/intelligentie/restjes";
 import { restjesdagVoorstel } from "@/lib/intelligentie/restjes-week";
 import { aanvulKandidaten, bruikbaarIdee, type BronRecept } from "./bronnen";
 import {
+  BRON_VOORRANG,
   EIWIT_PER_TWEE_WEKEN,
   stelMenuSamen,
   VARIATIE_DAGEN,
@@ -57,6 +58,13 @@ describe("variatieOverWeken (A-010)", () => {
     expect(achttien.punten).toBeLessThan(0);
     expect(vierWeken.punten).toBe(0);
     expect(VARIATIE_DAGEN).toBe(21);
+  });
+
+  it("BUG-241: na 18 dagen weegt de straf zwaarder dan eigen voorrang plus gedeelde ingrediënten", () => {
+    // Een gepland catalogusgerecht wordt je eigen kopie (+3) en kan tot 4,5 krijgen voor gedeelde
+    // ingrediënten; het mocht daardoor na 2,5 week niet terugkomen.
+    const achttien = variatieOverWeken(KIP, DAG, [{ datum: plus(DAG, -18), kandidaat: KIP }]);
+    expect(-achttien.punten).toBeGreaterThan(BRON_VOORRANG.eigen + 4.5);
   });
 
   it("hetzelfde gerecht met een andere id (kopie in je kookboek) telt ook", () => {

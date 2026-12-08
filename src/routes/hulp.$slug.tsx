@@ -4,12 +4,18 @@ import { AppShell } from "@/components/AppShell";
 import { Groep, LinkRij } from "@/components/mobiel/Lijst";
 import { ConceptBand, DoeHetNu, SOORT_LABEL, Stappen } from "@/components/hulp/HulpDelen";
 import { MODULES } from "@/lib/functies";
-import { artikel as zoekArtikel, zichtbareArtikels } from "@/lib/hulp/artikels";
+import { zichtbareArtikels } from "@/lib/hulp/artikels";
 import { maakTutorial } from "@/lib/hulp/tutorials";
 
 export const Route = createFileRoute("/hulp/$slug")({
-  head: ({ params }) => ({
-    meta: [{ title: `${zoekArtikel(params.slug)?.titel ?? "Hulp"} — Foodlo` }],
+  // M7: de titel via een loader met een dynamische import, zodat alle helpartikels niet meer in
+  // de opstartbundel van elk scherm zitten (± 7 kB gzip minder voor iedereen).
+  loader: async ({ params }) => {
+    const { artikel } = await import("@/lib/hulp/artikels");
+    return { titel: artikel(params.slug)?.titel ?? null };
+  },
+  head: ({ loaderData }) => ({
+    meta: [{ title: `${loaderData?.titel ?? "Hulp"} — Foodlo` }],
   }),
   component: ArtikelPagina,
 });

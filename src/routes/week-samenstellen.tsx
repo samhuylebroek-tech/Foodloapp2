@@ -880,8 +880,9 @@ function Samenstellen({ week, eerste = false }: { week: string | undefined; eers
         >
           <p className="min-w-0 flex-1 basis-64 text-[0.95rem]">
             {weerF.tekst}
-            {weerF.test ? " (testgegevens, geen echte weerdienst)" : ""}
             {weerF.stand === "weer" ? " Geldt voor vandaag tot overmorgen." : ""}
+            {/* M7: de testmelding als eigen zin, niet tussen twee zinnen in. */}
+            {weerF.test ? " Testgegevens, geen echte weerdienst." : ""}
           </p>
           {weerF.heeftBron ? (
             <Button

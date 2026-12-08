@@ -1,4 +1,4 @@
-# Eindrapport autonome missie Foodlo V2 (M1–M6)
+# Eindrapport autonome missie Foodlo V2 (M1–M7)
 
 Stand 3 dec 2026 (M6), branch `claude/sleepy-euler-eghoc3`. **PR #1 is samengevoegd in `v2/dev`** (merge 0298850, met
 GO van de eigenaar en groene CI) — niet in `main`, geen productie-uitrol. Het vervolgwerk (M5 en M6) staat in draft PR #2
@@ -13,6 +13,7 @@ dienst getest**: geen echte Supabase, geen AI-sleutel, geen betaalprovider, geen
 | M3 Vraag Foodlo | Eén ingang met schermcontext, regels zonder AI, "Doe maar" + ongedaan maken, geheugen | ja | taalhulp na AI-sleutel (staging) |
 | M4 Foodlo Capture | PDF, Word, meerdere foto's, inspreken, links zonder AI, deelmenu, kookstand met je stem | ja (nabootsing) | echte sites/AI/toestellen niet getest |
 | M6 Alles zonder externe toegang | Variatie over drie weken en een restjesdag-voorstel, gedeelde foto komt aan via het deelmenu, kost per foto vooraf, Vraag Foodlo onthoudt het gesprek, ideeën uit Ontdek in de planner, 200 %-fixes | ja (E2E) | werkt zonder migratie; echte toestellen niet getest |
+| M7 Afwerking | Bewaren wacht niet op de foto, gewone taal en 200 % op alle kernschermen, eerlijke laad-/fout-/offlinestaat, WCAG 2.2 (focus nooit onder de balken), ingang 28 kB kleiner, staging-script voor 0009/0010/0027 | ja (E2E, echt offline) | app-code werkt meteen; staging-script nooit tegen een echte dienst gedraaid |
 | M5 Afronding | Eén terugknop met bestemming, "Oplossen" op de weekkaart, keukenmaten op de lijst, eerlijke voorraadtekst, Gezin bij 200 %, stap ↔ vlees, demodata, migratierepetitie, security | ja | app-code werkt meteen; migraties wachten op staging |
 
 ## 2. Wat getest is (echte aantallen, 2 dec 2026)
@@ -71,6 +72,30 @@ dienst getest**: geen echte Supabase, geen AI-sleutel, geen betaalprovider, geen
   (voor-beelden in `schermen/voor-m6`).
 - **Niet getest:** echte Android/iOS-deelmenu (alleen Chromium met echte service worker), echte credits-databank,
   WebKit/Safari, schermlezers.
+
+## 2b. Wat getest is in M7 (echte aantallen, 8 dec 2026)
+Commits (lokaal op `claude/sleepy-euler-eghoc3`, bovenop `v2/dev` 1d79382): 53779cf (BUG-238), 3df85ae (rondgang,
+200 %), c0c80aa + 73ecf9d (laad/fout/offline, BUG-239), 70ebdf6 (WCAG 2.2), 9c998ab (staging-script), f382999 + 789c798
+(bundelgrootte), f4326d6 (BUG-240), d4e9ed4 (schermen), b015d36 (BUG-241).
+- **tsc** 0 fouten (exit 0). **vitest** 132 bestanden, **1651/1651** groen (nieuw: laadtoestand 5, hoofdletter,
+  button, staging-veiligheid 7, variatie BUG-241 1). **build** exit 0. **lint-ratchet** (origin/v2/dev) exit 0, 0 ✗.
+  **PGlite** `tests/rls/alles.mjs` **44/44** (exit 0; nieuw: staging-script tegen een nep-Management API, 18 controles).
+- **E2E volledige suite**, één run tegelijk (poorten 4339/54439):
+  - telefoon: eerste run **332 groen, 1 rood, 19 overgeslagen** (exit 1). Rood: A-010 "vorige weken komen niet meteen
+    terug". Bestond al op `v2/dev` (3 van 10 herhalingen) → BUG-241 opgelost → A-010 **10/10**, planner-specs telefoon +
+    desktop **46/46**. Tweede volledige run na de fix: **333 groen, 19 overgeslagen** (exit 0).
+  - desktop **432 groen, 59 overgeslagen** (exit 0, vóór de BUG-241-fix; de planner-specs zijn na de fix opnieuw groen).
+  - mobiel-360 **62/62**; mobiel-390 **122 groen, 74 overgeslagen**; tablet-768 **72 groen, 1 overgeslagen**;
+    groot-duidelijk **20/20**; alle exit 0. (Overgeslagen = tests die alleen voor een andere breedte gelden.)
+  - Gerichte runs: `m7-offline` 14/14 (echt offline met `context.setOffline`), `a11y-m7-wcag22` 14/14,
+    `m7-restpunten` (BUG-240) 2/2 en rood op de oude code, `recept-volgorde` 40/40 (BUG-238).
+- **Schermen** `npm run schermen` vóór (start M7) en na, 390 px licht en Extra duidelijk 200 %: 32 beelden veranderd,
+  zelf bekeken. Galerij: `docs/foodloapp-v2/schermen/actueel/README.md`.
+- **Prestaties**: `docs/foodlo/PRESTATIES.md` (ingang 264,7 → 236,3 kB gzip; elk scherm 22–28 kB minder bij eerste bezoek).
+- **Niet getest:** het staging-script tegen een echte Supabase (geen toegang, geen akkoord), echte toestellen,
+  WebKit/Safari, schermlezers (alleen axe en toetsenbord), echte trage netwerken (alleen nagebootst).
+- **Let op (nep-databank):** de nep-Supabase heeft geen RLS; een nieuwe gebruiker ziet daar gegevens van de demogebruiker.
+  Dat is een eigenschap van de testopstelling, geen fout in de app; RLS is apart getest met PGlite.
 
 ## 3. Audit-ID's (59)
 **M6: VERIFIED 47 · FIXED 4 · OPEN 0 · GRIJS 8** (was VERIFIED 41 · FIXED 7 · OPEN 2 · GRIJS 9; details:

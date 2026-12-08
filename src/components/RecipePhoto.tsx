@@ -51,6 +51,7 @@ export function RecipePhoto({
   recept,
   icoonClassName,
   opschrift = false,
+  voorrang = false,
 }: {
   path: string | null | undefined;
   alt: string;
@@ -63,6 +64,11 @@ export function RecipePhoto({
    * en herkenbaar, zonder een foto die niet bij het gerecht hoort (review 2026-11-12, punt 2).
    */
   opschrift?: boolean;
+  /**
+   * M7: de grote foto bovenaan het scherm (receptkop, Vandaag) meteen en met voorrang laden;
+   * alle andere foto's pas als ze in beeld komen (loading="lazy").
+   */
+  voorrang?: boolean;
 }) {
   const url = useSignedUrl(path);
   // Externe foto's (bv. van sociale media) kunnen vervallen of geweigerd worden;
@@ -118,7 +124,9 @@ export function RecipePhoto({
     <img
       src={url}
       alt={alt}
-      loading="lazy"
+      loading={voorrang ? "eager" : "lazy"}
+      fetchPriority={voorrang ? "high" : "auto"}
+      decoding="async"
       onError={() => setMislukt(true)}
       className={cn("object-cover", className)}
     />

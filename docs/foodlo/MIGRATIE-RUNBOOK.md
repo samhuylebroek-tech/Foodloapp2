@@ -116,6 +116,41 @@ PGLITE_DIR=<pglite-map> node tests/rls/alles.mjs                # alles, ook hee
 ```
 Alle vier exit 0. Anders: stoppen.
 
+### 1a. Met Claude uitvoeren (script, M7)
+Stappen 1b, 3, 4 en 6 zitten in één script dat Claude (of jij) kan starten zodra er een staging-project
+is. **Voorbereid en getest tegen een nep-API; nog nooit tegen een echte dienst gedraaid.**
+
+```
+node scripts/staging/staging-migratie.mjs --project-ref <ref>                # droog: toont het plan
+SUPABASE_ACCESS_TOKEN=… node scripts/staging/staging-migratie.mjs --project-ref <ref> --uitvoeren
+```
+
+Wat het script doet (via de Supabase Management API, `POST /v1/projects/{ref}/database/query`):
+1. weigert zonder `--project-ref`, bij een gekend productieproject (uit `supabase/config.toml`,
+   `.env.example` en de Supabase-client; de waarde wordt nooit getoond), bij een projectnaam zonder
+   "staging", bij een andere API dan `api.supabase.com` en bij een rapport in de repository;
+2. **droog is de standaard**: geen enkel netwerkverzoek, alleen het plan;
+3. met `--uitvoeren`: vereisten controleren (basisschema aanwezig, bundel nog niet) → schema-afdruk
+   vóór → `0009 → 0010 → 0027` up → de controles van stap 4 → down in omgekeerde volgorde →
+   afdruk vergelijken met vóór (**moet leeg zijn; anders stopt het en doet het géén tweede up**) →
+   opnieuw up → controles → afdruk gelijk aan de eerste up;
+4. schrijft een Markdown-rapport **buiten** de repository (standaard in `/tmp`, alleen leesbaar voor
+   jou) en eindigt met exit 0 (geslaagd), 1 (controle faalde, zie rapport) of 2 (geweigerd).
+
+Het token (een persoonlijk toegangstoken van Supabase, Account › Access Tokens) zet je **alleen in je
+eigen terminal**, nooit in een bestand of chat; het script toont het nooit en verbergt het ook in
+foutmeldingen. Een Claude-sessie heeft dat token niet en vraagt er niet om.
+
+**Wie mag het starten:** alleen na de back-up van stap 2 en met het schriftelijke akkoord van Sam
+voor dit project. Daarna blijft stap 5 (handmatige controle in de app) nodig.
+
+Test zonder netwerk (18 controles in 11 gevallen, o.a. productieref geweigerd, naam zonder "staging" geweigerd na één
+projectvraag, token nergens in uitvoer of rapport, een `.down` die iets laat staan → stop):
+```
+PGLITE_DIR=<pglite-map> node tests/staging/staging-migratie.mjs
+npx vitest run tests/staging                         # de pure veiligheidsregels
+```
+
 ### 1b. Terugdraaiplan testen op staging zelf (vóór gebruikers erbij komen)
 Na stap 3 hieronder, op staging en met de verzonnen testaccounts: voer de `.down` in omgekeerde
 volgorde uit, controleer dat de app terugvalt op "Alleen op dit toestel (wacht op activatie)" zonder

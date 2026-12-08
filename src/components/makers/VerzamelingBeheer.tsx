@@ -3,7 +3,7 @@
  * recept eruit (met ongedaan maken), delen (link; alleen als ze openbaar is) en inplannen via
  * de assistent (nakijken, veiligheidscontrole, "Doe maar", ongedaan maken).
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, CalendarPlus, GripVertical, Link2, Lock, X } from "lucide-react";
@@ -45,16 +45,23 @@ export function VerzamelingBeheer({
     await qc.invalidateQueries({ queryKey: ["verzamelingen"] });
   };
 
+  // M7 (BUG-240): vergelijk met de laatst BEWAARDE volgorde, niet met de serverstand van vóór het
+  // verversen. Anders ging een tweede verplaatsing kort na de eerste stil verloren (scherm toonde
+  // de nieuwe volgorde, de databank niet).
+  const bewaard = useRef<{ recipe_id: string; positie: number }[] | null>(null);
   async function verplaats(van: number, naar: number) {
     if (naar < 0 || naar >= ids.length || van === naar) return;
     const nieuw = herschik(ids, van, naar);
     setVolgorde(nieuw);
     const titel = perId.get(ids[van]!)?.title ?? "";
     setMelding(`${titel}: plaats ${naar + 1} van ${ids.length}`);
+    const basis = bewaard.current ?? v.collection_recipes ?? [];
+    bewaard.current = nieuw.map((recipe_id, positie) => ({ recipe_id, positie }));
     try {
-      await zetVolgorde(v.id, gewijzigdePosities(v.collection_recipes ?? [], nieuw));
+      await zetVolgorde(v.id, gewijzigdePosities(basis, nieuw));
       await ververs();
     } catch {
+      bewaard.current = basis;
       setVolgorde(ids);
       toast.error("De nieuwe volgorde bewaren lukte niet.");
     }
@@ -64,6 +71,7 @@ export function VerzamelingBeheer({
     const rij = (v.collection_recipes ?? []).find((x) => x.recipe_id === r.id);
     try {
       await haalUitVerzameling(v.id, r.id);
+      bewaard.current = null;
       setVolgorde(ids.filter((x) => x !== r.id));
       await ververs();
       toast.success(`${r.title} uit "${v.naam}". Het recept zelf blijft.`, {
@@ -71,6 +79,7 @@ export function VerzamelingBeheer({
           label: "Ongedaan maken",
           onClick: () =>
             void zetInVerzameling(v.id, r.id, rij?.positie ?? 0).then(async () => {
+              bewaard.current = null;
               setVolgorde(null);
               await ververs();
             }),

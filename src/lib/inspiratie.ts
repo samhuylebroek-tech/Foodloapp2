@@ -243,8 +243,9 @@ export async function voegToeAanMijnRecepten(
     );
   }
   // Geen AI-foto voor de startcatalogus (ontworpen omslag) of als de planner kopieert (kosten).
+  // BUG-238 (M7): de sfeerfoto komt op de achtergrond; bewaren wacht er niet op.
   if (!recept.image_url && opties.foto !== false && !isStartcatalogus(inspiratieId)) {
-    await zorgVoorReceptFoto(nieuw.id, titel, userId).catch(() => null);
+    void zorgVoorReceptFoto(nieuw.id, titel, userId).catch(() => null);
   }
   return { soort: "toegevoegd", recipeId: nieuw.id as string };
 }

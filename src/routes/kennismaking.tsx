@@ -255,7 +255,8 @@ function KennismakingPagina() {
           zet={zet("planwijze")}
         />
 
-        <div className="sticky bottom-0 -mx-5 space-y-2 bg-background/95 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+        {/* M7: op desktop niet vast onderaan (bedekte daar deels een keuzeknop; WCAG 2.5.8). */}
+        <div className="sticky bottom-0 -mx-5 space-y-2 bg-background/95 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur md:static md:bg-transparent md:backdrop-blur-none">
           {terug === "instellingen" ? (
             <Button onClick={() => bewaar(false)} className="h-14 w-full text-lg">
               Bewaren

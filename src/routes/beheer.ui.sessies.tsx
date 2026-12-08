@@ -13,8 +13,8 @@ import {
   duurTekst,
   naarFilters,
   stip,
-  zoekSchema,
 } from "@/components/UserIntelligence";
+import { zoekSchema } from "@/lib/user-intelligence-zoek";
 import { uiSessies } from "@/lib/user-intelligence.functions";
 
 export const Route = createFileRoute("/beheer/ui/sessies")({

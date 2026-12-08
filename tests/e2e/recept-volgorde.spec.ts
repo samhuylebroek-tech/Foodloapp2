@@ -56,3 +56,40 @@ test("volgorde van ingrediënten en stappen aanpassen en bewaren", async ({ page
   expect(namen).toEqual(["bloem", "eieren", "melk"]);
   void extern;
 });
+
+// BUG-238 (M7): Bewaren wachtte op de sfeerfoto (een AI-beeld duurt tot ±30 s) en op het
+// herladen van de lijsten. Een trage fotodienst mag je nooit op "Klopt alles?" laten staan.
+test("bewaren gaat meteen verder, ook als de sfeerfoto traag is", async ({ page, extern }) => {
+  let fotoGevraagd = false;
+  await page.route("**/_serverFn/**", async (route) => {
+    const id = new URL(route.request().url()).pathname.split("/").pop() ?? "";
+    let naam = "";
+    try {
+      naam = Buffer.from(decodeURIComponent(id), "base64").toString("utf8");
+    } catch {
+      /* geen base64 */
+    }
+    if (naam.includes("gerechtFoto")) {
+      fotoGevraagd = true;
+      // Langer dan de wachttijd hieronder: de oude code bleef hier hangen.
+      await new Promise((r) => setTimeout(r, 15_000));
+    }
+    await route.fallback().catch(() => undefined);
+  });
+  await page.goto("/recepten/nieuw");
+  await page.getByRole("button", { name: /Zelf typen/ }).click();
+  await page.getByLabel("Naam van het gerecht").fill("Wentelteefjes");
+  await page.getByLabel(/Ingrediënten — één per regel/).fill("4 sneden brood\n2 eieren");
+  await page.getByRole("button", { name: "Klaar", exact: true }).click();
+  await page
+    .getByRole("dialog", { name: "Klopt alles?" })
+    .getByRole("button", { name: "Bewaren" })
+    .click();
+  await expect(page).toHaveURL(/\/recepten\/[0-9a-f-]{36}$/, { timeout: 8_000 });
+  await expect(page.getByRole("heading", { name: "Wentelteefjes" })).toBeVisible();
+  expect(fotoGevraagd).toBe(true);
+  const db = await nepDb();
+  expect((db.recipes ?? []).filter((r) => r["title"] === "Wentelteefjes")).toHaveLength(1);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  void extern;
+});

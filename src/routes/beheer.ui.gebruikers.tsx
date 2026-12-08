@@ -14,8 +14,8 @@ import {
   geleden,
   naarFilters,
   stip,
-  zoekSchema,
 } from "@/components/UserIntelligence";
+import { zoekSchema } from "@/lib/user-intelligence-zoek";
 import { uiGebruikers } from "@/lib/user-intelligence.functions";
 
 export const Route = createFileRoute("/beheer/ui/gebruikers")({

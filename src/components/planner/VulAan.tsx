@@ -30,6 +30,7 @@ import type { Recipe } from "@/lib/types";
 import { useVoorkeuren } from "@/lib/voorkeuren";
 import { minutenVan } from "@/lib/weekmenu-voorstel";
 import { labelVoor } from "./gedeeld";
+import { hoofdletter } from "@/lib/hoofdletter";
 
 type Rij = { datum: string; moment: string; recept: Recipe; idee: null };
 
@@ -236,8 +237,8 @@ export function VulAan({
       <ul className="mt-4 space-y-3">
         {restjesRijen.map(({ datum, restje: r }) => (
           <li key={`restje-${r.id}`} className="min-w-0 rounded-2xl bg-muted/50 p-3">
-            <p className="text-[0.95rem] font-semibold capitalize text-muted-foreground">
-              {labelVoor(datum)}
+            <p className="text-[0.95rem] font-semibold text-muted-foreground">
+              {hoofdletter(labelVoor(datum))}
             </p>
             <p className="text-lg font-semibold leading-snug break-words">Restjes: {r.titel}</p>
             <p
@@ -261,8 +262,8 @@ export function VulAan({
         ))}
         {voorstellen.map(({ datum, aanbeveling: a }) => (
           <li key={datum} className="min-w-0 rounded-2xl bg-muted/50 p-3">
-            <p className="text-[0.95rem] font-semibold capitalize text-muted-foreground">
-              {labelVoor(datum)}
+            <p className="text-[0.95rem] font-semibold text-muted-foreground">
+              {hoofdletter(labelVoor(datum))}
             </p>
             <p className="text-lg font-semibold leading-snug break-words">{a.title}</p>
             <p

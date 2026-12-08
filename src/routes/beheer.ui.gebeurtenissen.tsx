@@ -13,8 +13,8 @@ import {
   labelVan,
   naarFilters,
   stip,
-  zoekSchema,
 } from "@/components/UserIntelligence";
+import { zoekSchema } from "@/lib/user-intelligence-zoek";
 import { uiGebeurtenissen } from "@/lib/user-intelligence.functions";
 
 export const Route = createFileRoute("/beheer/ui/gebeurtenissen")({

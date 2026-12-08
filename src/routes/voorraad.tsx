@@ -490,7 +490,7 @@ function VoorraadPage() {
             <p>
               {bijgehouden
                 ? t(
-                    "Je houdt je voorraad bij. Foodlo gebruikt ze voor voorstellen en Gebruik eerst.",
+                    "Je houdt je voorraad bij. Foodlo gebruikt ze voor voorstellen en voor “Gebruik eerst”.",
                   )
                 : t(
                     "Je voorraad bijhouden is niet nodig. Foodlo gebruikt ze nu niet voor voorstellen, en gaat er niet van uit dat iets nog in huis is.",

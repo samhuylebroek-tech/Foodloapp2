@@ -310,7 +310,7 @@ export function NuKaart({
             ) : (
               <div data-nu={stap.soort}>
                 {label ? (
-                  <p className="text-base font-semibold uppercase tracking-[0.12em] text-[var(--honing)]">
+                  <p className="text-base font-semibold uppercase tracking-[0.12em] hyphens-auto text-[var(--honing)]">
                     {label}
                   </p>
                 ) : null}
@@ -378,6 +378,7 @@ export function NuKaart({
               path={recept.image_url ?? null}
               alt=""
               recept={recept}
+              voorrang
               className="absolute inset-0 size-full"
               icoonClassName="size-28 max-h-28 max-w-28"
             />

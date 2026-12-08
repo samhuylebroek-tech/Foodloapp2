@@ -50,6 +50,7 @@ import { herkenApparatuur, moeilijkheidVan } from "@/lib/planner/apparatuur";
 import { FILTER_TEKST, pastInKeuken, type Filter } from "@/lib/planner/engine";
 import { onveiligeGerechten } from "@/lib/planner/servercontrole";
 import { serverOordeel } from "@/lib/voeding-db";
+import { hoofdletter } from "@/lib/hoofdletter";
 
 export function ReceptFoto({
   url,
@@ -814,8 +815,8 @@ export function WeekmenuVoorstel({
                     weekday: "long",
                   })}
                 </h3>
-                <p className="mt-1 capitalize text-muted-foreground">
-                  {labelVoor(actieveRij.datum)} · {actieveRij.moment}
+                <p className="mt-1 text-muted-foreground">
+                  {hoofdletter(labelVoor(actieveRij.datum))} · {actieveRij.moment}
                 </p>
               </div>
               <div className="flex gap-2">

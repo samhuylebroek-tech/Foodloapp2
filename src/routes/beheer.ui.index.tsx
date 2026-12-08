@@ -9,8 +9,8 @@ import {
   SubNav,
   euro,
   naarFilters,
-  zoekSchema,
 } from "@/components/UserIntelligence";
+import { zoekSchema } from "@/lib/user-intelligence-zoek";
 import { uiOverzicht } from "@/lib/user-intelligence.functions";
 
 export const Route = createFileRoute("/beheer/ui/")({

@@ -137,8 +137,8 @@ test("AI-limiet bereikt: vaste tips met uitleg, geen kapotte knop; AI-gebruik to
 }) => {
   await gebruikVandaag(page, 20);
   await page.goto(`/recepten/${WITLOOF}`);
-  await page.getByRole("button", { name: "Vraag het Foodlo" }).click();
-  const paneel = page.getByRole("dialog", { name: "Vraag het Foodlo" });
+  await page.getByRole("button", { name: "Vraag Foodlo" }).click();
+  const paneel = page.getByRole("dialog", { name: "Vraag Foodlo" });
   await paneel.getByLabel("Ander ingrediënt").fill("room");
   await paneel.getByRole("button", { name: "Zoek vervangers" }).click();
   await expect(
@@ -174,8 +174,8 @@ test("dezelfde slimme vraag komt uit de cache en telt niet opnieuw mee; teller o
 }) => {
   await page.goto(`/recepten/${WITLOOF}`);
   const open = async () => {
-    await page.getByRole("button", { name: "Vraag het Foodlo" }).click();
-    const p = page.getByRole("dialog", { name: "Vraag het Foodlo" });
+    await page.getByRole("button", { name: "Vraag Foodlo" }).click();
+    const p = page.getByRole("dialog", { name: "Vraag Foodlo" });
     await p.getByLabel("Ander ingrediënt").fill("room");
     await p.getByRole("button", { name: "Zoek vervangers" }).click();
     await p.getByRole("button", { name: "Meer ideeën van de slimme hulp" }).click();
@@ -250,7 +250,7 @@ test("zonder weer: 'Geen weer beschikbaar' en het seizoen; weer uitzetten geldt 
   await page.evaluate(() => window.localStorage.setItem("foodlo:testweer", "warm"));
   await page.reload();
   await expect(regel).toContainText("lichte, frisse gerechten krijgen wat voorrang");
-  await expect(regel).toContainText("testgegevens");
+  await expect(regel).toContainText(/testgegevens/i);
   await regel.getByRole("button", { name: "Weer niet meetellen" }).click();
   await expect(regel).toContainText("Weer telt niet mee (uitgezet)");
 

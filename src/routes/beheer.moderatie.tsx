@@ -244,6 +244,7 @@ function Moderatie() {
                         {m.bijdrage.foto ? (
                           <img
                             src={m.bijdrage.foto}
+                            loading="lazy"
                             alt="Foto bij de gemelde bijdrage"
                             className="max-h-48 rounded-lg object-cover"
                           />

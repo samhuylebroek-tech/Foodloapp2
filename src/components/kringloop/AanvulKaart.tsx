@@ -100,10 +100,17 @@ export function AanvulRegel() {
   const aantal = data?.aanvulling.kopen.length ?? 0;
   // Beslissing 5: zeg kort hoe de lijst zich gedraagt, met de weg naar de instelling.
   const stand = (
-    <p className="text-[0.95rem] text-muted-foreground" data-testid="lijst-sync-stand">
-      {sync === "automatisch"
-        ? "Je lijst volgt je weekmenu vanzelf (de komende 7 dagen)."
-        : "Je lijst volgt je weekmenu niet vanzelf: Foodlo vraagt het eerst."}{" "}
+    // M7: de link (44 px hoog) staat naast of onder de zin, niet midden in een tekstregel: anders
+    // kreeg de hele alinea grote gaten tussen de regels.
+    <p
+      className="flex flex-wrap items-center gap-x-2 text-[0.95rem] text-muted-foreground"
+      data-testid="lijst-sync-stand"
+    >
+      <span>
+        {sync === "automatisch"
+          ? "Je lijst volgt je weekmenu vanzelf (de komende 7 dagen)."
+          : "Je lijst volgt je weekmenu niet vanzelf: Foodlo vraagt het eerst."}
+      </span>
       <Link
         to="/instellingen"
         hash="maaltijden"

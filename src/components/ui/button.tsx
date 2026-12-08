@@ -5,7 +5,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex min-h-14 items-center justify-center gap-2 whitespace-normal text-center leading-tight rounded-full text-base font-semibold cursor-pointer select-none transition-[color,background-color,transform,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] [&_svg]:pointer-events-none [&_svg]:size-5 [&_svg]:shrink-0",
+  "inline-flex min-h-14 items-center justify-center gap-2 whitespace-normal text-center leading-tight rounded-[1.75rem] hyphens-auto text-base font-semibold cursor-pointer select-none transition-[color,background-color,transform,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] [&_svg]:pointer-events-none [&_svg]:size-5 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -41,11 +41,25 @@ export interface ButtonProps
   asChild?: boolean;
 }
 
+/**
+ * M7 (WCAG 1.4.4): een vaste hoogte ("h-12", "h-14") op een knop met tekst wordt een minimale
+ * hoogte. Bij grote tekst (200 %) slaat de tekst om; met een vaste hoogte liep ze dan buiten de
+ * knop ("Zet ze / op mijn / lijst" boven en onder de rand). Pictogramknoppen houden hun maat.
+ */
+export function groeiendeHoogte(className: string | undefined): string | undefined {
+  return className?.replace(/(^|\s)h-(\d+(?:\.\d+)?|\[[^\]\s]+\])(?=\s|$)/g, "$1min-h-$2");
+}
+
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, ...props }, ref) => {
     const Comp = asChild ? Slot : "button";
+    const klassen = size === "icon" ? className : groeiendeHoogte(className);
     return (
-      <Comp className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props} />
+      <Comp
+        className={cn(buttonVariants({ variant, size, className: klassen }))}
+        ref={ref}
+        {...props}
+      />
     );
   },
 );

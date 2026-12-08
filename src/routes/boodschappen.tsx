@@ -40,6 +40,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { AppShell } from "@/components/AppShell";
+import { useVasteBalk } from "@/hooks/useVasteBalk";
 import { cn } from "@/lib/utils";
 import { Klantenkaarten } from "@/components/Klantenkaarten";
 import { Groep, Icoon } from "@/components/mobiel/Lijst";
@@ -108,7 +109,11 @@ import { WinkelvolgordeSheet } from "@/components/lijst/WinkelvolgordeSheet";
 import { CatalogusSheet } from "@/components/lijst/CatalogusSheet";
 import { LijstSlimmer } from "@/components/lijst/LijstSlimmer";
 import { voerSlimUit } from "@/lib/lijst-slimmer-db";
-import { samenvatting as slimSamenvatting, type Basis, type SlimVerschil } from "@/lib/lijst-slimmer";
+import {
+  samenvatting as slimSamenvatting,
+  type Basis,
+  type SlimVerschil,
+} from "@/lib/lijst-slimmer";
 import { leesKennismaking } from "@/lib/kennismaking";
 import { magVoorstellen } from "@/lib/veiligheid";
 import { useWeekbudget } from "@/hooks/useWeekbudget";
@@ -155,6 +160,7 @@ import {
   MAX_POGINGEN,
   type Vast,
 } from "@/lib/boodschappen-geheugen";
+import { hoofdletter } from "@/lib/hoofdletter";
 
 export const Route = createFileRoute("/boodschappen")({
   head: () => ({
@@ -220,6 +226,8 @@ function datumLabel(dag: string) {
 }
 
 function BoodschappenPage() {
+  // M7 (WCAG 2.4.11): de vaste invoerbalk boven de onderbalk telt mee in scroll-padding.
+  const invoerBalk = useVasteBalk("--invoer-hoogte");
   useEffect(() => {
     void meet("boodschappen.bekeken");
   }, []);
@@ -575,7 +583,9 @@ function BoodschappenPage() {
 
   const groepen = useMemo(() => {
     const per = new Map<CategorieId, Item[]>();
-    for (const item of items.filter((rij) => !rij.checked && (!toonMijnDeel || mijnIds.has(rij.id)))) {
+    for (const item of items.filter(
+      (rij) => !rij.checked && (!toonMijnDeel || mijnIds.has(rij.id)),
+    )) {
       const handmatig = correcties[normaliseerTekst(item.name)];
       // Echte productherkenning (BUG-057): "ui" in de voorraad is geen "suiker".
       const thuis = zitInVoorraad(item.name, voorraad);
@@ -725,7 +735,10 @@ function BoodschappenPage() {
   const slimVeilig = useMemo(() => {
     const k = leesKennismaking(user?.id);
     return (naam: string) =>
-      magVoorstellen({ title: naam, ingredienten: [naam] }, { allergieen: k.allergieen, dieet: k.dieet });
+      magVoorstellen(
+        { title: naam, ingredienten: [naam] },
+        { allergieen: k.allergieen, dieet: k.dieet },
+      );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
   async function pasSlimToe(gekozen: SlimVerschil[], vorige: CategorieId[]) {
@@ -923,14 +936,12 @@ function BoodschappenPage() {
       await supabase.from("shopping_staples").delete().eq("id", al.id);
       toast.success(`${item.name} is geen vaste boodschap meer`);
     } else {
-      await supabase
-        .from("shopping_staples")
-        .insert({
-          user_id: user.id,
-          name: item.name,
-          quantity: item.quantity,
-          unit: item.unit ?? "",
-        });
+      await supabase.from("shopping_staples").insert({
+        user_id: user.id,
+        name: item.name,
+        quantity: item.quantity,
+        unit: item.unit ?? "",
+      });
       toast.success(`${item.name} is nu een vaste boodschap`);
     }
     qc.invalidateQueries({ queryKey: ["shopping-staples"] });
@@ -1175,7 +1186,13 @@ function BoodschappenPage() {
   const [itemConflict, setItemConflict] = useState<ConflictVoorstel | null>(null);
   async function toonItemConflict(
     gezien: Item,
-    huidig: { id: string; name: string; quantity: number | null; unit: string; note: string | null } | null,
+    huidig: {
+      id: string;
+      name: string;
+      quantity: number | null;
+      unit: string;
+      note: string | null;
+    } | null,
     mijn: { name: string; quantity: number | null; unit: string; note: string | null },
   ) {
     if (!user || !actief) return;
@@ -1191,7 +1208,12 @@ function BoodschappenPage() {
         onthoud(`${vorig.name} teruggezet zoals ${wijziger?.naam ?? "het"} was`, async () => {
           await supabase
             .from("shopping_items")
-            .update({ name: vorig.name, quantity: vorig.quantity, unit: vorig.unit, note: vorig.note })
+            .update({
+              name: vorig.name,
+              quantity: vorig.quantity,
+              unit: vorig.unit,
+              note: vorig.note,
+            })
             .eq("id", vorig.id);
         });
         toast.success("Jouw versie staat op de lijst", {
@@ -1579,9 +1601,9 @@ function BoodschappenPage() {
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full bg-secondary px-4 text-base font-semibold text-secondary-foreground"
+            className="inline-flex min-h-11 max-w-full flex-wrap items-center gap-x-1.5 rounded-3xl bg-secondary px-4 py-1.5 text-left text-base font-semibold text-secondary-foreground"
           >
-            <span className="truncate">
+            <span className="min-w-0">
               {actieveNaam}
               {actieveLijst?.group_id ? " · gezin" : ""}
             </span>
@@ -1714,6 +1736,7 @@ function BoodschappenPage() {
             </div>
             {/* Snel toevoegen: op de telefoon vast onderaan, binnen bereik van de duim. */}
             <section
+              ref={invoerBalk}
               aria-label="Iets toevoegen"
               className="fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 border-t border-border/70 bg-background/95 px-4 pb-3 pt-2 backdrop-blur-md md:static md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none lg:col-start-2 lg:row-start-1"
             >
@@ -1888,7 +1911,8 @@ function BoodschappenPage() {
                         aria-pressed={alleenMijn}
                         onClick={() => setAlleenMijn(true)}
                       >
-                        <UserRound aria-hidden /> Mijn deel ({items.filter((i) => !i.checked && mijnIds.has(i.id)).length})
+                        <UserRound aria-hidden /> Mijn deel (
+                        {items.filter((i) => !i.checked && mijnIds.has(i.id)).length})
                       </Button>
                       {!verdeling.rechten.verwijderen ? (
                         <p className="basis-full text-[0.95rem] text-muted-foreground">
@@ -2142,7 +2166,10 @@ function BoodschappenPage() {
                             Probeer een online mandje, zonder echte winkel
                           </span>
                         </span>
-                        <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+                        <ChevronRight
+                          className="size-5 shrink-0 text-muted-foreground"
+                          aria-hidden
+                        />
                       </Link>
                     </li>
                   ) : null}
@@ -2309,8 +2336,8 @@ function BoodschappenPage() {
                         <span className="block truncate text-[1.05rem] font-semibold">
                           {g.titel}
                         </span>
-                        <span className="block text-[0.95rem] capitalize text-muted-foreground">
-                          {datumLabel(g.dag)}
+                        <span className="block text-[0.95rem] text-muted-foreground">
+                          {hoofdletter(datumLabel(g.dag))}
                         </span>
                       </span>
                       <Button
@@ -3225,9 +3252,6 @@ function ItemRij({
                   .join(" · ")}
               </span>
             ) : null}
-            {onVervanger ? (
-              <LijstBotsingLabel naam={item.name} botsing={botsing} onVervanger={onVervanger} />
-            ) : null}
           </span>
           {maatTekst(item) ? (
             <span className="shrink-0 rounded-full bg-muted px-2.5 py-0.5 text-[0.95rem] font-semibold tabular-nums text-muted-foreground">
@@ -3247,6 +3271,13 @@ function ItemRij({
             >
               Heb ik al
             </button>
+          ) : null}
+          {/* M7: de waarschuwing over de volle breedte van de rij, niet in een smal kolommetje
+              naast de hoeveelheid ("Niet voor / Gust: past / niet bij …"). */}
+          {onVervanger && botsing ? (
+            <span className="basis-full">
+              <LijstBotsingLabel naam={item.name} botsing={botsing} onVervanger={onVervanger} />
+            </span>
           ) : null}
         </label>
         {!kiesModus ? (

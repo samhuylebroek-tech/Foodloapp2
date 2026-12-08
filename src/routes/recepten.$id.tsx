@@ -60,6 +60,8 @@ import { ReceptCommunity } from "@/components/makers/ReceptCommunity";
 import { zorgVoorLijst, voegToeAanLijst, type ShoppingList } from "@/lib/boodschappen";
 import { useAuth } from "@/hooks/useAuth";
 import { SterrenKiezer } from "@/components/Sterren";
+import { LaadFout } from "@/components/LaadFout";
+import { useVasteBalk } from "@/hooks/useVasteBalk";
 import { AppShell } from "@/components/AppShell";
 import { RecipePhoto } from "@/components/RecipePhoto";
 import { FotoKiezer } from "@/components/FotoKiezer";
@@ -137,6 +139,11 @@ type AanvulVoorstel = {
 /** Kleine actieknop in de receptkop: pictogram met een woord eronder (48 px breed minimum). */
 const ACTIE_KNOP =
   "h-auto min-h-14 min-w-14 flex-col gap-0.5 px-2 py-1 text-[0.8rem] font-semibold leading-tight";
+
+/** Bestaat niet of is niet zichtbaar: opnieuw proberen helpt dan niet. */
+function nietBeschikbaar(fout: unknown): boolean {
+  return fout instanceof Error && /niet-zichtbaar|exclusief|PGRST116|0 rows/.test(fout.message);
+}
 
 export const Route = createFileRoute("/recepten/$id")({
   head: () => ({
@@ -237,6 +244,9 @@ function PersonenKiezer({ aantal, onZet }: { aantal: number; onZet: (n: number) 
 }
 
 function ReceptPage() {
+  // M7 (WCAG 2.4.11): kookstand-kop en -knoppenbalk tellen mee in scroll-padding.
+  const kookKopRef = useVasteBalk("--kop-hoogte");
+  const kookBalkRef = useVasteBalk("--onder-hoogte");
   const { id } = Route.useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -295,7 +305,7 @@ function ReceptPage() {
   const [verwijderVraag, setVerwijderVraag] = useState(false);
   const [kopieVraag, setKopieVraag] = useState(false);
   const [deelOpen, setDeelOpen] = useState(false);
-  // Werkstroom F: "Vraag het Foodlo" (vervangers, aanpassen, kookvraag).
+  // Werkstroom F: "Vraag Foodlo" (vervangers, aanpassen, kookvraag).
   const [assistentOpen, setAssistentOpen] = useState(false);
   const [aanvulVoorstel, setAanvulVoorstel] = useState<AanvulVoorstel | null>(null);
   const vernieuwKringloop = useKringloopVernieuw();
@@ -377,12 +387,12 @@ function ReceptPage() {
     isLoading,
     isError,
     error: receptFout,
+    refetch: laadReceptOpnieuw,
+    fetchStatus: receptOphalen,
   } = useQuery({
     queryKey: ["recipe", id],
     // Niet zichtbaar of niet gevonden: opnieuw proberen helpt niet; meteen de melding tonen.
-    retry: (keer, fout) =>
-      !(fout instanceof Error && /niet-zichtbaar|exclusief|PGRST116|0 rows/.test(fout.message)) &&
-      keer < 2,
+    retry: (keer, fout) => !nietBeschikbaar(fout) && keer < 2,
     queryFn: async () => {
       const [recipeRes, ingRes, bron, eigenaren] = await Promise.all([
         supabase.from("recipes").select("*").eq("id", id).single(),
@@ -619,6 +629,25 @@ function ReceptPage() {
             </Link>
           </Button>
         </div>
+      </AppShell>
+    );
+  }
+
+  // M7: geen internet of een storing is iets anders dan "bestaat niet": eerlijk zeggen en
+  // opnieuw laten proberen (Kookstand zit op dit scherm en volgt dezelfde regels).
+  if ((isError && !nietBeschikbaar(receptFout)) || (!data && receptOphalen === "paused")) {
+    return (
+      <AppShell title="Recept">
+        <LaadFout
+          wat="dit recept"
+          offline={receptOphalen === "paused" ? true : undefined}
+          opnieuw={() => void laadReceptOpnieuw()}
+          anders={
+            <Button asChild variant="outline" className="h-12 text-base">
+              <Link to="/gerechten">Naar je recepten</Link>
+            </Button>
+          }
+        />
       </AppShell>
     );
   }
@@ -987,14 +1016,16 @@ function ReceptPage() {
       <div className="min-h-screen bg-background">
         {/* Vaste kop: wat kook je, waar ben je, en een bewuste uitgang. */}
         <div
+          ref={kookKopRef}
           className={`${kopVast ? "sticky top-0" : "relative"} z-20 border-b border-border/70 bg-background/95 px-4 pb-3 backdrop-blur-md`}
           data-kop-vast={kopVast ? "ja" : "nee"}
           style={{ paddingTop: "calc(env(safe-area-inset-top) + 0.75rem)" }}
         >
           {/* Recepttitel naast "Stoppen"; de stap eronder over de volle breedte. Zo breekt
               "Alles klaarzetten" ook bij grote tekst niet middenin een woord (review punt 1). */}
-          <div className="mx-auto flex max-w-2xl items-start gap-3">
-            <p className="min-w-0 flex-1 break-words pt-1 text-base font-semibold leading-snug text-muted-foreground">
+          {/* M7: bij 200 % brak de titel letter per letter naast "Stoppen"; nu schuift de knop eronder. */}
+          <div className="mx-auto flex max-w-2xl flex-wrap items-start justify-end gap-x-3 gap-y-1">
+            <p className="min-w-[min(100%,9rem)] flex-1 break-words hyphens-auto pt-1 text-base font-semibold leading-snug text-muted-foreground">
               {recipe.title}
             </p>
             <Button
@@ -1007,7 +1038,7 @@ function ReceptPage() {
               <span className="hidden min-[360px]:inline">{t("Stoppen")}</span>
             </Button>
           </div>
-          <div className="mx-auto mt-1 flex max-w-2xl items-center justify-between gap-3">
+          <div className="mx-auto mt-1 flex max-w-2xl flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <p className="min-w-0 text-xl font-bold">
               {voorbereiding ? (
                 t("Alles klaarzetten")
@@ -1152,23 +1183,29 @@ function ReceptPage() {
 
         {/* Grote knoppen onderaan, binnen bereik van de duim (ook met natte handen). */}
         <div
+          ref={kookBalkRef}
           className="fixed inset-x-0 bottom-0 z-20 border-t border-border/70 bg-background/95 px-4 pt-3 backdrop-blur-md"
           style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 0.75rem)" }}
         >
-          <div className="mx-auto flex max-w-2xl gap-3">
+          {/* M7: bij grote tekst liep "Volgende" rechts van het scherm. Eén rij; als de balk (in
+              rem gemeten) smal is, toont "Vorige" alleen een pijl (naam blijft voor
+              schermlezers) zodat "Volgende" heel blijft en de stap zichtbaar blijft. */}
+          <div className="@container mx-auto flex max-w-2xl gap-3">
             {/* Voorbereiding: geen (uitgeschakelde) "Vorige" — de hoofdknop krijgt de volle breedte. */}
             {voorbereiding ? null : (
               <Button
                 variant="zacht"
                 onClick={() => setStap(stap - 1)}
-                className="h-20 flex-1 px-4 text-lg"
+                aria-label="Vorige"
+                className="h-20 min-w-16 flex-1 px-3 text-lg @max-[18rem]:min-h-14 @max-[18rem]:min-w-0 @max-[18rem]:flex-none"
               >
-                Vorige
+                <ArrowLeft className="size-5 shrink-0" aria-hidden />
+                <span className="@max-[18rem]:sr-only">Vorige</span>
               </Button>
             )}
             <Button
               onClick={() => (laatste && !voorbereiding ? setKlaarVragen(true) : setStap(stap + 1))}
-              className="h-20 flex-[2] px-4 text-xl"
+              className="h-20 min-w-0 flex-[2] px-3 text-xl @max-[18rem]:min-h-14 @max-[18rem]:flex-1 @max-[18rem]:text-lg"
             >
               {voorbereiding ? t("Begin met koken") : laatste ? t("Klaar met koken") : "Volgende"}
             </Button>
@@ -1326,6 +1363,7 @@ function ReceptPage() {
                 alt={recipe.title}
                 recept={recipe}
                 opschrift
+                voorrang
                 className="aspect-[4/3] w-full rounded-3xl shadow-kaart sm:aspect-[16/9]"
               />
               {fotoBezig && (
@@ -1483,7 +1521,9 @@ function ReceptPage() {
 
             {/* Eén hoofdactie ("Start koken"); inplannen en lijst als twee rustige knoppen naast
                 elkaar met korte labels (eerder drie even zware knoppen onder elkaar). */}
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-1 lg:grid-cols-2">
+            {/* M7: rem-breedte per knop; bij 200 % komen ze onder elkaar in plaats van tekst buiten
+                twee smalle bolletjes ("Inplannen" liep over de rand). */}
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3 md:grid-cols-1 lg:grid-cols-2">
               <Button
                 variant="outline"
                 onClick={() => setPlanOpen(true)}

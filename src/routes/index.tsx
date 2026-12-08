@@ -14,6 +14,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { zichtbareEigenaren } from "@/lib/zichtbare-eigenaren";
 import { useAuth } from "@/hooks/useAuth";
 import { AppShell } from "@/components/AppShell";
+import { LaadFout } from "@/components/LaadFout";
+import { laadToestand } from "@/lib/laadtoestand";
 import { NuKaart } from "@/components/vandaag/NuKaart";
 import { Daarna } from "@/components/vandaag/Daarna";
 import { WegwijsKaart } from "@/components/vandaag/WegwijsKaart";
@@ -106,7 +108,7 @@ function StartPage() {
     },
   });
 
-  const { data: recipes = [], isLoading } = useQuery({
+  const receptenQ = useQuery({
     queryKey: ["recipes"],
     queryFn: async () => {
       // Tweede laag naast RLS (BUG-105): nooit recepten van onbekenden.
@@ -117,11 +119,18 @@ function StartPage() {
         .select("*")
         .in("user_id", eigenaren)
         .is("deleted_at", null)
+        // M7 (BUG-239): zelfde vraag als Recepten, Week en de receptkiezer (zelfde sleutel in de
+        // cache), dus ook hier geen concepten; anders kwamen concepten via Vandaag in Recepten.
+        .eq("is_concept", false)
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data as Recipe[];
     },
   });
+  const recipes = useMemo(() => receptenQ.data ?? [], [receptenQ.data]);
+  const isLoading = receptenQ.isLoading;
+  // M7: offline of een storing is geen "leeg kookboek".
+  const receptenToestand = laadToestand(receptenQ);
   const { data: favorites = [] } = useQuery({
     queryKey: ["favorites", user?.id],
     enabled: !!user,
@@ -494,7 +503,14 @@ function StartPage() {
               ))}
             </ul>
           </section>
-        ) : recipes.length === 0 && !isLoading ? (
+        ) : receptenToestand === "fout" || receptenToestand === "offline" ? (
+          <LaadFout
+            wat="je recepten"
+            compact
+            offline={receptenToestand === "offline" ? true : undefined}
+            opnieuw={() => void receptenQ.refetch()}
+          />
+        ) : recipes.length === 0 && receptenToestand === "klaar" ? (
           <EmptyState
             icon={<BookOpen className="size-7" aria-hidden />}
             title={t("Je kookboek is nog leeg")}

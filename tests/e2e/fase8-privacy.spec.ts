@@ -237,8 +237,8 @@ test("AI uit: de kookhulp stuurt niets naar de slimme hulp en zegt waarom (vaste
   );
   await meldAan(page);
   await page.goto("/recepten/aaaaaaaa-0000-4000-8000-000000000008");
-  await page.getByRole("button", { name: "Vraag het Foodlo" }).click();
-  const paneel = page.getByRole("dialog", { name: "Vraag het Foodlo" });
+  await page.getByRole("button", { name: "Vraag Foodlo" }).click();
+  const paneel = page.getByRole("dialog", { name: "Vraag Foodlo" });
   await paneel.getByLabel("Ander ingrediënt").fill("room");
   await paneel.getByRole("button", { name: "Zoek vervangers" }).click();
   await paneel.getByRole("button", { name: "Meer ideeën van de slimme hulp" }).click();

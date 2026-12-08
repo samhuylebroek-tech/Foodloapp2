@@ -183,10 +183,12 @@ function InstellingenPage() {
           <h2 id="deel-weergave" className="text-sectietitel">
             {t("Weergave")}
           </h2>
-          <Groep titel={t("Weergave")}>
+          {/* M7: niet twee keer "Weergave" onder elkaar. */}
+          <Groep titel={t("Kleuren en taal")}>
             <div className="p-4">
               <h3 className="text-base font-semibold">{t("Kleuren")}</h3>
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              {/* M7: minmax(0,1fr) + min-w-0: bij 200 % liepen de kleurknoppen rechts buiten de kaart. */}
+              <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2">
                 {THEMAS.map((k) => {
                   const actief = thema === k.id;
                   return (
@@ -196,7 +198,7 @@ function InstellingenPage() {
                       onClick={() => zetThema(k.id as ThemaId)}
                       aria-pressed={actief}
                       className={cn(
-                        "flex min-h-14 items-center gap-3 rounded-2xl border-2 px-3 text-left text-[0.95rem] font-semibold leading-tight transition-colors",
+                        "flex min-h-14 min-w-0 items-center gap-3 rounded-2xl border-2 px-3 py-1 text-left text-[0.95rem] font-semibold leading-tight hyphens-auto transition-colors",
                         actief
                           ? "border-primary bg-secondary text-foreground"
                           : "border-border bg-card hover:bg-muted",
@@ -207,7 +209,7 @@ function InstellingenPage() {
                         className="size-7 shrink-0 rounded-full ring-2 ring-card"
                         style={{ background: STAAL[k.id] }}
                       />
-                      <span className="min-w-0 flex-1">{t(k.label)}</span>
+                      <span className="flex-1">{t(k.label)}</span>
                       {actief ? (
                         <Check className="size-5 shrink-0 text-primary" aria-hidden />
                       ) : null}
@@ -227,7 +229,7 @@ function InstellingenPage() {
                   value={taal}
                   onChange={(e) => zetTaal(e.target.value)}
                   aria-describedby="taal-uitleg"
-                  className="h-14 w-full appearance-none rounded-2xl border-2 border-input bg-card pl-4 pr-12 text-base font-semibold focus-visible:border-primary"
+                  className="h-14 w-full appearance-none rounded-2xl border-2 border-input bg-card pl-4 pr-11 text-base font-semibold focus-visible:border-primary"
                 >
                   {TALEN.map((l) => (
                     <option key={l.code} value={l.code}>
@@ -237,7 +239,7 @@ function InstellingenPage() {
                 </select>
                 <ChevronDown
                   aria-hidden
-                  className="pointer-events-none absolute right-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
+                  className="pointer-events-none absolute right-3.5 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
                 />
               </div>
             </div>

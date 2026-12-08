@@ -22,12 +22,14 @@ export const Route = createFileRoute("/welkom")({
       { title: "Welkom bij Foodlo — je app instellen" },
       {
         name: "description",
-        content: "Kies je taal, je kleuren en de momenten die je plant. Eén scherm en je bent klaar.",
+        content:
+          "Kies je taal, je kleuren en de momenten die je plant. Eén scherm en je bent klaar.",
       },
       { property: "og:title", content: "Welkom bij Foodlo — je app instellen" },
       {
         property: "og:description",
-        content: "Kies je taal, je kleuren en de momenten die je plant. Eén scherm en je bent klaar.",
+        content:
+          "Kies je taal, je kleuren en de momenten die je plant. Eén scherm en je bent klaar.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -92,7 +94,7 @@ function Welkom() {
 
         <section className="mt-7">
           <h2 className="text-lg font-bold">{t("Taal")}</h2>
-          <div className="mt-3 grid grid-cols-2 gap-3">
+          <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
             {TALEN.map((l) => (
               <button
                 key={l.code}
@@ -114,7 +116,7 @@ function Welkom() {
 
         <section className="mt-7">
           <h2 className="text-lg font-bold">{t("Kleuren")}</h2>
-          <div className="mt-3 grid grid-cols-2 gap-3">
+          <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
             {THEMAS.map((k) => (
               <button
                 key={k.id}
@@ -167,10 +169,10 @@ function Welkom() {
         </section>
 
         <div className="sticky bottom-0 -mx-5 mt-8 bg-background/95 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
-        <Button onClick={() => void klaar()} disabled={bezig} className="h-16 w-full text-lg">
-          {bezig ? <Loader2 className="size-5 animate-spin" /> : <Check className="size-5" />}
-          {t("Klaar")}
-        </Button>
+          <Button onClick={() => void klaar()} disabled={bezig} className="h-16 w-full text-lg">
+            {bezig ? <Loader2 className="size-5 animate-spin" /> : <Check className="size-5" />}
+            {t("Klaar")}
+          </Button>
         </div>
       </div>
     </div>

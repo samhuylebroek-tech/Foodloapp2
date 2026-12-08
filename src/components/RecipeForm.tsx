@@ -1398,15 +1398,23 @@ export function RecipeForm({
         // Hulp voor de planner: mag het bewaren van het recept nooit tegenhouden.
         await bewaarVereisten(recipeId, apparatuurZelf).catch(() => null);
       }
+      // BUG-238 (M7): het recept staat nu bewaard. Een sfeerfoto maken (met AI tot ±30 s) en de
+      // lijsten opnieuw ophalen mogen het verder gaan niet tegenhouden: dat gebeurt op de
+      // achtergrond, en het recept toont de foto zodra ze er is.
       if (!bewaardeFoto) {
         toast.message("Een passende foto wordt toegevoegd…");
-        await zorgVoorReceptFoto(recipeId, naam, user.id).catch(() => null);
+        const fotoVoor = recipeId;
+        void zorgVoorReceptFoto(fotoVoor, naam, user.id)
+          .then((pad) => {
+            if (!pad) return;
+            void qc.invalidateQueries({ queryKey: ["recipe", fotoVoor] });
+            void qc.invalidateQueries({ queryKey: ["recipes"] });
+          })
+          .catch(() => null);
       }
 
-      await Promise.all([
-        qc.invalidateQueries({ queryKey: ["recipes"] }),
-        qc.invalidateQueries({ queryKey: ["eigen-recept-titels"] }),
-      ]);
+      void qc.invalidateQueries({ queryKey: ["recipes"] });
+      void qc.invalidateQueries({ queryKey: ["eigen-recept-titels"] });
 
       toast.success("Recept opgeslagen");
       if (koppelMaaltijd) {
@@ -1603,8 +1611,8 @@ export function RecipeForm({
                   // Onder 400 px een rij (pictogram links): zes keuzes passen zo zonder eindeloos scrollen.
                   className={
                     actief
-                      ? "flex min-h-20 items-center gap-3 rounded-2xl border-2 border-primary bg-primary p-3 text-left text-primary-foreground shadow-zacht min-[400px]:min-h-28 min-[400px]:flex-col min-[400px]:items-start min-[400px]:justify-between min-[400px]:gap-2"
-                      : "flex min-h-20 items-center gap-3 rounded-2xl border-2 border-transparent bg-secondary p-3 text-left transition-colors hover:border-primary/40 min-[400px]:min-h-28 min-[400px]:flex-col min-[400px]:items-start min-[400px]:justify-between min-[400px]:gap-2"
+                      ? "flex min-h-20 flex-wrap items-center gap-3 rounded-2xl border-2 border-primary bg-primary p-3 text-left text-primary-foreground shadow-zacht min-[400px]:min-h-28 min-[400px]:flex-col min-[400px]:items-start min-[400px]:justify-between min-[400px]:gap-2"
+                      : "flex min-h-20 flex-wrap items-center gap-3 rounded-2xl border-2 border-transparent bg-secondary p-3 text-left transition-colors hover:border-primary/40 min-[400px]:min-h-28 min-[400px]:flex-col min-[400px]:items-start min-[400px]:justify-between min-[400px]:gap-2"
                   }
                 >
                   <span
@@ -1616,7 +1624,8 @@ export function RecipeForm({
                   >
                     <Icon className="size-5" aria-hidden />
                   </span>
-                  <span className="min-w-0">
+                  {/* M7: bij 200 % komt het pictogram boven de tekst; anders "Link plakke n". */}
+                  <span className="min-w-[min(100%,8rem)] flex-1 break-words hyphens-auto">
                     <span className="block text-base font-semibold leading-tight">{m.label}</span>
                     <span
                       className={

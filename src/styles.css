@@ -474,3 +474,10 @@
     align-items: center;
   }
 }
+
+/* M7 (WCAG 2.4.11): het element met de focus nooit volledig onder de vaste kop of onderbalk.
+   De hoogtes komen van useVasteBalk (meegroeiend met de tekstgrootte); zonder JS een veilige gok. */
+html {
+  scroll-padding-top: calc(var(--kop-hoogte, 4.5rem) + 0.5rem);
+  scroll-padding-bottom: calc(var(--onder-hoogte, 5.5rem) + var(--invoer-hoogte, 0px) + 0.5rem);
+}

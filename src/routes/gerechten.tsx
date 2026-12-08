@@ -27,6 +27,8 @@ import { DIETEN, bepaalDieet } from "@/lib/dieet";
 import { soortLabel } from "@/lib/recept-keuzes";
 import { Sterren, SterrenSnel } from "@/components/Sterren";
 import { useT } from "@/lib/voorkeuren";
+import { LaadFout } from "@/components/LaadFout";
+import { laadToestand } from "@/lib/laadtoestand";
 import { cn } from "@/lib/utils";
 import { tijdLabel } from "@/lib/tijd";
 import { EmptyState } from "@/components/EmptyState";
@@ -76,7 +78,7 @@ function GerechtenPage() {
   const [bezig, setBezig] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  const { data: recipes = [], isLoading } = useQuery({
+  const receptenQ = useQuery({
     queryKey: ["recipes"],
     queryFn: async () => {
       // Tweede laag naast RLS (BUG-105): nooit recepten van onbekenden.
@@ -93,6 +95,8 @@ function GerechtenPage() {
       return data as Recipe[];
     },
   });
+  const recipes = useMemo(() => receptenQ.data ?? [], [receptenQ.data]);
+  const receptenToestand = laadToestand(receptenQ);
   // Keuken als één geheel: per recept zien of je alles in huis hebt.
   const voorraadStand = useVoorraadStand(recipes.map((r) => r.id));
   const { data: concepten = [] } = useQuery({
@@ -458,7 +462,7 @@ function GerechtenPage() {
                 onClick={() => setEigenaar(waarde)}
                 aria-pressed={eigenaar === waarde}
                 className={cn(
-                  "min-h-12 rounded-full px-1 text-[0.94rem] font-semibold leading-tight transition-colors",
+                  "min-h-12 min-w-0 rounded-full px-1 text-[0.94rem] font-semibold leading-tight hyphens-auto transition-colors",
                   eigenaar === waarde
                     ? "bg-card text-foreground shadow-sm"
                     : "text-muted-foreground",
@@ -468,7 +472,7 @@ function GerechtenPage() {
               </button>
             ))}
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2">
             <Button
               variant={alleenFavorieten ? "default" : "secondary"}
               onClick={() => setAlleenFavorieten(!alleenFavorieten)}
@@ -550,8 +554,15 @@ function GerechtenPage() {
           {zichtbaar.length} {t(zichtbaar.length === 1 ? "recept" : "recepten")}
         </p>
 
-        {isLoading ? (
+        {receptenToestand === "laden" ? (
           <PageSkeleton rows={3} />
+        ) : receptenToestand !== "klaar" ? (
+          // M7: geen internet of een storing is geen leeg kookboek.
+          <LaadFout
+            wat="je recepten"
+            offline={receptenToestand === "offline" ? true : undefined}
+            opnieuw={() => void receptenQ.refetch()}
+          />
         ) : recipes.length === 0 ? (
           // A-040: een leeg kookboek is geen zoekresultaat. Drie manieren om te beginnen.
           <EmptyState
@@ -583,7 +594,8 @@ function GerechtenPage() {
         ) : zichtbaar.length === 0 ? (
           <EmptyState icon={<Search className="size-7" />} title={t("Geen recepten gevonden")} description={t("Probeer een andere zoekterm of maak je filters leeg.")} action={<Button onClick={wisFilters}>{t("Filters wissen")}</Button>} />
         ) : (
-          <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] gap-4 lg:grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))]">
+            {/* M7: kolommen in rem: bij 200 % één kaart per rij in plaats van "Stoof vle…" in een smalle kolom. */}
             {zichtbaar.map((r) => (
               <li key={r.id} className="min-w-0">
                 <SwipeRij onVerwijder={() => setTeVerwijderen(r)}>
@@ -610,7 +622,10 @@ function GerechtenPage() {
                         ) : null}
                       </div>
                       <div className="p-3 pb-1">
-                        <h2 className="line-clamp-2 text-kaarttitel">{t(r.title)}</h2>
+                        {/* M7: de naam is belangrijke info; niet na twee regels afkappen ("Zalm met citroen en…"). */}
+                        <h2 className="line-clamp-4 break-words hyphens-auto text-kaarttitel">
+                          {t(r.title)}
+                        </h2>
                         {r.user_id !== user?.id && eigenaren[r.user_id] ? (
                           <p className="mt-1 text-base font-medium text-muted-foreground">
                             {t("van")} {eigenaren[r.user_id]}

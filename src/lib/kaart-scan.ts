@@ -1,11 +1,13 @@
 // Streepjescode of QR-code lezen uit een foto. Alles gebeurt op de telefoon zelf.
-import { BrowserMultiFormatReader } from "@zxing/browser";
+// M7: de lezer (ZXing, ± 120 kB gzip) pas laden als er echt een foto gelezen wordt; een statische
+// import trok hem mee bij elk openen van Klantenkaarten, ook zonder te scannen.
 
 export type Gelezen = { waarde: string; formaat: string };
 
 export async function leesCodeUitBestand(file: File): Promise<Gelezen | null> {
   const url = URL.createObjectURL(file);
   try {
+    const { BrowserMultiFormatReader } = await import("@zxing/browser");
     const reader = new BrowserMultiFormatReader();
     const result = await reader.decodeFromImageUrl(url);
     const waarde = result?.getText?.();

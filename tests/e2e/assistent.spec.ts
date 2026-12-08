@@ -1,5 +1,5 @@
 /**
- * Werkstroom F — kookassistent "Vraag het Foodlo" (nep-databank, testadapter, geen echte AI).
+ * Werkstroom F — kookassistent "Vraag Foodlo" (nep-databank, testadapter, geen echte AI).
  * - Vervangers uit de vaste tabel respecteren jouw allergie en die van wie meeëet; de reden van een
  *   lid dat niet deelt (Lotte) blijft privé.
  * - De slimme hulp antwoordt in de demo met de testadapter (zichtbaar "Testmodus"); een voorstel
@@ -22,8 +22,8 @@ async function kennismaking(page: Page, k: { allergieen: string[]; dieet?: strin
 
 async function openAssistent(page: Page) {
   await page.goto(`/recepten/${WITLOOF}`);
-  await page.getByRole("button", { name: "Vraag het Foodlo" }).click();
-  const paneel = page.getByRole("dialog", { name: "Vraag het Foodlo" });
+  await page.getByRole("button", { name: "Vraag Foodlo" }).click();
+  const paneel = page.getByRole("dialog", { name: "Vraag Foodlo" });
   await expect(paneel).toBeVisible();
   return paneel;
 }
@@ -180,8 +180,8 @@ test("origineel aanpassen voor 2 personen en daarna ongedaan maken", async ({ pa
 
 test("in de kookstand: Vraag-knop opent vervangen en vraag, zonder aanpassen", async ({ page }) => {
   await page.goto(`/recepten/${WITLOOF}?koken=1`);
-  await page.getByRole("button", { name: "Vraag het Foodlo" }).click();
-  const paneel = page.getByRole("dialog", { name: "Vraag het Foodlo" });
+  await page.getByRole("button", { name: "Vraag Foodlo" }).click();
+  const paneel = page.getByRole("dialog", { name: "Vraag Foodlo" });
   await expect(paneel.getByRole("tab", { name: "Vervangen" })).toBeVisible();
   await expect(paneel.getByRole("tab", { name: "Aanpassen" })).toHaveCount(0);
   await paneel
