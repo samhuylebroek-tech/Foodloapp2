@@ -380,3 +380,15 @@ Per module de stand zoals in `docs/foodlo/EINDSTAND-V2.md` (**werkt** = ook met 
 | Eén lijst = geen kiezer (A-029) | Bewezen | m6-afronding.spec |
 | Demodata compleet (A-045) | Bewezen | tests/demo/demodata.test |
 | 200 %: "toestemming van …" en kop kookstand (BUG-233/234) | Gebouwd | schermen, a11y |
+
+### M7 (8 dec 2026)
+| Wat | Stand | Bewijs |
+|---|---|---|
+| Bewaren van een recept wacht niet meer op de sfeerfoto (BUG-238) | Gebouwd, getest | recept-volgorde.spec ("sfeerfoto traag") |
+| Rondgang als nieuwe gebruiker: gewone taal, "1 stuk"/"2 stuks", "Vraag Foodlo" overal, knoppen groeien mee bij 200 % | Gebouwd, schermen bekeken | rondgang.spec (20 schermen × 2 thema's), hoofdletter.test, button.test |
+| Eerlijke laad-, fout- en offlinestaat op Vandaag, Week, Recepten en Recept (geen "leeg" of "bestaat niet" bij een storing) | Gebouwd, getest | laadtoestand.test, m7-offline.spec (echt offline) |
+| WCAG 2.2: focus nooit onder kop/onderbalk (2.4.11), doelgrootte (2.5.8), vegen heeft een alternatief (2.5.7), wachtwoord vergeten zonder dubbele invoer (3.3.7), toetsenbordrondgang | Gebouwd, getest | a11y-m7-wcag22.spec (mobiel-390 + desktop) |
+| Minder laden bij opstarten: ingang −28 kB gzip, kalender/scanner/hulpartikels pas als nodig, foto's lui geladen | Gebouwd, gemeten | PRESTATIES.md, scripts/bundelmeting.mjs |
+| Staging-script voor de migraties 0009 → 0010 → 0027 (droog standaard, weigert productie) | Voorbereid; nooit tegen een echte dienst gedraaid | tests/staging (nep-Management API op PGlite), MIGRATIE-RUNBOOK §1a |
+| Volgorde in een verzameling blijft juist bij snel verplaatsen (BUG-240) | Gebouwd, getest | m7-restpunten.spec |
+| Gepland Foodlo-keukengerecht komt niet na 2,5 week terug (BUG-241, A-010) | Gebouwd, getest | variatie-weken.test, m6-afronding.spec 10/10 |

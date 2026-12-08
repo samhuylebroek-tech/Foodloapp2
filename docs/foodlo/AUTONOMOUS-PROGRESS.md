@@ -243,3 +243,15 @@ PGlite **43/43**. E2E: telefoon 144 + 87 groen, 1 testfout door de weekdag (BUG-
 2 rood → stemtest robuuster 8/8, `recept-volgorde` 4/4 (BUG-238 open, eenmalig); mobiel-360 62/62; mobiel-390 114
 groen (4 overgeslagen); tablet-768 72/72; na de weerfix 18/18. Schermen vóór/na: `schermen/voor-m6` en
 `schermen/actueel/README.md`. Beslissingen voor Sam: `EINDRAPPORT-AUTONOOM.md` §3a.
+
+## M7 (8 dec 2026) — afwerking: snelheid, toegankelijkheid, eerlijke staten
+Gebouwd: Bewaren wacht niet meer op de sfeerfoto (BUG-238); rondgang als nieuwe gebruiker met gewone taal en
+200 %-fixes; laad-, fout- en offlinestaat op Vandaag, Week, Recepten en Recept (BUG-239); WCAG 2.2 (2.4.11, 2.5.8,
+2.5.7, 3.3.7, toetsenbordrondgang); kleinere ingang en lui laden (PRESTATIES.md); staging-script voor 0009 → 0010 → 0027
+met runbook §1a (nooit tegen een echte dienst gedraaid); BUG-240 (volgorde verzameling) en BUG-241 (variatie A-010).
+Open: BUG-242 (laag, afkapping lijstnaam/taal op smalle schermen nakijken).
+
+Testresultaten (echte aantallen): tsc 0; vitest **132 bestanden / 1651** groen; build exit 0; lint-ratchet 0 ✗;
+PGlite **44/44**. E2E: telefoon 333 groen (na BUG-241; eerste run 332 + 1 rood), desktop 432, mobiel-360 62,
+mobiel-390 122, tablet-768 72, groot-duidelijk 20; alle exit 0. Details: `EINDRAPPORT-AUTONOOM.md` §2b.
+

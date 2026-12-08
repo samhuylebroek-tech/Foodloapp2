@@ -2094,5 +2094,21 @@
       "OPEN": "nog te doen binnen de app",
       "GRIJS": "wacht op externe toegang, akkoord of beslissing van de eigenaar"
     }
+  },
+  "m7": {
+    "datum": "2026-12-08",
+    "telling": {
+      "VERIFIED": 47,
+      "FIXED": 4,
+      "GRIJS": 8
+    },
+    "opmerking": "M7 voegde geen nieuwe audit-ID's toe en veranderde geen stand; wel bugs BUG-238 t/m BUG-242 (zie BUG-REGISTER.md). A-010 kreeg een extra fix (BUG-241).",
+    "bugs": {
+      "BUG-238": "opgelost",
+      "BUG-239": "opgelost",
+      "BUG-240": "opgelost",
+      "BUG-241": "opgelost",
+      "BUG-242": "open (laag)"
+    }
   }
 }
