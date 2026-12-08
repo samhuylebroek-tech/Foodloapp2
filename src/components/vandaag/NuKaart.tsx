@@ -378,6 +378,7 @@ export function NuKaart({
               path={recept.image_url ?? null}
               alt=""
               recept={recept}
+              voorrang
               className="absolute inset-0 size-full"
               icoonClassName="size-28 max-h-28 max-w-28"
             />

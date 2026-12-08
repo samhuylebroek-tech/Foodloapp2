@@ -13,8 +13,8 @@ import {
   euro,
   naarFilters,
   stip,
-  zoekSchema,
 } from "@/components/UserIntelligence";
+import { zoekSchema } from "@/lib/user-intelligence-zoek";
 import { uiAi } from "@/lib/user-intelligence.functions";
 
 export const Route = createFileRoute("/beheer/ui/ai")({

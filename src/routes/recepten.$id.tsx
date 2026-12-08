@@ -1363,6 +1363,7 @@ function ReceptPage() {
                 alt={recipe.title}
                 recept={recipe}
                 opschrift
+                voorrang
                 className="aspect-[4/3] w-full rounded-3xl shadow-kaart sm:aspect-[16/9]"
               />
               {fotoBezig && (

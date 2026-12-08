@@ -1,5 +1,5 @@
 import { geslotenRecepten } from "@/lib/makers-db";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useFocusTerug } from "@/hooks/useFocusTerug";
 import { meet } from "@/lib/meten";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -48,7 +48,7 @@ import { PageSkeleton } from "@/components/PageSkeleton";
 import { laadToestand } from "@/lib/laadtoestand";
 import { Avatar } from "@/components/Avatar";
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
+import { LuiGrens } from "@/components/LuiGrens";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   DropdownMenu,
@@ -123,6 +123,11 @@ import {
 } from "@/lib/samenwerking/db";
 import { hoofdletter } from "@/lib/hoofdletter";
 
+// M7: de kalender (react-day-picker + date-fns, ± 25 kB gzip) pas laden als hij nodig is; hij wordt
+// wel vooraf opgehaald zodra de browser niets te doen heeft, zodat hij klaarstaat (ook offline).
+const laadKalender = () => import("@/components/ui/calendar");
+const Calendar = lazy(() => laadKalender().then((m) => ({ default: m.Calendar })));
+
 export const Route = createFileRoute("/planner")({
   head: () => ({
     meta: [
@@ -147,6 +152,13 @@ export const Route = createFileRoute("/planner")({
 
 
 function PlannerPage() {
+  // M7: kalender vooraf ophalen als de browser niets te doen heeft (niet op het kritieke pad).
+  useEffect(() => {
+    const w = window as Window & { requestIdleCallback?: (f: () => void) => number };
+    const haal = () => void laadKalender().catch(() => undefined);
+    if (w.requestIdleCallback) w.requestIdleCallback(haal);
+    else window.setTimeout(haal, 1500);
+  }, []);
   useEffect(() => {
     void meet("weekmenu.bekeken");
   }, []);
@@ -1665,17 +1677,27 @@ function PlannerPage() {
                 </button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0" align="center">
-                <Calendar
-                  mode="single"
-                  selected={weekStart}
-                  onSelect={(datum) => {
-                    if (!datum) return;
-                    setWeekStart(maandagVan(datum));
-                    setDagKeuze(datumTekst(datum));
-                    setKalenderOpen(false);
-                  }}
-                  className="pointer-events-auto p-3"
-                />
+                <LuiGrens melding="De kalender kon niet laden. Gebruik de pijlen om van week te wisselen.">
+                  <Suspense
+                    fallback={
+                      <p role="status" className="p-4 text-base text-muted-foreground">
+                        Kalender laden…
+                      </p>
+                    }
+                  >
+                    <Calendar
+                      mode="single"
+                      selected={weekStart}
+                      onSelect={(datum) => {
+                        if (!datum) return;
+                        setWeekStart(maandagVan(datum));
+                        setDagKeuze(datumTekst(datum));
+                        setKalenderOpen(false);
+                      }}
+                      className="pointer-events-auto p-3"
+                    />
+                  </Suspense>
+                </LuiGrens>
               </PopoverContent>
             </Popover>
             <Button
