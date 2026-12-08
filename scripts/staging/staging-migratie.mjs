@@ -14,10 +14,16 @@
  * down in omgekeerde volgorde → afdruk vergelijken met vóór (moet leeg zijn; anders STOP) → opnieuw
  * up → controles → Markdown-rapport BUITEN de repository.
  *
+ * M8 — met --opbouwen eerst een LEEG staging-project volledig opbouwen (weigert als public al
+ * app-tabellen, -functies of de bucket recipe-photos heeft; nooit overschrijven): aanvulling (rol) →
+ * supabase/migrations → brug inspiratietabellen (BUG-011) → drizzle/migrations → basislijn 0002a →
+ * bucket recipe-photos → basiscontroles → daarna dezelfde repetitie van 0009 → 0010 → 0027.
+ *
  * Het token komt alleen uit de omgeving (SUPABASE_ACCESS_TOKEN) en wordt nooit getoond of bewaard.
  *
  *   node scripts/staging/staging-migratie.mjs --project-ref <ref>                 # droog (standaard)
  *   SUPABASE_ACCESS_TOKEN=… node scripts/staging/staging-migratie.mjs --project-ref <ref> --uitvoeren
+ *   SUPABASE_ACCESS_TOKEN=… node scripts/staging/staging-migratie.mjs --project-ref <ref> --opbouwen --uitvoeren
  *   opties: --rapport <pad buiten de repo>  --api <url> (alleen voor de lokale nep-API in de tests)
  *
  * Exitcodes: 0 = alles in orde; 1 = een controle faalde (gestopt, zie rapport); 2 = geweigerd of
@@ -33,13 +39,18 @@ import {
   RUNBOOK_CONTROLES,
   VEREIST_SQL,
   VINGERAFDRUK_SQL,
+  basisControles,
   controleerApi,
+  controleerLeeg,
   controleerNietProductie,
   controleerProjectnaam,
   controleerRapportPad,
   controleerRef,
+  LEEG_SQL,
+  opbouwBestanden,
   productieRefs,
   schemaVerschil,
+  tabelNamen,
   verberg,
 } from "./veiligheid.mjs";
 
@@ -52,7 +63,15 @@ const waarde = (naam) => {
   const i = args.indexOf(naam);
   return i >= 0 ? args[i + 1] : undefined;
 };
-const bekend = new Set(["--project-ref", "--uitvoeren", "--droog", "--rapport", "--api", "--help"]);
+const bekend = new Set([
+  "--project-ref",
+  "--uitvoeren",
+  "--droog",
+  "--opbouwen",
+  "--rapport",
+  "--api",
+  "--help",
+]);
 const TOKEN = process.env["SUPABASE_ACCESS_TOKEN"] ?? "";
 const log = (t) => console.log(verberg(t, TOKEN));
 const weiger = (t) => {
@@ -62,7 +81,7 @@ const weiger = (t) => {
 
 if (args.includes("--help")) {
   log(
-    "Gebruik: node scripts/staging/staging-migratie.mjs --project-ref <ref> [--uitvoeren] [--rapport <pad>]",
+    "Gebruik: node scripts/staging/staging-migratie.mjs --project-ref <ref> [--opbouwen] [--uitvoeren] [--rapport <pad>]",
   );
   process.exit(0);
 }
@@ -71,6 +90,7 @@ for (const a of args)
 
 const ref = waarde("--project-ref");
 const uitvoeren = args.includes("--uitvoeren");
+const opbouwen = args.includes("--opbouwen");
 if (uitvoeren && args.includes("--droog")) weiger("Kies --droog of --uitvoeren, niet allebei.");
 const api = waarde("--api") ?? ECHTE_API;
 const nu = new Date();
@@ -93,9 +113,19 @@ const downs = [...BUNDEL_STAGING_GO].reverse().map((n) => `${n}.down.sql`);
 const sql = (b) => readFileSync(path.join(VOORSTEL, b), "utf8");
 for (const b of [...ups, ...downs]) sql(b); // bestaan ze allemaal?
 
+// M8: opbouwbestanden (relatief aan de repo) en de tabellen die ze aanmaken.
+const OPBOUW = opbouwen ? opbouwBestanden(REPO) : [];
+const opbouwSql = (b) => readFileSync(path.join(REPO, b), "utf8");
+const verwachteTabellen = new Set();
+for (const b of OPBOUW) for (const t of tabelNamen(opbouwSql(b))) verwachteTabellen.add(t);
+
 const rapport = [];
 const r = (t = "") => rapport.push(t);
-r(`# Staging-repetitie 0009 → 0010 → 0027`);
+r(
+  opbouwen
+    ? `# Staging opbouwen + repetitie 0009 → 0010 → 0027`
+    : `# Staging-repetitie 0009 → 0010 → 0027`,
+);
 r();
 r(`- Tijdstip: ${nu.toISOString()}`);
 r(`- Project: \`${ref}\``);
@@ -124,6 +154,23 @@ function schrijfRapport() {
 if (!uitvoeren) {
   r(`## Plan (droog)`);
   r();
+  if (opbouwen) {
+    r(`### Deel A: leeg project opbouwen (${OPBOUW.length} bestanden, elk apart, op volgorde)`);
+    r();
+    r(`1. Project opvragen; weigeren als de naam geen "staging" bevat.`);
+    r(
+      `2. Weigeren als public al tabellen of functies heeft, of als de bucket recipe-photos bestaat.`,
+    );
+    OPBOUW.forEach((b, i) => r(`${3 + i}. \`${b}\` (${opbouwSql(b).length} tekens)`));
+    r(
+      `${3 + OPBOUW.length}. Basiscontroles: ${basisControles(verwachteTabellen)
+        .map((c) => c.naam)
+        .join("; ")}.`,
+    );
+    r();
+    r(`### Deel B: repetitie van de goedgekeurde bundel`);
+    r();
+  }
   r(`1. Project opvragen; weigeren als de naam geen "staging" bevat.`);
   r(
     `2. Vereisten: groups, group_members.status, meal_plan, recipes, recipe_ingredients; bundel nog niet aanwezig.`,
@@ -138,7 +185,11 @@ if (!uitvoeren) {
   r(`${6 + ups.length + downs.length}. Opnieuw up (0009, 0010, 0027) en de controles opnieuw.`);
   r();
   r(`Echt uitvoeren: zet SUPABASE_ACCESS_TOKEN in je omgeving en voeg \`--uitvoeren\` toe.`);
-  r(`Eerst een back-up (runbook stap 2).`);
+  r(
+    opbouwen
+      ? `Een leeg project heeft geen gegevens om te bewaren; een back-up is pas nodig vóór latere migraties.`
+      : `Eerst een back-up (runbook stap 2).`,
+  );
   log(rapport.join("\n"));
   schrijfRapport();
   process.exit(0);
@@ -191,6 +242,56 @@ try {
   r(`- Projectnaam: ${project.name}`);
   r();
   r(`## Verloop`);
+
+  // M8: leeg project opbouwen (weigeren als het niet leeg is; nooit overschrijven).
+  if (opbouwen) {
+    const [leeg] = await query(LEEG_SQL);
+    const leegFout = controleerLeeg(leeg);
+    if (leegFout) {
+      r(`- ✗ ${leegFout}`);
+      r();
+      r(`**Resultaat: geweigerd.** Er is niets gewijzigd.`);
+      schrijfRapport();
+      weiger(leegFout);
+    }
+    stap(true, `Project is leeg (public: 0 tabellen, 0 functies; geen bucket recipe-photos)`);
+    for (const b of OPBOUW) {
+      const t = Date.now();
+      try {
+        await query(opbouwSql(b));
+        stap(true, `opbouw ${b} (${Date.now() - t} ms)`);
+      } catch (e) {
+        stap(false, `opbouw ${b}: ${String(e?.message ?? e).split("\n")[0]}`);
+        r();
+        r(
+          `Gestopt bij dit bestand; de bestanden hierna zijn niet uitgevoerd. Het project is nu half opgebouwd: ` +
+            `verwijder het in Supabase (Project Settings › General › Delete project) en maak een nieuw, leeg ` +
+            `"foodlo-staging", of los de fout op en vraag Claude om de rest. Dit script bouwt nooit verder op een niet-leeg project.`,
+        );
+        schrijfRapport();
+        process.exit(1);
+      }
+    }
+    let basisOk = true;
+    for (const c of basisControles(verwachteTabellen)) {
+      const rijen = await query(c.sql);
+      const ok = c.ok(rijen);
+      if (!ok) basisOk = false;
+      const extra =
+        !ok && rijen.length && "ontbreekt" in rijen[0]
+          ? `: ${rijen.map((x) => x.ontbreekt).join(", ")}`
+          : !ok && rijen.length && "relname" in rijen[0]
+            ? `: ${rijen.map((x) => x.relname).join(", ")}`
+            : "";
+      stap(ok, `basis: ${c.naam}${extra}`);
+    }
+    if (!basisOk) {
+      r();
+      r(`Gestopt na de basiscontroles; de bundel 0009 → 0010 → 0027 is niet uitgevoerd.`);
+      schrijfRapport();
+      process.exit(1);
+    }
+  }
 
   // 2. Vereisten
   const [vereist] = await query(VEREIST_SQL);
@@ -278,7 +379,7 @@ try {
 r();
 r(
   uitkomst === 0
-    ? `**Resultaat: geslaagd.** De bundel staat erop; het terugdraaiplan is op dit project getest. Volgende stap: handmatige controle in de app (runbook stap 5).`
+    ? `**Resultaat: geslaagd.** ${opbouwen ? "Het basisschema is opgebouwd en de" : "De"} bundel staat erop; het terugdraaiplan is op dit project getest. Volgende stap: handmatige controle in de app (runbook stap 5).`
     : `**Resultaat: NIET geslaagd.** Zie hierboven; bij twijfel de back-up terugzetten (runbook stap 6).`,
 );
 schrijfRapport();

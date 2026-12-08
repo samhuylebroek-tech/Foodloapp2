@@ -255,3 +255,18 @@ Testresultaten (echte aantallen): tsc 0; vitest **132 bestanden / 1651** groen; 
 PGlite **44/44**. E2E: telefoon 333 groen (na BUG-241; eerste run 332 + 1 rood), desktop 432, mobiel-360 62,
 mobiel-390 122, tablet-768 72, groot-duidelijk 20; alle exit 0. Details: `EINDRAPPORT-AUTONOOM.md` §2b.
 
+
+## M8 (8 dec 2026) — klaar voor een live testversie (staging)
+Gebouwd: `staging-migratie.mjs --opbouwen` bouwt een **leeg** Supabase-project in één commando volledig op
+(aanvulling rol → `supabase/migrations` → brug `inspiration_*` (BUG-011) → `drizzle/migrations` → 0002a → bucket
+`recipe-photos` → 6 basiscontroles → bundel 0009 → 0010 → 0027 heen/terug/heen); weigert een niet-leeg project.
+Gevonden: het runbook (stap 0.2) noemde alleen `supabase/migrations` + 0002a — dat mist `drizzle/migrations`
+(o.a. `groups`), de inspiratietabellen en de bucket; rechtgezet. Cloudflare: `npm run build` + `wrangler@4.166.0
+deploy --dry-run` geslaagd, 1 915 KiB gzip (< 3 MB Workers Free); Worker lokaal in `wrangler dev` getest (9 pagina's
+200). Gids voor Sam: `LIVE-TESTVERSIE.md` (Supabase, token via beveiligd formulier, Cloudflare, 30-puntenchecklist,
+wat niet werkt). Geen app-code gewijzigd; **niets tegen een echte dienst uitgevoerd**.
+
+Testresultaten (echte aantallen): tsc 0; vitest **132 bestanden / 1655** groen; build exit 0; lint-ratchet
+(origin/v2/dev) 0 ✗; PGlite `alles.mjs` **45/45**; `tests/staging/staging-opbouwen.mjs` 23/23; wrangler dry-run exit 0
+(3×). E2E niet gedraaid (geen app-code geraakt). Open, alleen met account te testen: echte Supabase (pg_cron/pg_net,
+rechten op `cron` voor drizzle 0019), echte Cloudflare-deploy (compatibiliteitsdatum, 10 ms CPU op Workers Free).

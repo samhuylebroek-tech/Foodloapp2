@@ -71,6 +71,21 @@ export async function bouwDatabank(opties = {}) {
   return { db, fouten };
 }
 
+/**
+ * M8 — Een "leeg Supabase-project" op PGlite: alleen wat Supabase zelf klaarzet (rollen, auth,
+ * storage, realtime-publicatie, extensieschema's), zonder app-tabellen in public. Dezelfde nabootsing
+ * als hierboven, maar zonder de twee BUG-011-tabellen (die bouwt scripts/staging --opbouwen zelf).
+ */
+export async function bouwLegeSupabase() {
+  const { PGlite, pgcrypto } = await laadPGlite();
+  const db = new PGlite({ extensions: { pgcrypto } });
+  await db.exec(readFileSync(path.join(HIER, "supabase-nabootsing.sql"), "utf8"));
+  await db.exec(
+    "DROP TABLE public.inspiration_ingredients; DROP TABLE public.inspiration_recipes; DROP ROLE sandbox_exec;",
+  );
+  return db;
+}
+
 /** Voert `fn` uit als een ingelogde gebruiker (rol authenticated, auth.uid() = sub), zoals PostgREST. */
 export async function als(db, sub, fn) {
   return db.transaction(async (tx) => {

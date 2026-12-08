@@ -250,6 +250,12 @@ const gevallen = [
     0,
     "M7: staging-script 0009/0010/0027 tegen een nep-Management API (weigeringen, droog, heen-terug-heen)",
   ],
+  [
+    "../staging/staging-opbouwen.mjs",
+    null,
+    0,
+    "M8: --opbouwen op een leeg nep-Supabase-project (volgorde, basiscontroles, bundel, weigering bij niet leeg, stop bij fout)",
+  ],
   ["verwijder-gezinseigenaar.mjs", null, 0, "verslag BUG-110/025 (rapporteert, faalt niet)"],
 ];
 

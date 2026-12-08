@@ -3,14 +3,19 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  BASISLIJN,
   BUNDEL_STAGING_GO,
+  basisControles,
   controleerApi,
+  controleerLeeg,
   controleerNietProductie,
   controleerProjectnaam,
   controleerRapportPad,
   controleerRef,
+  opbouwBestanden,
   productieRefs,
   schemaVerschil,
+  tabelNamen,
   verberg,
 } from "../../scripts/staging/veiligheid.mjs";
 
@@ -66,5 +71,44 @@ describe("staging-veiligheid", () => {
   it("schemaverschil en vaste volgorde 0009 → 0010 → 0027", () => {
     expect(schemaVerschil(["a", "b"], ["b", "c"])).toEqual({ weg: ["a"], erbij: ["c"] });
     expect(BUNDEL_STAGING_GO.map((b: string) => b.slice(0, 4))).toEqual(["0009", "0010", "0027"]);
+  });
+
+  it("M8: opbouwvolgorde voor een leeg project", () => {
+    const repo = path.resolve(__dirname, "../..");
+    const b = opbouwBestanden(repo);
+    const i = (re: RegExp) => b.findIndex((x: string) => re.test(x));
+    expect(b[0]).toBe("scripts/staging/basis/00-supabase-aanvulling.sql");
+    expect(i(/^supabase\/migrations\//)).toBe(1);
+    expect(i(/10-inspiratie-tabellen/)).toBeGreaterThan(i(/^supabase\/migrations\//));
+    expect(i(/^drizzle\/migrations\//)).toBeGreaterThan(i(/10-inspiratie-tabellen/));
+    expect(b.at(-2)).toBe(BASISLIJN);
+    expect(b.at(-1)).toBe("scripts/staging/basis/90-opslag-buckets.sql");
+    // Gesorteerd binnen elke map; geen voorstellen buiten 0002a (die komen in de bundel).
+    const dri = b.filter((x: string) => x.startsWith("drizzle/"));
+    expect(dri).toEqual([...dri].sort());
+    expect(b.filter((x: string) => x.includes("migratie-voorstel"))).toEqual([BASISLIJN]);
+  });
+
+  it("M8: tabelnamen uit CREATE TABLE (alleen public)", () => {
+    const sql = `-- create table public.niet_dit (x int);
+      CREATE TABLE public.a (id int); create table if not exists "b" (id int);
+      CREATE TABLE auth.c (id int); create table storage.d (id int);`;
+    expect([...tabelNamen(sql)].sort()).toEqual(["a", "b"]);
+  });
+
+  it("M8: alleen een leeg project mag opgebouwd worden", () => {
+    expect(controleerLeeg({ tabellen: 0, functies: 0, bucket: 0 })).toBeNull();
+    expect(controleerLeeg({ tabellen: 3, functies: 0, bucket: 0 })).toMatch(/niet leeg/);
+    expect(controleerLeeg({ tabellen: 0, functies: 1, bucket: 0 })).toMatch(/niet leeg/);
+    expect(controleerLeeg({ tabellen: 0, functies: 0, bucket: 1 })).toMatch(/niet leeg/);
+    expect(controleerLeeg(undefined)).toMatch(/Geweigerd/);
+  });
+
+  it("M8: basiscontroles noemen de verwachte tabellen", () => {
+    const c = basisControles(new Set(["recipes", "groups"]));
+    expect(c).toHaveLength(6);
+    expect(c[0].sql).toContain("'groups','recipes'");
+    expect(c[0].ok([])).toBe(true);
+    expect(c[0].ok([{ ontbreekt: "groups" }])).toBe(false);
   });
 });

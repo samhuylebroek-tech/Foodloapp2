@@ -10,10 +10,11 @@ import { createServer } from "node:http";
 /**
  * @param {{ db: { exec: (sql: string) => Promise<{ rows: unknown[] }[]> },
  *           projecten: Record<string, string>, token: string,
- *           naQuery?: (sql: string) => Promise<void> }} opties
+ *           naQuery?: (sql: string) => Promise<void>, voorbewerk?: (sql: string) => string }} opties
  *   naQuery: alleen voor tests (bv. een .down nabootsen die iets laat staan).
+ *   voorbewerk: wat Supabase wel kent en PGlite niet (bv. CREATE EXTENSION pg_cron/pg_net) weglaten.
  */
-export async function startNepApi({ db, projecten, token, naQuery }) {
+export async function startNepApi({ db, projecten, token, naQuery, voorbewerk }) {
   /** @type {{ methode: string, pad: string, sqlBegin?: string }[]} */
   const logboek = [];
   const stuur = (res, status, body) => {
@@ -41,7 +42,7 @@ export async function startNepApi({ db, projecten, token, naQuery }) {
       }
       regel.sqlBegin = q.trim().slice(0, 60);
       try {
-        const uit = await db.exec(q);
+        const uit = await db.exec(voorbewerk ? voorbewerk(q) : q);
         if (naQuery) await naQuery(q);
         const laatste = uit.at(-1);
         return stuur(res, 201, laatste?.rows ?? []);
