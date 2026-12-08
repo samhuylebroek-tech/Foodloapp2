@@ -13,6 +13,8 @@ import { useWeekbudget } from "@/hooks/useWeekbudget";
 import { useBudgetGeschiedenis } from "@/hooks/useBudgetGeschiedenis";
 import { budgetOordeel, euro, schatWeek, type PlanKost } from "@/lib/budget";
 import { oordeelWeek, vorigeWeken, weekLabel } from "@/lib/budget-geschiedenis";
+import { BudgetKeuze } from "@/components/budget/BudgetKeuze";
+import { PrijsLabel } from "@/components/prijzen/PrijsLabel";
 
 type Ingr = { name: string; quantity: number | null; unit: string };
 
@@ -79,6 +81,7 @@ export function WeekBudget({
         <PiggyBank className="mt-0.5 size-6 shrink-0 text-primary" aria-hidden />
       )}
       <div className="min-w-0 flex-1 space-y-1 text-base">
+        <BudgetKeuze />
         <p className="font-semibold">
           Geschatte kost: {euro(week.totaal)}
           {budget ? ` van ${euro(budget)}` : ""}
@@ -107,6 +110,7 @@ export function WeekBudget({
             {budget ? "Budget aanpassen" : "Stel een weekbudget in"}
           </Link>
         </p>
+        <PrijsLabel herkomst={{ soort: "geschat", bron: "richtprijs" }} />
         {vorige.length ? (
           <details className="pt-1" data-testid="vorige-weken">
             <summary className="flex min-h-12 cursor-pointer items-center font-semibold">
@@ -134,6 +138,14 @@ export function WeekBudget({
             </p>
           </details>
         ) : null}
+        <p>
+          <Link
+            to="/budget"
+            className="inline-flex min-h-12 items-center font-semibold underline underline-offset-4"
+          >
+            Budgetoverzicht en goedkope recepten
+          </Link>
+        </p>
         {maandag && ids.length ? (
           <p>
             <Link

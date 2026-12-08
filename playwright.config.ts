@@ -80,14 +80,14 @@ export default defineConfig({
       name: "mobiel-390",
       use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } },
       testMatch:
-        /kernflow|schermen|personas|schermen-alle|mobiel-breedtes|mobiel-kwaliteit|kringloop|navigatie|weekmenu-lijst|vandaag|winkelmodus|\/lijst\.spec|audit-|a11y-|reis-|rondgang/,
+        /kernflow|schermen|personas|schermen-alle|mobiel-breedtes|mobiel-kwaliteit|kringloop|navigatie|weekmenu-lijst|vandaag|winkelmodus|\/lijst\.spec|audit-|a11y-|reis-|rondgang|scenario-/,
     },
     ...webkitProject,
     {
       name: "tablet-768",
       use: { ...devices["Desktop Chrome"], viewport: { width: 768, height: 1024 }, hasTouch: true },
       testMatch:
-        /kernflow|tablet|navigatie|winkelmodus|vandaag|schermen-review|\/lijst\.spec|reis-|kwaliteit-20/,
+        /kernflow|tablet|navigatie|winkelmodus|vandaag|schermen-review|\/lijst\.spec|reis-|kwaliteit-20|scenario-/,
     },
     // P6: de 20 verplichte testen met tekst 200 % en thema "Extra duidelijk" (zie kwaliteit-20.spec.ts).
     {

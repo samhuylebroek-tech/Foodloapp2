@@ -1413,5 +1413,34 @@ export function demoSeed() {
       niet_geschat,
       maaltijden,
     })),
+    // M9-D (voorstel 0030): VERZONNEN eigen prijzen van Marie ("Wat kostte dit?"), om winkels
+    // te vergelijken in de demo. Geen echte winkelprijzen. Colruyt en Delhaize recent, Albert
+    // Heijn ouder dan 60 dagen (label "oudere prijs"). Citroen alleen bij Colruyt.
+    prijs_waarnemingen: [
+      ["Colruyt", "melk", 105, 1, "l", -3],
+      ["Colruyt", "brood", 210, 1, "", -3],
+      ["Colruyt", "rundvlees (stoofvlees)", 1690, 1, "kg", -3],
+      ["Colruyt", "uien", 145, 1, "kg", -3],
+      ["Colruyt", "donker bier", 149, 33, "cl", -3],
+      ["Colruyt", "citroen", 45, 1, "", -3],
+      ["Delhaize", "melk", 119, 1, "l", -5],
+      ["Delhaize", "brood", 245, 1, "", -5],
+      ["Delhaize", "rundvlees (stoofvlees)", 1850, 1, "kg", -5],
+      ["Delhaize", "uien", 169, 1, "kg", -5],
+      ["Delhaize", "donker bier", 159, 33, "cl", -5],
+      ["Albert Heijn", "melk", 115, 1, "l", -80],
+      ["Albert Heijn", "brood", 229, 1, "", -80],
+    ].map(([winkel, product, prijs_cent, hoeveelheid, eenheid, terug], i) => ({
+      id: `a9300000-0030-4000-8000-0000000000${String(i + 10)}`,
+      user_id: DEMO_USER_ID,
+      product,
+      sleutel: product,
+      winkel,
+      prijs_cent,
+      hoeveelheid,
+      eenheid,
+      waargenomen_op: dag(terug),
+      bron: "eigen",
+    })),
   };
 }

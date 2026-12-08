@@ -481,3 +481,25 @@ html {
   scroll-padding-top: calc(var(--kop-hoogte, 4.5rem) + 0.5rem);
   scroll-padding-bottom: calc(var(--onder-hoogte, 5.5rem) + var(--invoer-hoogte, 0px) + 0.5rem);
 }
+
+/* M9-D (D-07): "Druk af" bij je lijst of mandje — alleen de afdrukversie op papier. */
+@media print {
+  body:has(.foodlo-afdruk) * {
+    visibility: hidden;
+  }
+  body:has(.foodlo-afdruk) .foodlo-afdruk,
+  body:has(.foodlo-afdruk) .foodlo-afdruk * {
+    visibility: visible;
+  }
+  body:has(.foodlo-afdruk) .foodlo-afdruk {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    border: 0;
+    color: #000;
+    background: #fff;
+  }
+  .foodlo-afdruk textarea {
+    display: none;
+  }
+}

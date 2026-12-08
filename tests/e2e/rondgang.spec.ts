@@ -103,4 +103,11 @@ for (const thema of ["licht", "extra-duidelijk"] as const)
     await foto("gezin");
     await page.goto("/makers");
     await foto("makers");
+    // M9-D: winkels, prijzen en budget.
+    await page.goto("/mandje");
+    await foto("mandje");
+    await page.goto("/vergelijken");
+    await foto("vergelijken");
+    await page.goto("/budget");
+    await foto("budget");
   });

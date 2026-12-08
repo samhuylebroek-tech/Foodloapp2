@@ -11,6 +11,12 @@
  *
  * Een latere echte prijsbron (supermarktpartner) past achter `PrijsBron`.
  */
+import {
+  herkomstVanTotaal,
+  ONBEKEND,
+  RICHTPRIJS,
+  type PrijsHerkomst,
+} from "@/lib/prijzen/herkomst";
 import { isBasis } from "@/lib/voorraad-match";
 import { normaliseerTekst } from "@/lib/zoeken";
 
@@ -25,6 +31,22 @@ export interface PrijsBron {
   /** "schatting" (vaste tabel) of "testgegevens" (testpartner). Nooit doen alsof het echt is. */
   readonly soort: "schatting" | "testgegevens" | "echt";
   prijsVoor(ingredient: string): Prijs | null;
+  /**
+   * M9-D (D-01): waar komt de prijs van dit ingrediënt vandaan (winkel, eigen prijs, datum)?
+   * Zonder deze functie volgt de herkomst uit `soort` (zie `herkomstVanBron`).
+   */
+  herkomstVoor?(ingredient: string): PrijsHerkomst | null;
+}
+
+/** Herkomst van de prijs die `bron` voor dit ingrediënt geeft (zonder prijs: onbekend). */
+export function herkomstVanBron(bron: PrijsBron, ingredient: string): PrijsHerkomst {
+  if (!bron.prijsVoor(ingredient)) return ONBEKEND;
+  const eigen = bron.herkomstVoor?.(ingredient);
+  if (eigen) return eigen;
+  if (bron.soort === "schatting") return RICHTPRIJS;
+  if (bron.soort === "testgegevens")
+    return { soort: "geverifieerd", bron: "test", winkel: bron.naam, test: true };
+  return { soort: "geverifieerd", bron: "winkel", winkel: bron.naam };
 }
 
 /** Richtprijzen in euro (afgerond). Langste trefwoord wint. */
@@ -233,6 +255,17 @@ export function kostVan(
   return null;
 }
 
+/** M9-D: kost van één regel mét het label van de prijs. Onbekend = `eur: null`, nooit € 0. */
+export function kostMetHerkomst(
+  i: { name: string; quantity: number | null; unit: string },
+  factor = 1,
+  bron: PrijsBron = SCHATTING,
+): { eur: number | null; herkomst: PrijsHerkomst } {
+  if (isBasis(i.name)) return { eur: 0, herkomst: RICHTPRIJS };
+  const eur = kostVan(i, factor, bron);
+  return { eur, herkomst: eur === null ? ONBEKEND : herkomstVanBron(bron, i.name) };
+}
+
 export type GerechtKost = {
   totaal: number;
   /** Ingrediënten die niet geschat konden worden. */
@@ -344,6 +377,27 @@ export function schatLijst(
     }
   }
   return { totaal: Math.round(totaal * 100) / 100, geschat, zonderPrijs };
+}
+
+/** M9-D: zelfde totaal als `schatLijst`, plus het label van dat totaal (nooit "actueel" als er iets ontbreekt). */
+export function schatLijstMetHerkomst(
+  items: readonly {
+    name: string;
+    quantity: number | null;
+    unit: string | null;
+    checked?: boolean;
+  }[],
+  bron: PrijsBron = SCHATTING,
+): { totaal: number; geschat: number; zonderPrijs: number; herkomst: PrijsHerkomst } {
+  const basis = schatLijst(items, bron);
+  const regels: PrijsHerkomst[] = [];
+  for (const i of items) {
+    if (i.checked || isBasis(i.name)) continue;
+    regels.push(
+      kostMetHerkomst({ name: i.name, quantity: i.quantity, unit: i.unit ?? "" }, 1, bron).herkomst,
+    );
+  }
+  return { ...basis, herkomst: herkomstVanTotaal(regels) };
 }
 
 export type BudgetStatus = "binnen" | "bijna" | "over";

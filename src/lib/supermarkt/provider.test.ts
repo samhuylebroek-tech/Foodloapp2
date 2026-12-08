@@ -53,7 +53,12 @@ describe("TestSupermarktProvider: testgegevens, zelfde basisgedrag", () => {
 
   it("productvoorstellen altijd met het label testgegevens", async () => {
     const p = await new TestSupermarktProvider().productVoorstellen("halfvolle melk");
-    expect(p).toEqual([
+    // M9-D: de testwinkel heeft nu ook alternatieven (bio, andere inhoud); het eerste voorstel
+    // blijft exact hetzelfde en ELK voorstel draagt het label testgegevens.
+    expect(p.length).toBe(3);
+    expect(p.every((x) => x.label === "testgegevens" && x.naam.endsWith("(test)"))).toBe(true);
+    expect(p.filter((x) => x.bio).map((x) => x.naam)).toEqual(["Halfvolle melk bio (test)"]);
+    expect(p.slice(0, 1)).toEqual([
       {
         naam: "Halfvolle melk (test)",
         prijsCent: 109,

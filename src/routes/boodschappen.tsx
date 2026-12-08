@@ -35,6 +35,7 @@ import {
   UserRound,
   Wand2,
   Store,
+  Scale,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -48,7 +49,9 @@ import { AanvulKaart, AanvulRegel } from "@/components/kringloop/AanvulKaart";
 import { meldMetHerstel, useAanvulling, useKringloopVernieuw } from "@/hooks/useAanvulling";
 import { useSlimmeVoorstellen } from "@/lib/intelligentie/slim";
 import { korteBehoefte, lijstBehoefte, type DrieGetallen } from "@/lib/ingredient/behoefte";
-import { euro, schatLijst } from "@/lib/budget";
+import { euro, schatLijstMetHerkomst } from "@/lib/budget";
+import { PrijsLabel } from "@/components/prijzen/PrijsLabel";
+import { kiesLijst, leesActieveLijst, zetActieveLijst } from "@/lib/supermarkt/actieve-lijst";
 import { nogNodigVoorMorgen } from "@/lib/intelligentie/voor-morgen";
 import { HalfGelukt, klaarMetWinkelen } from "@/lib/kringloop-db";
 import { Button } from "@/components/ui/button";
@@ -108,6 +111,8 @@ import { WaaromSheet, type WaaromRegel } from "@/components/lijst/WaaromSheet";
 import { WinkelvolgordeSheet } from "@/components/lijst/WinkelvolgordeSheet";
 import { CatalogusSheet } from "@/components/lijst/CatalogusSheet";
 import { LijstSlimmer } from "@/components/lijst/LijstSlimmer";
+import { MeenemenSheet } from "@/components/lijst/MeenemenSheet";
+import { useGedeeldeVolgorde } from "@/hooks/useGedeeldeVolgorde";
 import { voerSlimUit } from "@/lib/lijst-slimmer-db";
 import {
   samenvatting as slimSamenvatting,
@@ -137,7 +142,7 @@ import { laatsteWijziger, logActiviteit, meldGezin } from "@/lib/samenwerking/db
 import { winkelenKlaarTekst } from "@/lib/samenwerking/meldingen";
 import { useLijstVerdeling } from "@/hooks/useLijstVerdeling";
 import { mijnDeel, toewijzingVan, wieHaaltTekst, WINKELS } from "@/lib/samenwerking/verdelen";
-import { bewaarVolgorde, leesVolgorde } from "@/lib/winkelvolgorde";
+import { kiesSupermarkt } from "@/lib/supermarkt/provider";
 import {
   CATEGORIE_LABEL,
   CATEGORIE_VOLGORDE,
@@ -161,6 +166,13 @@ import {
   type Vast,
 } from "@/lib/boodschappen-geheugen";
 import { hoofdletter } from "@/lib/hoofdletter";
+
+/**
+ * M9-D (D-06): de lijst vraagt de afdelingsvolgorde aan de winkel-provider. Nu altijd de lokale
+ * provider (exact hetzelfde gedrag als voorheen: dezelfde opslag per toestel); een echte partner
+ * komt later op deze plek, zonder de schermen te herschrijven.
+ */
+const WINKEL = kiesSupermarkt();
 
 export const Route = createFileRoute("/boodschappen")({
   head: () => ({
@@ -253,6 +265,8 @@ function BoodschappenPage() {
   const [winkelIdeeen, setWinkelIdeeen] = useState(false);
   // Fase 7: boodschappen-agent ("Maak mijn lijst slimmer").
   const [slimmerOpen, setSlimmerOpen] = useState(false);
+  // M9-D: lijst meenemen naar de winkel (kopiëren, delen, afdrukken, webwinkel).
+  const [meenemenOpen, setMeenemenOpen] = useState(false);
   const [vaakAlles, setVaakAlles] = useState(false);
   // Wanneer werd iets afgevinkt (deze sessie) — het laatst afgevinkte staat bovenaan "In je kar".
   const [afvinkTijd, setAfvinkTijd] = useState<Record<string, number>>({});
@@ -336,13 +350,21 @@ function BoodschappenPage() {
 
   useEffect(() => {
     if (!actief && lijsten.length) {
-      // Vanuit "Gezinslijst" op /gezin: meteen de gedeelde gezinslijst openen.
+      // Vanuit "Gezinslijst" op /gezin: meteen de gedeelde gezinslijst openen. Anders (M9-D):
+      // de lijst die je het laatst open had, zodat Lijst, mandje en vergelijken dezelfde nemen.
       const gezinsLijst = zoekLijst === "gezin" ? lijsten.find((l) => l.group_id) : undefined;
-      setActief((gezinsLijst ?? lijsten[0]!).id);
+      setActief(
+        gezinsLijst?.id ??
+          kiesLijst(lijsten, { actief: leesActieveLijst(user?.id) }) ??
+          lijsten[0]!.id,
+      );
     }
     if (actief && lijsten.length && !lijsten.some((l) => l.id === actief))
       setActief(lijsten[0]!.id);
-  }, [lijsten, actief, zoekLijst]);
+  }, [lijsten, actief, zoekLijst, user?.id]);
+  useEffect(() => {
+    if (actief && lijsten.some((l) => l.id === actief)) zetActieveLijst(user?.id, actief);
+  }, [actief, lijsten, user?.id]);
 
   const { data: items = [] } = useQuery({
     queryKey: ["shopping", actief],
@@ -555,11 +577,14 @@ function BoodschappenPage() {
   const [volgorde, setVolgorde] = useState<CategorieId[]>([...CATEGORIE_VOLGORDE]);
   const [volgordeOpen, setVolgordeOpen] = useState(false);
   useEffect(() => {
-    setVolgorde(leesVolgorde());
+    setVolgorde(WINKEL.volgorde());
   }, []);
+  // M9-D (D-05): volgorde van je voorkeurswinkel, ook op je andere toestellen.
+  const gedeeldeVolgorde = useGedeeldeVolgorde(setVolgorde);
   function zetVolgorde(v: CategorieId[]) {
     setVolgorde(v);
-    bewaarVolgorde(v);
+    WINKEL.bewaarVolgorde(v);
+    gedeeldeVolgorde.deel(v);
   }
   // B3: waarom staat dit op mijn lijst?
   const [waarom, setWaarom] = useState<WaaromRegel | null>(null);
@@ -651,7 +676,7 @@ function BoodschappenPage() {
   const actieveNaam = actieveLijst?.name ?? "";
   const openAantal = items.filter((item) => !item.checked).length;
   // P2: één kostenbron (budget.ts), zelfde als de budgetkaart op Week.
-  const lijstKost = useMemo(() => schatLijst(items), [items]);
+  const lijstKost = useMemo(() => schatLijstMetHerkomst(items), [items]);
   const kostTekst = lijstKostTekst(lijstKost);
   const klaar = items
     .filter((item) => item.checked)
@@ -752,11 +777,11 @@ function BoodschappenPage() {
       return;
     }
     void meet("boodschappen.slimmer", undefined, { aantal: gekozen.length });
-    setVolgorde(leesVolgorde());
+    setVolgorde(WINKEL.volgorde());
     refresh();
     const terug = async () => {
       await herstel();
-      setVolgorde(leesVolgorde());
+      setVolgorde(WINKEL.volgorde());
     };
     onthoud("Je lijst staat weer zoals ervoor", terug);
     toast.success(`Lijst slimmer gemaakt: ${slimSamenvatting(gekozen)}`, {
@@ -1837,12 +1862,12 @@ function BoodschappenPage() {
                 <div className="space-y-4">
                   <h2 className="sr-only">Je lijst</h2>
                   {kostTekst ? (
-                    <p
-                      className="px-1 text-[0.95rem] text-muted-foreground"
-                      data-testid="lijst-kost"
-                    >
-                      {kostTekst}
-                    </p>
+                    <div className="space-y-1 px-1">
+                      <p className="text-[0.95rem] text-muted-foreground" data-testid="lijst-kost">
+                        {kostTekst}
+                      </p>
+                      <PrijsLabel herkomst={lijstKost.herkomst} />
+                    </div>
                   ) : null}
 
                   {kiesModus && (
@@ -2152,6 +2177,49 @@ function BoodschappenPage() {
                   </li>
                   {actief && openAantal > 0 ? (
                     <li>
+                      <button
+                        type="button"
+                        onClick={() => setMeenemenOpen(true)}
+                        className="flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left hover:bg-muted/60"
+                      >
+                        <Share2 className="size-6 shrink-0 text-primary" aria-hidden />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-lg font-semibold">
+                            Neem je lijst mee naar de winkel
+                          </span>
+                          <span className="block text-base text-muted-foreground">
+                            Kopiëren, delen, afdrukken of de webwinkel openen
+                          </span>
+                        </span>
+                        <ChevronRight
+                          className="size-5 shrink-0 text-muted-foreground"
+                          aria-hidden
+                        />
+                      </button>
+                    </li>
+                  ) : null}
+                  {actief && openAantal > 0 ? (
+                    <li>
+                      <Link
+                        to="/vergelijken"
+                        className="flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left hover:bg-muted/60"
+                      >
+                        <Scale className="size-6 shrink-0 text-primary" aria-hidden />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-lg font-semibold">Vergelijk winkels</span>
+                          <span className="block text-base text-muted-foreground">
+                            Met jouw eigen prijzen, eerlijk vergeleken
+                          </span>
+                        </span>
+                        <ChevronRight
+                          className="size-5 shrink-0 text-muted-foreground"
+                          aria-hidden
+                        />
+                      </Link>
+                    </li>
+                  ) : null}
+                  {actief && openAantal > 0 ? (
+                    <li>
                       <Link
                         to="/mandje"
                         search={{ lijst: actief }}
@@ -2406,6 +2474,15 @@ function BoodschappenPage() {
         volgorde={volgorde}
         onVolgorde={zetVolgorde}
         onSluit={() => setVolgordeOpen(false)}
+      />
+
+      <MeenemenSheet
+        open={meenemenOpen}
+        onSluit={() => setMeenemenOpen(false)}
+        titel={actieveNaam || "Boodschappen"}
+        regels={items.filter((i) => !i.checked)}
+        volgorde={volgorde}
+        correcties={correcties}
       />
 
       <LijstSlimmer

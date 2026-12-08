@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { usePlanProfiel } from "@/hooks/usePlanProfiel";
 import { useWeekbudget } from "@/hooks/useWeekbudget";
 import { euro, leesBedrag } from "@/lib/budget";
+import { BudgetKeuze } from "@/components/budget/BudgetKeuze";
 
 export function BudgetInstelling() {
   const [budget, zet] = useWeekbudget();
@@ -47,6 +48,7 @@ export function BudgetInstelling() {
           bewaar();
         }}
       >
+        <BudgetKeuze />
         <label htmlFor="weekbudget" className="block text-[1.05rem] font-semibold leading-snug">
           Wat wil je per week uitgeven aan eten? (in euro)
         </label>

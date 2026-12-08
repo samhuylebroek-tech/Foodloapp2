@@ -7,6 +7,7 @@
  */
 import { CATEGORIE_VOLGORDE, type CategorieId } from "@/lib/categorie";
 import { normaliseerVolgorde } from "@/lib/winkelvolgorde";
+import { KETENS_MET_INDELING } from "./winkels";
 
 /** Volgorde zonder "Al in huis?" en "Overige": die blijven waar de gebruiker ze had. */
 type Wandeling = Exclude<CategorieId, "voorraadkast" | "overige">[];
@@ -62,7 +63,7 @@ const WANDELING: Record<string, Wandeling> = {
 };
 
 /** Ketens waarvoor Foodlo een voorbeeldindeling heeft. */
-export const WINKELS_MET_INDELING = Object.keys(WANDELING);
+export const WINKELS_MET_INDELING: string[] = KETENS_MET_INDELING.filter((k) => k in WANDELING);
 
 /** Leest een winkelnaam ruim ("colruyt", "Colruyt Gent") naar de keten, of null. */
 export function ketenVan(winkel: string | null | undefined): string | null {

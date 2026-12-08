@@ -1,25 +1,53 @@
 /**
- * Fase 7 — "Stuur naar winkel (testmodus)": lijst → productkoppeling → mandje → terug naar de lijst.
+ * Fase 7 + M9-D — "Stuur naar winkel (testmodus)": lijst → productkoppeling → mandje → meenemen
+ * naar een echte winkel (overdracht) → terug naar de lijst.
  *
  * Alleen de TestSupermarktProvider (verzonnen producten en prijzen, geen netwerk, geen echte
  * winkel). Het scherm zegt dat overal. Een echte winkel komt later achter dezelfde interface
  * (src/lib/supermarkt/provider.ts). Het mandje wordt bewaard in `winkel_mandjes` (voorstel 0024)
- * als die tabel bestaat; anders blijft het alleen op dit scherm (en zegt de app dat).
+ * als die tabel bestaat; anders op dit toestel (en de app zegt dat).
+ *
+ * M9-D:
+ * - zonder `?lijst=` de ACTIEVE lijst (dezelfde als op Lijst), niet de eerste (BUG-243);
+ * - productmatching: aantal verpakkingen, overschot, prijs per kilo/liter, alternatieven;
+ * - voorraad telt mee (wat je in huis hebt, staat standaard op "niet meenemen");
+ * - herberekent als je lijst verandert (porties, weekmenu) terwijl het scherm open is;
+ * - geschiedenis met status "testmandje" of "meegenomen" — nooit "besteld";
+ * - eerlijke overdracht: kopiëren, delen, afdrukken, webwinkel openen (je bestelt zelf).
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Check, Minus, PackageSearch, Plus, ShoppingBasket } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  ArrowLeft,
+  Check,
+  ChevronDown,
+  History,
+  Minus,
+  PackageSearch,
+  Plus,
+  ShoppingBasket,
+  WifiOff,
+} from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { TestmodusBand } from "@/components/TestmodusBand";
+import { PrijsLabel, PrijsLabelPil } from "@/components/prijzen/PrijsLabel";
+import { LijstOverdragen } from "@/components/winkel/LijstOverdragen";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useOnline } from "@/hooks/useOnline";
 import { meet } from "@/lib/meten";
 import { db, useModuleBeschikbaar } from "@/lib/module-beschikbaar";
 import { toonBelgischeMaat } from "@/lib/ingredienten";
+import { useVoorraadBijhouden } from "@/lib/intelligentie/voorraad-modus";
+import { zitInVoorraad } from "@/lib/voorraad-match";
+import { leesCorrecties } from "@/lib/categorie";
+import { leesVolgorde } from "@/lib/winkelvolgorde";
+import type { PrijsHerkomst } from "@/lib/prijzen/herkomst";
+import { kiesLijst, leesActieveLijst } from "@/lib/supermarkt/actieve-lijst";
 import {
   aantalVoor,
   euroCent,
@@ -27,6 +55,24 @@ import {
   mandjeTotaal,
   type KoppelUitkomst,
 } from "@/lib/supermarkt/mandje";
+import {
+  bewaarToestelMandje,
+  leesMandje,
+  leesOverdrachten,
+  leesToestelMandjes,
+  statusVan,
+  zetOverdracht,
+  type BewaardMandje,
+} from "@/lib/supermarkt/mandje-geschiedenis";
+import {
+  eenheidsprijsTekst,
+  matchProduct,
+  overschotTekst,
+  sorteerVoorstellen,
+  VOORKEUREN,
+  type Voorkeur,
+} from "@/lib/supermarkt/matching";
+import { statusTekst, type OverdrachtRegel } from "@/lib/supermarkt/overdracht";
 import {
   TestSupermarktProvider,
   type MandjeBevestiging,
@@ -54,8 +100,9 @@ export const Route = createFileRoute("/mandje")({
 });
 
 const provider = new TestSupermarktProvider();
+const TESTPRIJS: PrijsHerkomst = { soort: "geverifieerd", bron: "test", test: true };
 
-type Keuze = { product: number; aantal: number; mee: boolean };
+type Keuze = { product: number; aantal: number; mee: boolean; handmatig?: boolean };
 
 function regelTekst(r: { name: string; quantity: number | null; unit: string }) {
   return [toonBelgischeMaat(r.quantity, r.unit), r.name].filter(Boolean).join(" ");
@@ -63,20 +110,37 @@ function regelTekst(r: { name: string; quantity: number | null; unit: string }) 
 
 function MandjePagina() {
   const { user } = useAuth();
+  const qc = useQueryClient();
+  const online = useOnline();
   const { lijst } = Route.useSearch();
   const opslag = useModuleBeschikbaar(MANDJE_TABEL);
+  const [voorraadBijgehouden] = useVoorraadBijhouden();
 
-  const { data: lijstId, isLoading: lijstLaden } = useQuery({
+  const { data: lijstInfo, isLoading: lijstLaden } = useQuery({
     queryKey: ["mandje-lijst", user?.id, lijst],
     enabled: !!user,
     queryFn: async () => {
-      if (lijst) return lijst;
       const { data } = await supabase
         .from("shopping_lists")
-        .select("id")
-        .order("created_at")
-        .limit(1);
-      return (data?.[0]?.id as string | undefined) ?? null;
+        .select("id, name, group_id")
+        .order("created_at");
+      const lijsten = (data ?? []) as { id: string; name: string; group_id: string | null }[];
+      const id = kiesLijst(lijsten, { gevraagd: lijst, actief: leesActieveLijst(user?.id) });
+      return { id, naam: lijsten.find((l) => l.id === id)?.name ?? "Boodschappen" };
+    },
+  });
+  const lijstId = lijstInfo?.id ?? null;
+
+  const { data: voorraad = [] } = useQuery({
+    queryKey: ["pantry-namen", user?.id],
+    enabled: !!user && voorraadBijgehouden,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("pantry_items")
+        .select("naam")
+        .eq("user_id", user!.id);
+      if (error) throw error;
+      return (data ?? []).map((r) => (r.naam as string).trim().toLowerCase()).filter(Boolean);
     },
   });
 
@@ -108,18 +172,81 @@ function MandjePagina() {
     },
   });
 
+  // Lijst veranderd (porties, weekmenu, gezinslid)? Dan rekent het mandje opnieuw.
+  useEffect(() => {
+    if (!user || !lijstId) return;
+    const kanaal = supabase
+      .channel("mandje-items")
+      .on("postgres_changes", { event: "*", schema: "public", table: "shopping_items" }, () => {
+        void qc.invalidateQueries({ queryKey: ["mandje-koppeling", lijstId] });
+      })
+      .subscribe();
+    return () => {
+      supabase.removeChannel(kanaal);
+    };
+  }, [user, lijstId, qc]);
+
   const [keuzes, setKeuzes] = useState<Record<string, Keuze>>({});
+  const [voorkeur, setVoorkeur] = useState<Voorkeur>("winkel");
+  const inHuis = useMemo(
+    () =>
+      new Set(
+        (koppeling?.gevonden ?? [])
+          .filter((k) => voorraadBijgehouden && zitInVoorraad(k.regel.name, voorraad))
+          .map((k) => k.regel.id),
+      ),
+    [koppeling, voorraad, voorraadBijgehouden],
+  );
+  // Nieuwe koppeling (ook na een wijziging van je lijst): eerdere keuzes blijven, aantallen
+  // rekenen opnieuw tenzij je ze zelf aanpaste.
   useEffect(() => {
     if (!koppeling) return;
-    setKeuzes(
+    setKeuzes((oud) =>
       Object.fromEntries(
-        koppeling.gevonden.map((k) => [
-          k.regel.id,
-          { product: 0, aantal: aantalVoor(k.regel, k.voorstellen[0]!), mee: true },
-        ]),
+        koppeling.gevonden.map((k) => {
+          const vorig = oud[k.regel.id];
+          const product =
+            vorig && vorig.product < k.voorstellen.length
+              ? vorig.product
+              : (sorteerVoorstellen(k.regel, k.voorstellen, voorkeur)[0] ?? 0);
+          const aantal =
+            vorig?.handmatig && vorig.product === product
+              ? vorig.aantal
+              : aantalVoor(k.regel, k.voorstellen[product]!);
+          return [
+            k.regel.id,
+            {
+              product,
+              aantal,
+              mee: vorig ? vorig.mee : !inHuis.has(k.regel.id),
+              ...(vorig?.handmatig && vorig.product === product ? { handmatig: true } : {}),
+            },
+          ];
+        }),
       ),
     );
-  }, [koppeling]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [koppeling, inHuis]);
+
+  function kiesVoorkeur(v: Voorkeur) {
+    setVoorkeur(v);
+    if (!koppeling) return;
+    setKeuzes((oud) => {
+      const nieuw = { ...oud };
+      for (const k of koppeling.gevonden) {
+        const c = oud[k.regel.id];
+        if (!c) continue;
+        const product = sorteerVoorstellen(k.regel, k.voorstellen, v)[0] ?? 0;
+        nieuw[k.regel.id] = {
+          ...c,
+          product,
+          aantal: aantalVoor(k.regel, k.voorstellen[product]!),
+          handmatig: false,
+        };
+      }
+      return nieuw;
+    });
+  }
 
   const regels: MandjeRegel[] = useMemo(
     () =>
@@ -132,48 +259,83 @@ function MandjePagina() {
     [koppeling, keuzes],
   );
   const totaal = mandjeTotaal(regels);
+  // Aankoop tegenover wat je gebruikt (alleen waar dat te rekenen valt).
+  const gebruik = useMemo(() => {
+    let gebruikt = 0;
+    let aankoop = 0;
+    for (const k of koppeling?.gevonden ?? []) {
+      const c = keuzes[k.regel.id];
+      if (!c?.mee) continue;
+      const m = matchProduct(k.regel, k.voorstellen[c.product] ?? k.voorstellen[0]!, c.aantal);
+      if (m.gebruiktCent === null || m.totaalCent === null) continue;
+      gebruikt += m.gebruiktCent;
+      aankoop += m.totaalCent;
+    }
+    return { gebruikt, aankoop };
+  }, [koppeling, keuzes]);
+
   const [stap, setStap] = useState<"kiezen" | "klaar">("kiezen");
   const [bevestiging, setBevestiging] = useState<MandjeBevestiging | null>(null);
-  const [bewaard, setBewaard] = useState(false);
+  const [bewaard, setBewaard] = useState<"account" | "toestel" | null>(null);
+  const [mandjeId, setMandjeId] = useState<string | null>(null);
+  const [mislukt, setMislukt] = useState(false);
   const [bezig, setBezig] = useState(false);
+  const [versie, setVersie] = useState(0);
+  const klaarKop = useRef<HTMLParagraphElement>(null);
 
   async function zetInMandje() {
     if (!user || !regels.length || bezig) return;
     setBezig(true);
+    setMislukt(false);
     try {
       const b = await provider.stuurMandje(regels);
       setBevestiging(b);
-      let ok = false;
+      const rij = {
+        list_id: lijstId,
+        referentie: b.referentie,
+        regels: regels.map((r) => ({
+          lijst: r.lijstNaam,
+          product: r.product.naam,
+          merk: r.product.merk ?? null,
+          inhoud: r.product.inhoud,
+          aantal: r.aantal,
+          prijs_cent: r.product.prijsCent,
+        })),
+        totaal_cent: totaal.totaalCent,
+        zonder_prijs: totaal.zonderPrijs,
+        niet_gevonden: (koppeling?.nietGevonden ?? []).map((r) => r.name),
+      };
+      let waar: "account" | "toestel" | null = null;
+      let id: string | null = null;
       if (opslag.beschikbaar) {
-        const { error } = await db.from(MANDJE_TABEL).insert({
-          user_id: user.id,
-          list_id: lijstId,
-          provider: provider.id,
-          referentie: b.referentie,
-          test: true,
-          regels: regels.map((r) => ({
-            lijst: r.lijstNaam,
-            product: r.product.naam,
-            merk: r.product.merk ?? null,
-            inhoud: r.product.inhoud,
-            aantal: r.aantal,
-            prijs_cent: r.product.prijsCent,
-          })),
-          totaal_cent: totaal.totaalCent,
-          zonder_prijs: totaal.zonderPrijs,
-          niet_gevonden: (koppeling?.nietGevonden ?? []).map((r) => r.name),
-        });
-        ok = !error;
+        const { data, error } = await db
+          .from(MANDJE_TABEL)
+          .insert({ user_id: user.id, provider: provider.id, test: true, ...rij })
+          .select("id")
+          .single();
+        if (!error) {
+          waar = "account";
+          id = (data as { id?: string } | null)?.id ?? null;
+        }
       }
-      setBewaard(ok);
+      if (!waar) {
+        id = crypto.randomUUID();
+        bewaarToestelMandje(user.id, { id, created_at: new Date().toISOString(), ...rij });
+        waar = "toestel";
+      }
+      setMandjeId(id);
+      setBewaard(waar);
+      void qc.invalidateQueries({ queryKey: ["mandje-geschiedenis"] });
       void meet("mandje.testmodus", undefined, {
         regels: regels.length,
         niet_gevonden: koppeling?.nietGevonden.length ?? 0,
       });
       setStap("klaar");
       window.scrollTo({ top: 0 });
+      window.setTimeout(() => klaarKop.current?.focus(), 50);
     } catch {
-      toast.error("Het mandje maken lukte niet. Probeer het opnieuw.");
+      setMislukt(true);
+      toast.error("Het mandje maken lukte niet. Er is niets besteld. Probeer het opnieuw.");
     } finally {
       setBezig(false);
     }
@@ -194,6 +356,10 @@ function MandjePagina() {
 
   if (lijstLaden || (lijstId && koppelLaden)) return <PageSkeleton />;
 
+  const winkelWeg =
+    !!koppeling?.fouten &&
+    koppeling.fouten >= koppeling.gevonden.length + koppeling.nietGevonden.length;
+
   return (
     <AppShell
       title={stap === "klaar" ? "Je testmandje" : "Stuur naar winkel"}
@@ -205,6 +371,13 @@ function MandjePagina() {
           Dit is de testwinkel van Foodlo. Er gaat niets naar een echte winkel en je betaalt niets.
           Producten en prijzen zijn verzonnen.
         </TestmodusBand>
+        {!online ? (
+          <p role="status" className="paneel flex items-start gap-3 p-4 text-base">
+            <WifiOff className="mt-0.5 size-5 shrink-0" aria-hidden />
+            Je bent offline. Je ziet je lijst zoals hij laatst geladen was; kopiëren en afdrukken
+            werken wel.
+          </p>
+        ) : null}
 
         {!lijstId ? (
           <p className="paneel p-4 text-lg">Je hebt nog geen boodschappenlijst.</p>
@@ -217,17 +390,65 @@ function MandjePagina() {
           </div>
         ) : !koppeling ? null : stap === "klaar" && bevestiging ? (
           <Overzicht
+            kopRef={klaarKop}
+            lijstNaam={lijstInfo?.naam ?? "Boodschappen"}
             regels={regels}
             nietGevonden={koppeling.nietGevonden.map((r) => regelTekst(r))}
             bevestiging={bevestiging}
             bewaard={bewaard}
+            onOvergedragen={(winkel) => {
+              if (user && mandjeId) zetOverdracht(user.id, mandjeId, winkel);
+              setVersie((v) => v + 1);
+            }}
           />
+        ) : winkelWeg ? (
+          <div role="alert" className="paneel space-y-3 p-4" data-testid="winkel-weg">
+            <p className="text-lg font-semibold">De testwinkel antwoordt nu niet.</p>
+            <p className="text-base">
+              Je lijst blijft gewoon werken. Probeer het later opnieuw, of neem je lijst zelf mee
+              naar de winkel.
+            </p>
+            <Button variant="outline" onClick={() => void refetch()}>
+              Opnieuw proberen
+            </Button>
+            <LijstOverdragen
+              titel={lijstInfo?.naam ?? "Boodschappen"}
+              regels={koppeling.nietGevonden}
+              volgorde={leesVolgorde()}
+              correcties={leesCorrecties()}
+            />
+          </div>
         ) : koppeling.gevonden.length + koppeling.nietGevonden.length === 0 ? (
           <p className="paneel p-4 text-lg">
             Er staat niets meer open op je lijst. Voeg eerst iets toe.
           </p>
         ) : (
           <>
+            <p className="text-base text-muted-foreground">
+              Lijst: <strong className="text-foreground">{lijstInfo?.naam}</strong>
+            </p>
+            {koppeling.gevonden.length > 1 ? (
+              <div className="paneel space-y-2 p-4">
+                <label htmlFor="mandje-voorkeur" className="block text-base font-semibold">
+                  Welke producten kiest Foodlo voor je?
+                </label>
+                <select
+                  id="mandje-voorkeur"
+                  value={voorkeur}
+                  onChange={(e) => kiesVoorkeur(e.target.value as Voorkeur)}
+                  className="h-14 w-full rounded-xl border-2 border-input bg-card px-3 text-base"
+                >
+                  {VOORKEUREN.filter((v) => v.id !== "merk").map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.label}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[0.95rem] text-muted-foreground">
+                  Je kan per product nog iets anders kiezen.
+                </p>
+              </div>
+            ) : null}
             <section aria-labelledby="gekoppeld" className="space-y-3">
               <h2 id="gekoppeld" className="text-sectietitel">
                 Gevonden in de testwinkel ({koppeling.gevonden.length})
@@ -250,6 +471,11 @@ function MandjePagina() {
                               Op je lijst
                             </span>
                             {regelTekst(k.regel)}
+                            {inHuis.has(k.regel.id) ? (
+                              <span className="block text-[0.95rem] font-normal text-muted-foreground">
+                                Staat in je voorraad
+                              </span>
+                            ) : null}
                           </p>
                           <Button
                             size="sm"
@@ -260,44 +486,68 @@ function MandjePagina() {
                             {c.mee ? "Niet meenemen" : "Toch meenemen"}
                           </Button>
                         </div>
-                        <fieldset className="space-y-2" disabled={!c.mee}>
+                        <fieldset className="min-w-0 space-y-2" disabled={!c.mee}>
                           <legend className="text-base font-semibold">Welk product?</legend>
-                          {k.voorstellen.map((p, i) => (
-                            <label
-                              key={p.naam}
-                              className={cn(
-                                "flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border-2 p-3",
-                                c.product === i
-                                  ? "border-primary bg-secondary/60"
-                                  : "border-border",
-                              )}
-                            >
-                              <input
-                                type="radio"
-                                name={`product-${k.regel.id}`}
-                                className="mt-1 size-5 accent-[var(--primary)]"
-                                checked={c.product === i}
-                                onChange={() =>
-                                  zet(k.regel.id, { product: i, aantal: aantalVoor(k.regel, p) })
-                                }
-                              />
-                              <span className="min-w-0 flex-1 break-words">
-                                <span className="block text-base font-semibold">{p.naam}</span>
-                                <span className="block text-[0.95rem] text-muted-foreground">
-                                  {[p.merk, p.inhoud].filter(Boolean).join(" · ")}
-                                </span>
-                                <span className="mt-1 block text-base font-semibold tabular-nums">
-                                  {p.prijsCent === null ? (
-                                    <span className="font-normal text-muted-foreground">
-                                      Geen prijs van de winkel
+                          {k.voorstellen.map((p, i) => {
+                            const m = matchProduct(
+                              k.regel,
+                              p,
+                              c.product === i ? c.aantal : undefined,
+                            );
+                            const over = overschotTekst(m);
+                            return (
+                              <label
+                                key={p.naam}
+                                className={cn(
+                                  "flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border-2 p-3",
+                                  c.product === i
+                                    ? "border-primary bg-secondary/60"
+                                    : "border-border",
+                                )}
+                              >
+                                <input
+                                  type="radio"
+                                  name={`product-${k.regel.id}`}
+                                  className="mt-1 size-5 accent-[var(--primary)]"
+                                  checked={c.product === i}
+                                  onChange={() =>
+                                    zet(k.regel.id, {
+                                      product: i,
+                                      aantal: aantalVoor(k.regel, p),
+                                      handmatig: false,
+                                    })
+                                  }
+                                />
+                                <span className="min-w-0 flex-1 break-words">
+                                  <span className="block text-base font-semibold">{p.naam}</span>
+                                  <span className="block text-[0.95rem] text-muted-foreground">
+                                    {[p.merk, p.bio ? "bio" : "", p.inhoud]
+                                      .filter(Boolean)
+                                      .join(" · ")}
+                                  </span>
+                                  <span className="mt-1 block text-base font-semibold tabular-nums">
+                                    {p.prijsCent === null ? (
+                                      <span className="font-normal text-muted-foreground">
+                                        Geen prijs van de winkel
+                                      </span>
+                                    ) : (
+                                      euroCent(p.prijsCent)
+                                    )}
+                                  </span>
+                                  {m.eenheidsprijs || over ? (
+                                    <span className="block text-[0.95rem] text-muted-foreground">
+                                      {[
+                                        m.eenheidsprijs ? eenheidsprijsTekst(m.eenheidsprijs) : "",
+                                        c.product === i && over ? over : "",
+                                      ]
+                                        .filter(Boolean)
+                                        .join(" · ")}
                                     </span>
-                                  ) : (
-                                    euroCent(p.prijsCent)
-                                  )}
+                                  ) : null}
                                 </span>
-                              </span>
-                            </label>
-                          ))}
+                              </label>
+                            );
+                          })}
                           <div className="flex flex-wrap items-center gap-3">
                             <span className="text-base" id={`aantal-${k.regel.id}`}>
                               Aantal
@@ -308,7 +558,9 @@ function MandjePagina() {
                               className="size-12"
                               aria-label={`Eén minder ${k.regel.name}`}
                               disabled={c.aantal <= 1}
-                              onClick={() => zet(k.regel.id, { aantal: c.aantal - 1 })}
+                              onClick={() =>
+                                zet(k.regel.id, { aantal: c.aantal - 1, handmatig: true })
+                              }
                             >
                               <Minus className="size-5" />
                             </Button>
@@ -325,7 +577,9 @@ function MandjePagina() {
                               className="size-12"
                               aria-label={`Eén meer ${k.regel.name}`}
                               disabled={c.aantal >= 20}
-                              onClick={() => zet(k.regel.id, { aantal: c.aantal + 1 })}
+                              onClick={() =>
+                                zet(k.regel.id, { aantal: c.aantal + 1, handmatig: true })
+                              }
                             >
                               <Plus className="size-5" />
                             </Button>
@@ -369,6 +623,18 @@ function MandjePagina() {
                   : ""}{" "}
                 (testgegevens)
               </p>
+              {gebruik.aankoop > gebruik.gebruikt ? (
+                <p className="text-base" data-testid="mandje-gebruik">
+                  Je gebruikt hiervan ongeveer {euroCent(gebruik.gebruikt)} in je gerechten; voor{" "}
+                  {euroCent(gebruik.aankoop - gebruik.gebruikt)} blijft er over in de verpakking.
+                </p>
+              ) : null}
+              <PrijsLabel herkomst={TESTPRIJS} />
+              {mislukt ? (
+                <p role="alert" className="text-base text-destructive">
+                  Het mandje maken lukte niet. Er is niets besteld en je lijst is niet veranderd.
+                </p>
+              ) : null}
               <Button
                 className="h-14 w-full text-lg"
                 disabled={!regels.length || bezig}
@@ -380,34 +646,61 @@ function MandjePagina() {
             </div>
           </>
         )}
+
+        <Geschiedenis versie={versie} zonder={stap === "klaar" ? mandjeId : null} />
       </div>
     </AppShell>
   );
 }
 
 function Overzicht({
+  kopRef,
+  lijstNaam,
   regels,
   nietGevonden,
   bevestiging,
   bewaard,
+  onOvergedragen,
 }: {
+  kopRef: RefObject<HTMLParagraphElement | null>;
+  lijstNaam: string;
   regels: MandjeRegel[];
   nietGevonden: string[];
   bevestiging: MandjeBevestiging;
-  bewaard: boolean;
+  bewaard: "account" | "toestel" | null;
+  onOvergedragen: (winkel: string) => void;
 }) {
   const totaal = mandjeTotaal(regels);
+  const [meegenomen, setMeegenomen] = useState<string | null>(null);
+  const overdracht: OverdrachtRegel[] = regels.map((r) => ({
+    name: r.lijstNaam,
+    quantity: null,
+    unit: null,
+    product: r.product.naam,
+    aantal: r.aantal,
+  }));
   return (
     <div className="space-y-5">
-      <p role="status" className="paneel flex items-start gap-3 p-4 text-lg">
+      <p
+        ref={kopRef}
+        tabIndex={-1}
+        role="status"
+        className="paneel flex items-start gap-3 p-4 text-lg"
+      >
         <Check className="mt-1 size-6 shrink-0 text-primary" aria-hidden />
         <span>
           Je testmandje staat klaar (kenmerk {bevestiging.referentie}). Er is niets naar een echte
           winkel gestuurd.
-          {bewaard
-            ? ""
-            : " Dit mandje wordt nog niet bewaard: dat komt zodra de functie actief is."}
+          {bewaard === "toestel"
+            ? " Bewaard op dit toestel: op je account komt het zodra die functie actief is."
+            : bewaard === null
+              ? " Dit mandje wordt nog niet bewaard: dat komt zodra de functie actief is."
+              : ""}
         </span>
+      </p>
+      <p className="text-base" data-testid="mandje-status">
+        Status:{" "}
+        <strong>{statusTekst(meegenomen ? "overgedragen" : "testmandje", meegenomen)}</strong>
       </p>
       <section aria-labelledby="in-mandje" className="space-y-2">
         <h2 id="in-mandje" className="text-sectietitel">
@@ -439,6 +732,7 @@ function Overzicht({
             : ""}{" "}
           (testgegevens, geen echte prijzen)
         </p>
+        <PrijsLabelPil herkomst={TESTPRIJS} />
       </section>
       {nietGevonden.length ? (
         <section aria-labelledby="mandje-niet" className="space-y-2">
@@ -450,9 +744,96 @@ function Overzicht({
           </p>
         </section>
       ) : null}
+      <LijstOverdragen
+        titel={lijstNaam}
+        regels={[
+          ...overdracht,
+          ...nietGevonden.map((n) => ({ name: n, quantity: null, unit: null })),
+        ]}
+        onOvergedragen={(w) => {
+          setMeegenomen(w);
+          onOvergedragen(w);
+        }}
+      />
       <Button asChild className="h-14 w-full text-lg">
         <Link to="/boodschappen">Terug naar je lijst</Link>
       </Button>
     </div>
+  );
+}
+
+/** Vorige mandjes (account of dit toestel), met status. Nooit "besteld". */
+function Geschiedenis({ versie, zonder }: { versie: number; zonder: string | null }) {
+  const { user } = useAuth();
+  const opslag = useModuleBeschikbaar(MANDJE_TABEL);
+  const { data: alle = [] } = useQuery({
+    queryKey: ["mandje-geschiedenis", user?.id, opslag.beschikbaar, versie],
+    enabled: !!user && !opslag.laden,
+    queryFn: async (): Promise<{ lijst: BewaardMandje[]; waar: "account" | "toestel" }> => {
+      const toestel = leesToestelMandjes(user!.id);
+      if (!opslag.beschikbaar) return { lijst: toestel, waar: "toestel" };
+      const { data, error } = await db
+        .from(MANDJE_TABEL)
+        .select("id, referentie, created_at, regels, totaal_cent, zonder_prijs, niet_gevonden")
+        .eq("user_id", user!.id)
+        .order("created_at", { ascending: false })
+        .limit(5);
+      if (error) return { lijst: toestel, waar: "toestel" };
+      const account = (data ?? []).map(leesMandje).filter((m): m is BewaardMandje => !!m);
+      return { lijst: [...account, ...toestel].slice(0, 5), waar: "account" };
+    },
+    select: (d) => d.lijst,
+  });
+  // Het mandje dat net klaarstaat, staat al bovenaan; hier enkel de vorige.
+  const mandjes = alle.filter((m) => m.id !== zonder);
+  if (!user || !mandjes.length) return null;
+  const overdrachten = leesOverdrachten(user.id);
+  return (
+    <section aria-labelledby="vorige-mandjes" className="space-y-3">
+      <h2 id="vorige-mandjes" className="flex items-center gap-2 text-sectietitel">
+        <History className="size-5" aria-hidden />
+        Je vorige mandjes
+      </h2>
+      <ul className="space-y-2">
+        {mandjes.map((m) => {
+          const s = statusVan(m.id, overdrachten);
+          const datum = new Date(m.created_at).toLocaleDateString("nl-BE", {
+            day: "numeric",
+            month: "long",
+          });
+          return (
+            <li key={m.id} className="paneel p-3">
+              <details className="group">
+                <summary className="flex min-h-12 cursor-pointer list-none flex-wrap items-center gap-x-2 text-base">
+                  <ChevronDown
+                    className="size-5 shrink-0 text-primary transition-transform group-open:rotate-180"
+                    aria-hidden
+                  />
+                  <strong>{datum}</strong>
+                  <span>
+                    {m.regels.length} {m.regels.length === 1 ? "product" : "producten"} · testtotaal{" "}
+                    {euroCent(m.totaal_cent)}
+                  </span>
+                  <span className="w-full text-[0.95rem] text-muted-foreground">
+                    {statusTekst(s.status, s.winkel)}
+                  </span>
+                </summary>
+                <ul className="mt-2 space-y-1 text-base">
+                  {m.regels.map((r) => (
+                    <li key={`${r.lijst}-${r.product}`}>
+                      {r.aantal} × {r.product}{" "}
+                      <span className="text-muted-foreground">(voor “{r.lijst}”)</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-[0.95rem] text-muted-foreground">
+                  Kenmerk {m.referentie} · testgegevens, niets besteld.
+                </p>
+              </details>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

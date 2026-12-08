@@ -24,6 +24,8 @@ export type Koppeling = {
 export type KoppelUitkomst = {
   gevonden: Koppeling[];
   nietGevonden: LijstRegel[];
+  /** M9-D: bij hoeveel regels antwoordde de winkel niet (fout, geen netwerk)? */
+  fouten?: number;
 };
 
 export async function koppelLijst(
@@ -32,17 +34,19 @@ export async function koppelLijst(
 ): Promise<KoppelUitkomst> {
   const gevonden: Koppeling[] = [];
   const nietGevonden: LijstRegel[] = [];
+  let fouten = 0;
   for (const regel of regels) {
     let voorstellen: ProductVoorstel[] = [];
     try {
       voorstellen = await provider.productVoorstellen(regel.name);
     } catch {
       voorstellen = [];
+      fouten += 1;
     }
     if (voorstellen.length) gevonden.push({ regel, voorstellen });
     else nietGevonden.push(regel);
   }
-  return { gevonden, nietGevonden };
+  return fouten ? { gevonden, nietGevonden, fouten } : { gevonden, nietGevonden };
 }
 
 /** Hoeveel verpakkingen voor wat je nodig hebt; 1 als het niet zeker te rekenen valt. */

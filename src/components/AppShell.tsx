@@ -295,8 +295,12 @@ export function AppShell({
               className="-ml-2 flex min-h-12 min-w-12 shrink-0 items-center justify-center gap-1.5 rounded-xl px-2 text-base font-semibold text-primary hover:bg-muted"
             >
               <ArrowLeft className="size-6 shrink-0" aria-hidden />
-              {/* Bij heel grote tekst alleen de pijl (A-021); de naam blijft voor schermlezers. */}
-              <span className={heelGroteTekst ? "sr-only" : "min-w-0 truncate"}>{t("Terug")}</span>
+              {/* Bij heel grote tekst alleen de pijl (A-021); de naam blijft voor schermlezers.
+                  Ook naast de compacte titel (na scrollen): met bel, Nieuw en Meer liep de kop
+                  anders 7 px uit op 412 px (M9-D, /budget). */}
+              <span className={heelGroteTekst || titelWeg ? "sr-only" : "min-w-0 truncate"}>
+                {t("Terug")}
+              </span>
             </button>
           ) : (
             <Link
