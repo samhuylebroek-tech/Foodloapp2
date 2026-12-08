@@ -55,5 +55,6 @@ export function naarFilters(s: Partial<Zoek>) {
   if (s.tot) f["tot"] = s.tot;
   if (s.groep) f["groupId"] = s.groep;
   if (s.sessie) f["sessionId"] = s.sessie;
-  return f as any;
+  // Elke beheerfunctie heeft een eigen invoertype; de server valideert de filters zelf.
+  return f as never;
 }
