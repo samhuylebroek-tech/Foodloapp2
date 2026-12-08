@@ -249,7 +249,7 @@ Gebouwd: Bewaren wacht niet meer op de sfeerfoto (BUG-238); rondgang als nieuwe 
 200 %-fixes; laad-, fout- en offlinestaat op Vandaag, Week, Recepten en Recept (BUG-239); WCAG 2.2 (2.4.11, 2.5.8,
 2.5.7, 3.3.7, toetsenbordrondgang); kleinere ingang en lui laden (PRESTATIES.md); staging-script voor 0009 → 0010 → 0027
 met runbook §1a (nooit tegen een echte dienst gedraaid); BUG-240 (volgorde verzameling) en BUG-241 (variatie A-010).
-Open: BUG-242 (laag, afkapping lijstnaam/taal op smalle schermen nakijken).
+BUG-242 opgelost (lijstnaam, keuzelijsten en taalkeuze breken niet meer af op 360 px bij 200 %). Geen bekende open bugs.
 
 Testresultaten (echte aantallen): tsc 0; vitest **132 bestanden / 1651** groen; build exit 0; lint-ratchet 0 ✗;
 PGlite **44/44**. E2E: telefoon 333 groen (na BUG-241; eerste run 332 + 1 rood), desktop 432, mobiel-360 62,

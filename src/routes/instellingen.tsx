@@ -229,7 +229,7 @@ function InstellingenPage() {
                   value={taal}
                   onChange={(e) => zetTaal(e.target.value)}
                   aria-describedby="taal-uitleg"
-                  className="h-14 w-full appearance-none rounded-2xl border-2 border-input bg-card pl-4 pr-12 text-base font-semibold focus-visible:border-primary"
+                  className="h-14 w-full appearance-none rounded-2xl border-2 border-input bg-card pl-4 pr-11 text-base font-semibold focus-visible:border-primary"
                 >
                   {TALEN.map((l) => (
                     <option key={l.code} value={l.code}>
@@ -239,7 +239,7 @@ function InstellingenPage() {
                 </select>
                 <ChevronDown
                   aria-hidden
-                  className="pointer-events-none absolute right-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
+                  className="pointer-events-none absolute right-3.5 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
                 />
               </div>
             </div>
