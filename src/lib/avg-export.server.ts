@@ -100,6 +100,9 @@ export const AVG_SECTIES = [
   "toestemmingen",
   "betaalgebeurtenissen",
   "berichten_van_foodlo",
+  // M9-D: voorstellen 0029 (winkels) en 0030 (eigen prijzen).
+  "mijn_winkels",
+  "mijn_prijzen",
 ] as const;
 
 /**
@@ -326,6 +329,16 @@ async function nieuweModules(db: Db, userId: string) {
     eigen("lid_koppelingen", "id, lid_id, status, created_at, beslist_op", "account_id"),
     eigen("lid_koppelingen", "id, lid_id, status, created_at, beslist_op", "voorgesteld_door"),
   ]);
+  const [mijnWinkels, mijnPrijzen] = await Promise.all([
+    eigen(
+      "stores",
+      "id, group_id, naam, keten, voorkeur, levering_cent, minimum_cent, categorie_volgorde, created_at",
+    ),
+    eigen(
+      "prijs_waarnemingen",
+      "id, group_id, product, winkel, prijs_cent, hoeveelheid, eenheid, waargenomen_op, bron",
+    ),
+  ]);
   const [makerAbos, makerBetalingen, makerPlan, blokkades] = await Promise.all([
     eigen("maker_abonnementen", "*", "fan_id"),
     eigen("maker_betalingen", "id, soort, bedrag_cent, btw_cent, test, created_at", "fan_id"),
@@ -372,6 +385,8 @@ async function nieuweModules(db: Db, userId: string) {
     betaalgebeurtenissen: betaalEvents,
     berichten_van_foodlo: berichten,
     gezinsprofiel_koppelingen: { aan_jou: koppelingenAan, door_jou: koppelingenDoor },
+    mijn_winkels: mijnWinkels,
+    mijn_prijzen: mijnPrijzen,
   };
 }
 

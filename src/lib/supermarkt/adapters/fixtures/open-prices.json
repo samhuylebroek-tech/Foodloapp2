@@ -1,0 +1,31 @@
+{
+  "_opmerking": "VERZONNEN testantwoord in de vorm van de Open Prices API (niet nagekeken tegen de live API; geen netwerk gebruikt).",
+  "items": [
+    {
+      "product_code": "5400000000001",
+      "product": { "product_name": "Choco met hazelnoot" },
+      "price": 3.49,
+      "currency": "EUR",
+      "price_per": "UNIT",
+      "date": "2026-10-02",
+      "location": { "osm_name": "Colruyt", "osm_address_city": "Gent" }
+    },
+    {
+      "product_code": "5400000000001",
+      "product": { "product_name": "Choco met hazelnoot" },
+      "price": 3.79,
+      "currency": "EUR",
+      "date": "2026-11-28",
+      "location": { "osm_name": "Delhaize" }
+    },
+    {
+      "product_code": "5400000000001",
+      "price": 4.1,
+      "currency": "CHF",
+      "date": "2026-11-01",
+      "location": { "osm_name": "Migros" }
+    },
+    { "product_code": "5400000000001", "price": -1, "currency": "EUR", "date": "2026-11-01" },
+    { "product_code": "5400000000001", "price": 2.99, "currency": "EUR", "date": "geen datum" }
+  ]
+}

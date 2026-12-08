@@ -102,6 +102,8 @@ export const GEGEVENS_REGISTER: readonly RegisterRegel[] = [
   r("pantry_items", "user_id", "bestaand"),
   r("restjes", "user_id", "0019"),
   r("budget_weken", "user_id", "0014"),
+  r("stores", "user_id", "0029"),
+  r("prijs_waarnemingen", "user_id", "0030"),
   r("planprofiel", "user_id", "0013"),
   r("suggestie_instellingen", "user_id", "0016"),
   r("recipes", "user_id", "bestaand"),

@@ -1,0 +1,14 @@
+{
+  "_opmerking": "VERZONNEN testantwoord in de vorm van de Open Food Facts API v2 (niet nagekeken tegen de live API; geen netwerk gebruikt).",
+  "code": "5400000000001",
+  "status": 1,
+  "product": {
+    "product_name": "Chocolate spread",
+    "product_name_nl": "Choco met hazelnoot",
+    "brands": "Testmerk",
+    "quantity": "400 g",
+    "allergens_tags": ["en:milk", "en:nuts", "en:soybeans"],
+    "traces_tags": ["en:gluten", "en:peanuts"],
+    "nutriscore_grade": "e"
+  }
+}

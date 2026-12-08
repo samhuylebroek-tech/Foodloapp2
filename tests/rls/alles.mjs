@@ -74,6 +74,8 @@ const ALLE_VOORSTELLEN = schrijf("alle-voorstellen.sql", [
   "0023_premium_beheer.up.sql",
   "0024_ai_gebruik_mandjes.up.sql",
   "0025_privacy_toestemmingen_rechten.up.sql",
+  "0029_winkels.up.sql",
+  "0030_prijs_waarnemingen.up.sql",
 ]);
 
 const gevallen = [
@@ -110,7 +112,7 @@ const gevallen = [
     "rls-gezin-privacy.mjs",
     ALLE_VOORSTELLEN,
     0,
-    "0002a + 0002 + 0004 + 0006 … 0025: alleen de voorraad",
+    "0002a + 0002 + 0004 + 0006 … 0025, 0029, 0030: alleen de voorraad",
   ],
   [
     "makers-community.mjs",
@@ -225,6 +227,12 @@ const gevallen = [
     null,
     0,
     "voorstel 0028 (A-035): servercheck leest ook persoonlijke_voeding van een lid met account (alleen waar/onwaar), serverklok voor bijgewerkt_op, heen+terug",
+  ],
+  [
+    "winkels-prijzen.mjs",
+    null,
+    0,
+    "voorstellen 0029 + 0030 (M9-D, BUG-087): winkels eigen + gezin (kijker leest, wijzigt niet), gedeelde afdelingsvolgorde, eigen prijzen nooit publiek, werkelijk uitgegeven, heen+terug+heen",
   ],
   [
     "account-verwijderen.mjs",
