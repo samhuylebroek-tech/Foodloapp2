@@ -420,7 +420,14 @@ function MijnRecepten({ maker }: { maker: Maker }) {
                   /^\d/.test(waarde) ? "text-3xl" : "text-xl leading-tight",
                 )}
               >
-                {waarde}
+                {/* "minder dan 5": "dan 5" blijft samen, nooit een losse "5" op een regel. */}
+                {/^minder dan \d+$/.test(waarde) ? (
+                  <>
+                    minder <span className="whitespace-nowrap">{waarde.slice(7)}</span>
+                  </>
+                ) : (
+                  waarde
+                )}
               </p>
               <p className="text-base text-muted-foreground">{label}</p>
             </li>

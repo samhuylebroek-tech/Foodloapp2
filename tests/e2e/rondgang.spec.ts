@@ -110,4 +110,23 @@ for (const thema of ["licht", "extra-duidelijk"] as const)
     await foto("vergelijken");
     await page.goto("/budget");
     await foto("budget");
+    // M9-F: de eigen makerpagina met statistiek (verzonnen maker; cijfers als testgegevens).
+    await fetch(`${NEP}/creators`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        id: "c9c9c9c9-0000-4000-8000-0000000000aa",
+        user_id: DEMO_USER_ID,
+        handle: "marie-kookt",
+        naam: "Marie kookt",
+        bio: "Desserts en Belgische klassiekers.",
+        specialisaties: [],
+        omslag_url: null,
+        avatar_url: null,
+        geverifieerd: false,
+        created_at: "2026-11-01T10:00:00Z",
+      }),
+    });
+    await page.goto("/maker");
+    await foto("makersstatistiek");
   });
