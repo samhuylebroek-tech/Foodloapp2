@@ -412,9 +412,13 @@ function weekKostVoorstel(ctx: AssistentContext): Voorstel {
   const link = { naar: "/budget" as const, tekst: "Open het budgetoverzicht" };
   const w = ctx.weekKost;
   if (!w)
-    return leegVoorstel(titel, "De kost van je week wordt nog berekend. Probeer zo dadelijk opnieuw.", {
-      link,
-    });
+    return leegVoorstel(
+      titel,
+      "De kost van je week wordt nog berekend. Probeer zo dadelijk opnieuw.",
+      {
+        link,
+      },
+    );
   if (!w.maaltijden)
     return leegVoorstel(
       titel,

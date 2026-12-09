@@ -216,7 +216,11 @@ describe("M9 C-01 (BUG-250): goedkoper-voorstel is nooit onveilig", () => {
     for (const a of ["gluten", "eieren", "melk", "noten", "pindas", "soja", "sesam", "vis"]) {
       const v = maakLijstSlimmer({ items, volgorde: V, veilig: veiligVoor([a]) });
       for (const x of v.verschillen)
-        if (x.soort === "goedkoper") expect(magVoorstellen({ title: x.naam, ingredienten: [x.naam] }, { allergieen: [a] }), `${a}: ${x.naam}`).toBe(true);
+        if (x.soort === "goedkoper")
+          expect(
+            magVoorstellen({ title: x.naam, ingredienten: [x.naam] }, { allergieen: [a] }),
+            `${a}: ${x.naam}`,
+          ).toBe(true);
     }
   });
 });

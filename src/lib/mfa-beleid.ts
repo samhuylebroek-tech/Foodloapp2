@@ -17,7 +17,9 @@ export const MFA_AFDWINGEN = false;
  * Noodroute als de eigenaar zich buitensluit: variabele weghalen of `mfa_required` uitzetten in
  * de databank (zie 2FA-HERSTELPLAN.md); de constante blijft `false` tot de eigenaar akkoord geeft.
  */
-export function mfaAfdwingen(env: Record<string, string | undefined> | undefined = leesEnv()): boolean {
+export function mfaAfdwingen(
+  env: Record<string, string | undefined> | undefined = leesEnv(),
+): boolean {
   return MFA_AFDWINGEN || env?.["FOODLO_MFA_AFDWINGEN"] === "aan";
 }
 

@@ -543,7 +543,8 @@ function planVerwijzingIn(
 export function weekKostVraag(tekst: string): boolean {
   if (/\b(?:goedkoper|goedkopere|goedkoop|maak|plan|vervang)\b/.test(tekst)) return false;
   if (!/\b(?:wat|hoeveel|hoe duur)\b/.test(tekst)) return false;
-  const kost = /\b(?:kost|kosten|kostte|duur|betaal|betalen|uitgeven|uitgegeven)\b|\bgeef (?:ik|we)\b.*\buit\b/;
+  const kost =
+    /\b(?:kost|kosten|kostte|duur|betaal|betalen|uitgeven|uitgegeven)\b|\bgeef (?:ik|we)\b.*\buit\b/;
   const week = /\b(?:week|weekmenu|weekbudget|budget)\b|\bgeef (?:ik|we)\b.*\buit\b/;
   return kost.test(tekst) && week.test(tekst);
 }

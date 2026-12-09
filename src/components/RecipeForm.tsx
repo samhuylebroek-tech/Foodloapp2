@@ -1366,7 +1366,14 @@ export function RecipeForm({
           ]);
           if (oud.data) {
             oudeLijstVorm = lijstVorm(
-              ((oudeIngredienten.data ?? []) as { name: string; quantity: number | null; unit: string | null; position?: number | null }[])
+              (
+                (oudeIngredienten.data ?? []) as {
+                  name: string;
+                  quantity: number | null;
+                  unit: string | null;
+                  position?: number | null;
+                }[]
+              )
                 .slice()
                 .sort((x, y) => (x.position ?? 0) - (y.position ?? 0)),
               (oud.data as { servings?: number | null }).servings,
