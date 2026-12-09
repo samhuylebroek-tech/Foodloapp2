@@ -375,3 +375,22 @@ describe("hulpjes", () => {
     expect(splitsProducten("kip, paprika en de rijst")).toEqual(["kip", "paprika", "rijst"]);
   });
 });
+
+describe("M9 C-10: wat kost mijn week?", () => {
+  const vraag = (zin: string) => {
+    const h = herkenVraag(zin, BASIS);
+    return h.ok && !isControle(h) ? h.opdracht.soort : null;
+  };
+  it("herkent vragen naar de kost van de week", () => {
+    expect(vraag("Wat kost mijn week?")).toBe("week-kost");
+    expect(vraag("hoeveel kost deze week")).toBe("week-kost");
+    expect(vraag("Hoeveel geef ik deze week uit?")).toBe("week-kost");
+    expect(vraag("wat kost ons weekmenu")).toBe("week-kost");
+    expect(vraag("hoe duur is mijn week")).toBe("week-kost");
+  });
+  it("verwart het niet met goedkoper maken of plannen", () => {
+    expect(vraag("Maak mijn week goedkoper")).not.toBe("week-kost");
+    expect(vraag("Plan volgende week goedkoop")).toBe("week-maken");
+    expect(vraag("Wat eten we vandaag?")).not.toBe("week-kost");
+  });
+});

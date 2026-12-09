@@ -12,8 +12,8 @@ export async function grootDuidelijk(page: Page) {
 }
 
 /**
- * Elementen in de inhoud (main) die buiten het scherm uitsteken. De vaste navigatiebalk telt niet
- * mee: die is bij 200 % al breder dan een telefoon (bestaand, los van M9-D; zie BUG-REGISTER).
+ * Elementen in de inhoud (main) die buiten het scherm uitsteken. De kop en de onderbalk worden
+ * apart gemeten in `scenario-onderbalk-200.spec.ts` (BUG-247, opgelost in M9-C).
  */
 export async function inhoudTeBreed(page: Page) {
   return page.evaluate(() => {

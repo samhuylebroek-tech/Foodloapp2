@@ -5,6 +5,7 @@ import {
   kostVan,
   leesBedrag,
   schatGerecht,
+  schatLijst,
   schatWeek,
   SCHATTING,
   type PrijsBron,
@@ -104,5 +105,26 @@ describe("budget: oordeel en notatie", () => {
     expect(leesBedrag("0")).toBeNull();
     expect(leesBedrag("veel")).toBeNull();
     expect(leesBedrag("99999")).toBeNull();
+  });
+});
+
+describe("M9 C-01 (BUG-252): totaal hangt niet af van de volgorde", () => {
+  it("schatLijst geeft hetzelfde totaal in elke volgorde (vroeger € 3,18 of € 3,19)", () => {
+    const a = { name: "mosterd", quantity: 1.5, unit: "el" };
+    const b = { name: "boter", quantity: 22.5, unit: "g" };
+    const c = { name: "frietaardappelen", quantity: 1.13, unit: "kg" };
+    const volgordes = [
+      [a, b, c],
+      [a, c, b],
+      [b, a, c],
+      [b, c, a],
+      [c, a, b],
+      [c, b, a],
+    ];
+    const totalen = new Set(volgordes.map((v) => schatLijst(v).totaal));
+    expect([...totalen]).toEqual([3.19]);
+    // schatWeek en schatGerecht tellen op dezelfde manier op.
+    const gerecht = new Set(volgordes.map((v) => schatGerecht(v).totaal));
+    expect(gerecht.size).toBe(1);
   });
 });

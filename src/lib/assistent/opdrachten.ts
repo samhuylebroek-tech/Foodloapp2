@@ -67,6 +67,8 @@ export type Opdracht =
   | { soort: "plan-recept"; receptId: string; datum: string }
   /** Een goedkoper gerecht dan dit recept. */
   | { soort: "goedkoper-alternatief"; zoek: string; receptId?: string | undefined }
+  /** M9 C-10: "Wat kost mijn week?" — zelfde getal en label als Week (WeekBudget). */
+  | { soort: "week-kost" }
   /** Past dit recept voor iedereen in het gezin? */
   | { soort: "past-gezin"; zoek: string; receptId?: string | undefined }
   /** Iets onthouden in je voorkeuren (na bevestiging). */
@@ -594,6 +596,8 @@ export function omschrijf(o: Opdracht, dagNaam: (datum: string) => string): stri
       return `Een recept inplannen voor ${dagNaam(o.datum)}`;
     case "goedkoper-alternatief":
       return `Iets goedkopers dan ${o.zoek || "dit recept"}`;
+    case "week-kost":
+      return "Wat je week kost";
     case "past-gezin":
       return `Past ${o.zoek || "dit recept"} voor iedereen?`;
     case "voorkeur":

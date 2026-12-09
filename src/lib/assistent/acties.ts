@@ -12,6 +12,14 @@
  */
 import { allergenenIn, trefferRegel } from "@/lib/allergenen";
 import { bekendeKost, euro } from "@/lib/budget";
+import {
+  WEEK_HERKOMST,
+  weekKostBron,
+  weekKostKop,
+  weekKostOordeel,
+  type WeekKost,
+} from "@/lib/budget-week";
+import type { PrijsHerkomst } from "@/lib/prijzen/herkomst";
 import type { HuishoudenLid, LidVoeding } from "@/lib/gezin-veiligheid";
 import { toegelaten } from "@/lib/intelligentie/voorstel";
 import {
@@ -103,6 +111,11 @@ export type AssistentContext = {
   extra?: readonly PlanKandidaat[] | undefined;
   /** M3: de bereidingsstappen per eigen recept (om te waarschuwen bij aanpassen). */
   stappen?: Readonly<Record<string, readonly string[]>> | undefined;
+  /**
+   * M9 C-10: de geschatte kost van deze week (zelfde bron als WeekBudget: `schatWeek`), of null
+   * zolang ze niet geladen is.
+   */
+  weekKost?: (WeekKost & { budget: number | null }) | null | undefined;
   /** M3: wat je al bewaard hebt in je voorkeuren (vermijden, weekdaggewoontes). */
   voorkeuren?:
     | {
@@ -190,7 +203,9 @@ export type Voorstel = {
   /** M3: recepten buiten je kookboek die eerst als kopie bewaard worden. */
   kopieer?: PlanKandidaat[] | undefined;
   /** M3: een plek in de app om naartoe te gaan (bv. Mijn allergieën). */
-  link?: { naar: "/mijn-voeding" | "/mijn-keuken"; tekst: string } | undefined;
+  link?: { naar: "/mijn-voeding" | "/mijn-keuken" | "/budget"; tekst: string } | undefined;
+  /** M9 C-10: het prijslabel bij een bedrag in het antwoord (zelfde label als op Week). */
+  prijs?: PrijsHerkomst | undefined;
   /** M3: de veiligheidscontrole hield dit tegen (ook na een taalmodel). */
   geblokkeerd?: boolean | undefined;
 };
@@ -386,6 +401,28 @@ function leegVoorstel(titel: string, leeg: string, extra: Partial<Voorstel> = {}
     leeg,
     ...extra,
   };
+}
+
+/**
+ * M9 C-10: "Wat kost mijn week?" — dezelfde zinnen en hetzelfde label als het Week-scherm
+ * (`budget-week.ts`), zodat de assistent nooit een ander getal noemt. Verandert niets.
+ */
+function weekKostVoorstel(ctx: AssistentContext): Voorstel {
+  const titel = "Wat kost je week?";
+  const link = { naar: "/budget" as const, tekst: "Open het budgetoverzicht" };
+  const w = ctx.weekKost;
+  if (!w)
+    return leegVoorstel(titel, "De kost van je week wordt nog berekend. Probeer zo dadelijk opnieuw.", {
+      link,
+    });
+  if (!w.maaltijden)
+    return leegVoorstel(
+      titel,
+      "Er staat deze week nog niets in je weekmenu, dus er is nog geen kost. Plan eerst een paar maaltijden.",
+      { link },
+    );
+  const delen = [weekKostKop(w, w.budget) + ".", weekKostOordeel(w, w.budget), weekKostBron(w)];
+  return leegVoorstel(titel, delen.filter(Boolean).join(" "), { link, prijs: WEEK_HERKOMST });
 }
 
 /** Beste veilige gerecht voor één dag (zelfde filters en score als "Stel mijn week samen"). */
@@ -1780,6 +1817,8 @@ export function maakActieVoorstel(o: Opdracht, ctx: AssistentContext): Voorstel 
       return planRecept(ctx, o);
     case "goedkoper-alternatief":
       return goedkoperAlternatief(ctx, o);
+    case "week-kost":
+      return weekKostVoorstel(ctx);
     case "past-gezin":
       return pastGezin(ctx, o);
     case "voorkeur":

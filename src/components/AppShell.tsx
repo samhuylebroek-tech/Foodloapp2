@@ -384,7 +384,12 @@ export function AppShell({
               {/* Pictogram in px: groeit niet mee met grote tekst (BUG-126); het label wel. */}
               <Plus className="size-[24px] min-[400px]:size-5" aria-hidden />
               {/* Smalle telefoon (< 400 px): alleen het plusteken, anders past de kop niet. */}
-              <span className="hidden min-[400px]:inline">{t("Nieuw")}</span>
+              {/* BUG-247: bij heel grote tekst (200 %) alleen het pictogram; met "Nieuw" en "Meer"
+                  als woord werd de kop ± 500 px breed op 412 px en schoof de hele pagina (en de
+                  onderbalk) opzij. De naam blijft voor schermlezers (aria-label). */}
+              <span className={heelGroteTekst ? "sr-only" : "hidden min-[400px]:inline"}>
+                {t("Nieuw")}
+              </span>
             </button>
             <Link
               to="/meer"
@@ -399,7 +404,9 @@ export function AppShell({
               )}
             >
               <CircleUserRound className="size-[24px] min-[400px]:size-6" aria-hidden />
-              <span className="hidden min-[400px]:inline">{t("Meer")}</span>
+              <span className={heelGroteTekst ? "sr-only" : "hidden min-[400px]:inline"}>
+                {t("Meer")}
+              </span>
             </Link>
           </div>
         </div>

@@ -476,6 +476,20 @@ export function lijstBijsturen(opts: {
     else geraakt.set(sleutel, { naam, familie, erbij: isErbij });
   }
 
+  // M9 C-01 (BUG-251): hetzelfde gerecht erbij én weg = opnieuw berekend (porties of recept
+  // aangepast). Producten die op de lijst aan dat gerecht hangen maar die het gerecht niet meer
+  // gebruikt ("boter" vervangen door "olijfolie"), worden ook herbekeken: nergens meer nodig → eraf;
+  // nog nodig voor een ander gerecht → alleen dat tekort (nooit meer dan er stond).
+  const herberekend = new Set([...erbij].filter((id) => eruit.has(id)));
+  for (const i of opts.lijst) {
+    if (i.checked || !i.recipe_id || !herberekend.has(i.recipe_id)) continue;
+    const naam = i.name.trim();
+    if (!naam || isBasis(naam)) continue;
+    const familie = familieVan(i.unit);
+    const sleutel = productSleutel(naam, i.unit, familie);
+    if (!geraakt.has(sleutel)) geraakt.set(sleutel, { naam, familie, erbij: false });
+  }
+
   const behandeld = new Set<string>();
   const maatVan = (i: LijstItem) => naarMaat(i.quantity ?? null, i.unit);
   for (const [sleutel, p] of geraakt) {
@@ -546,9 +560,10 @@ export function lijstBijsturen(opts: {
 
   // Regels van een weggehaald gerecht die nergens meer bij horen (bv. recept intussen aangepast).
   const gepland = new Set([...komend.map((p) => p.recipe_id), ...(opts.nogGepland ?? [])]);
+  // M9 C-01: ook een opnieuw berekend gerecht dat gepland blijft (zie `herberekend` hierboven).
   for (const i of opts.lijst) {
     if (i.checked || behandeld.has(i.id) || !i.recipe_id || !eruit.has(i.recipe_id)) continue;
-    if (gepland.has(i.recipe_id)) continue;
+    if (gepland.has(i.recipe_id) && !herberekend.has(i.recipe_id)) continue;
     if ([...behoeften.values()].some((b) => zelfdeProduct(i.name, b.naam))) continue;
     uit.weg.push(i);
   }

@@ -9,6 +9,7 @@ import {
   type LijstRij,
 } from "./lijst-slimmer";
 import { ketenVan, volgordeVoorWinkel } from "./supermarkt/indeling";
+import { magVoorstellen } from "./veiligheid";
 
 const rij = (
   id: string,
@@ -190,5 +191,32 @@ describe("boodschappen-agent: uitvoeren en één keer ongedaan maken", () => {
     const v = maakLijstSlimmer({ items: [rij("a", "brood", 1)], volgorde: V });
     expect(v.verschillen).toEqual([]);
     expect(samenvatting([])).toBe("Niets veranderd.");
+  });
+});
+
+describe("M9 C-01 (BUG-250): goedkoper-voorstel is nooit onveilig", () => {
+  const veiligVoor = (allergieen: string[]) => (naam: string) =>
+    magVoorstellen({ title: naam, ingredienten: [naam] }, { allergieen });
+  const items = [
+    rij("a", "parmezaan", 200, "g"),
+    rij("b", "pijnboompitten", 100, "g"),
+    rij("c", "olijfolie", 1, "l"),
+  ];
+  it("eiallergie: geen Grana Padano (lysozym uit ei) in plaats van parmezaan", () => {
+    const v = maakLijstSlimmer({ items, volgorde: V, veilig: veiligVoor(["eieren"]) });
+    const namen = v.verschillen.flatMap((x) => (x.soort === "goedkoper" ? [x.naam] : []));
+    expect(namen).not.toContain("Grana Padano");
+  });
+  it("zonder allergie blijft het voorstel bestaan (geen gedrag weg)", () => {
+    const v = maakLijstSlimmer({ items, volgorde: V, veilig: veiligVoor([]) });
+    const namen = v.verschillen.flatMap((x) => (x.soort === "goedkoper" ? [x.naam] : []));
+    expect(namen).toContain("Grana Padano");
+  });
+  it("voor elke allergie: geen enkel goedkoper-voorstel bevat dat allergeen", () => {
+    for (const a of ["gluten", "eieren", "melk", "noten", "pindas", "soja", "sesam", "vis"]) {
+      const v = maakLijstSlimmer({ items, volgorde: V, veilig: veiligVoor([a]) });
+      for (const x of v.verschillen)
+        if (x.soort === "goedkoper") expect(magVoorstellen({ title: x.naam, ingredienten: [x.naam] }, { allergieen: [a] }), `${a}: ${x.naam}`).toBe(true);
+    }
   });
 });

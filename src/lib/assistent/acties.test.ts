@@ -570,3 +570,44 @@ describe("A-032/A-033: antwoorden die niets veranderen", () => {
     expect(v.ideeen?.[0]?.id).toBe("stoof");
   });
 });
+
+describe("M9 C-10: wat kost je week (zelfde getal en label als Week)", () => {
+  // euro() zet een vaste spatie tussen € en het bedrag.
+  const gewoon = (t: string | undefined) => (t ?? "").replace(/\u00a0/g, " ");
+  it("noemt het bedrag uit de weekschatting, met budget, bron en label Schatting", () => {
+    const v = maakActieVoorstel(
+      { soort: "week-kost" },
+      context({ weekKost: { totaal: 42.1, maaltijden: 5, nietGeschat: 1, budget: 60 } }),
+    );
+    expect(gewoon(v.leeg)).toContain("Geschatte kost: € 42,10 van € 60,00.");
+    expect(gewoon(v.leeg)).toContain("Nog ongeveer € 17,90 over deze week.");
+    expect(gewoon(v.leeg)).toContain(
+      "Schatting met vaste richtprijzen, geen winkelprijzen; 1 maaltijd niet geschat.",
+    );
+    expect(v.prijs).toEqual({ soort: "geschat", bron: "richtprijs" });
+    expect(v.link?.naar).toBe("/budget");
+    expect(v.stappen).toEqual([]);
+  });
+  it("boven budget, zonder budget, lege week en nog niet geladen", () => {
+    const over = maakActieVoorstel(
+      { soort: "week-kost" },
+      context({ weekKost: { totaal: 80, maaltijden: 7, nietGeschat: 0, budget: 60 } }),
+    );
+    expect(gewoon(over.leeg)).toContain("Je zit € 20,00 boven je weekbudget.");
+    const geen = maakActieVoorstel(
+      { soort: "week-kost" },
+      context({ weekKost: { totaal: 30, maaltijden: 3, nietGeschat: 0, budget: null } }),
+    );
+    expect(gewoon(geen.leeg)).toBe(
+      "Geschatte kost: € 30,00. Schatting met vaste richtprijzen, geen winkelprijzen.",
+    );
+    const leeg = maakActieVoorstel(
+      { soort: "week-kost" },
+      context({ weekKost: { totaal: 0, maaltijden: 0, nietGeschat: 0, budget: 60 } }),
+    );
+    expect(leeg.leeg).toMatch(/nog niets in je weekmenu/);
+    expect(leeg.prijs).toBeUndefined();
+    const laden = maakActieVoorstel({ soort: "week-kost" }, context({ weekKost: null }));
+    expect(laden.leeg).toMatch(/nog berekend/);
+  });
+});

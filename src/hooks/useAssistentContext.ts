@@ -13,6 +13,7 @@ import { usePlanProfiel } from "@/hooks/usePlanProfiel";
 import { useAanvulKandidaten, useKandidaten, usePlannerGegevens } from "@/hooks/usePlannerGegevens";
 import { useVoorstelEters } from "@/hooks/useVoorstelEters";
 import { useWeekbudget } from "@/hooks/useWeekbudget";
+import { useWeekKost } from "@/hooks/useWeekKost";
 import type { AssistentContext, MenuRij } from "@/lib/assistent/acties";
 import { vatSamen } from "@/lib/intelligentie/geschiedenis";
 import { nietTonenLijst } from "@/lib/intelligentie/niet-nu";
@@ -55,6 +56,9 @@ export function useAssistentContext() {
     !!user && g.klaar,
   );
   const restjes = useRestjes();
+  // M9 C-10: zelfde weekschatting als het Week-scherm, voor "wat kost mijn week?".
+  const wk = useWeekKost();
+  const wkSleutel = wk ? `${wk.totaal}|${wk.maaltijden}|${wk.nietGeschat}` : "";
   const { data: ruw, isSuccess: menuKlaar } = useQuery({
     queryKey: [ASSISTENT_MENU, user?.id, vandaag],
     enabled: !!user,
@@ -150,6 +154,7 @@ export function useAssistentContext() {
       extra: aanvul.kandidaten,
       stappen: Object.fromEntries(g.recepten.map((r) => [r.id, r.instructions ?? []])),
       voorkeuren: { vermijd: weekmenu.vermijd ?? "", perDag: weekmenu.perDag ?? {} },
+      weekKost: wk ? { ...wk, budget: budget ?? null } : null,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
@@ -174,6 +179,7 @@ export function useAssistentContext() {
     weekmenu.perDag,
     restjes,
     aanvul.kandidaten,
+    wkSleutel,
   ]);
 
   return { ctx, nietLeesbaar, eters, budget, regels: g.regels, recepten: g.recepten };

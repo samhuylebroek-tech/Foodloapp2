@@ -121,3 +121,13 @@ describe("geen vals alarm door woorddelen (A-019)", () => {
     expect(allergenenIn(["havermout"], ["sulfiet"])).toEqual([]);
   });
 });
+
+describe("M9 C-01 (BUG-250): Grana Padano", () => {
+  it("bevat melk, en lysozym uit ei (kan eieren bevatten)", () => {
+    expect(allergenenIn(["Grana Padano"], ["melk"]).map((t) => t.id)).toEqual(["melk"]);
+    expect(allergenenIn(["geraspte grana padano"], ["eieren"]).map((t) => t.id)).toEqual([
+      "eieren",
+    ]);
+    expect(allergenenIn(["Parmigiano Reggiano"], ["melk"]).map((t) => t.id)).toEqual(["melk"]);
+  });
+});

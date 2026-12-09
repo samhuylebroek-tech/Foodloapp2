@@ -253,3 +253,86 @@ describe("telbare dingen", () => {
     expect(c.nieuw.find((n) => n.naam === "tomaten")?.quantity).toBe(2);
   });
 });
+
+describe("M9 C-01: recept aangepast terwijl het gepland blijft", () => {
+  it("ingrediënt vervangen: oud product eraf, nieuw erbij, eigen regel blijft", () => {
+    // Pasta gebruikte eerst "boter"; nu "olijfolie" (zelfde gerecht, nog altijd gepland).
+    const lijst: LijstRegel[] = [
+      { id: "1", name: "spaghetti", quantity: 400, unit: "g", checked: false, recipe_id: "pasta" },
+      { id: "2", name: "tomaten", quantity: 4, unit: "", checked: false, recipe_id: "pasta" },
+      { id: "3", name: "boter", quantity: 50, unit: "g", checked: false, recipe_id: "pasta" },
+      { id: "4", name: "koffie", quantity: 1, unit: "", checked: false, recipe_id: null },
+    ];
+    const nieuw = [
+      ...ingredienten,
+      { recipe_id: "pasta", name: "olijfolie", quantity: 3, unit: "el" },
+    ];
+    const b = lijstBijsturen({
+      plan: [maal("pasta")],
+      recepten,
+      ingredienten: nieuw,
+      voorraad: [],
+      lijst,
+      vanaf: vandaag,
+      toegevoegd: ["pasta"],
+      weggehaald: ["pasta"],
+    });
+    const na = pasToe(lijst, b);
+    expect(regel(na, "boter")).toEqual([]);
+    expect(regel(na, "olijfolie")).toHaveLength(1);
+    expect(regel(na, "koffie")).toHaveLength(1);
+    expect(regel(na, "spaghetti")[0]!.quantity).toBe(400);
+    // Idempotent: nog eens bijsturen verandert niets meer.
+    const opnieuw = lijstBijsturen({
+      plan: [maal("pasta")],
+      recepten,
+      ingredienten: nieuw,
+      voorraad: [],
+      lijst: na,
+      vanaf: vandaag,
+      toegevoegd: ["pasta"],
+      weggehaald: ["pasta"],
+    });
+    expect(opnieuw).toEqual({ nieuw: [], bijwerken: [], weg: [] });
+  });
+
+  it("alleen weggehaald terwijl het gerecht nog gepland is: oude regel blijft (gedrag ongewijzigd)", () => {
+    const lijst: LijstRegel[] = [
+      { id: "3", name: "boter", quantity: 50, unit: "g", checked: false, recipe_id: "pasta" },
+    ];
+    const b = stuur([maal("pasta"), maal("pasta", "2026-11-10")], lijst, [], ["pasta"]);
+    expect(b.weg.map((w) => w.id)).not.toContain("3");
+  });
+});
+
+describe("M9 C-01 (BUG-251): vervangen product dat een ander gerecht ook nodig heeft", () => {
+  it("boter van pasta en lasagne samen: pasta gebruikt geen boter meer → alleen nog die van de lasagne", () => {
+    const ingr = [
+      { recipe_id: "pasta", name: "spaghetti", quantity: 400, unit: "g" },
+      { recipe_id: "pasta", name: "olijfolie", quantity: 3, unit: "el" },
+      { recipe_id: "lasagne", name: "gehakt", quantity: 0.5, unit: "kg" },
+      { recipe_id: "lasagne", name: "boter", quantity: 40, unit: "g" },
+    ];
+    const lijst: LijstRegel[] = [
+      { id: "1", name: "spaghetti", quantity: 400, unit: "g", checked: false, recipe_id: "pasta" },
+      { id: "2", name: "boter", quantity: 70, unit: "g", checked: false, recipe_id: "pasta" },
+      { id: "3", name: "gehakt", quantity: 500, unit: "g", checked: false, recipe_id: "lasagne" },
+    ];
+    const b = lijstBijsturen({
+      plan: [maal("pasta"), maal("lasagne", "2026-11-10")],
+      recepten,
+      ingredienten: ingr,
+      voorraad: [],
+      lijst,
+      vanaf: vandaag,
+      toegevoegd: ["pasta"],
+      weggehaald: ["pasta"],
+    });
+    const na = pasToe(lijst, b);
+    expect(regel(na, "boter")).toEqual([
+      expect.objectContaining({ quantity: 40, recipe_id: "lasagne" }),
+    ]);
+    expect(regel(na, "olijfolie")).toHaveLength(1);
+    expect(regel(na, "gehakt")[0]!.quantity).toBe(500);
+  });
+});

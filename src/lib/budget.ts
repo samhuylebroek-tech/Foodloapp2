@@ -274,6 +274,15 @@ export type GerechtKost = {
   dekking: number;
 };
 
+/**
+ * M9 C-01 (BUG-252): optellen in hele tienduizendsten van een euro, zodat het totaal niet afhangt
+ * van de volgorde van de regels (zwevende komma: 5,285 kon als 5,28 of 5,29 afgerond worden,
+ * waardoor Lijst en een ander scherm met dezelfde regels 1 cent verschilden).
+ */
+const FIJN = 10_000;
+const fijn = (k: number) => Math.round(k * FIJN);
+const naarCent = (fijnTotaal: number) => Math.round(fijnTotaal / 100) / 100;
+
 export function schatGerecht(
   ingredienten: readonly { name: string; quantity: number | null; unit: string }[],
   factor = 1,
@@ -287,10 +296,10 @@ export function schatGerecht(
     telt += 1;
     const k = kostVan(i, factor, bron);
     if (k === null) onbekend.push(i.name);
-    else totaal += k;
+    else totaal += fijn(k);
   }
   return {
-    totaal: Math.round(totaal * 100) / 100,
+    totaal: naarCent(totaal),
     onbekend,
     dekking: telt ? (telt - onbekend.length) / telt : 0,
   };
@@ -346,9 +355,9 @@ export function schatWeek(
     const ingr = p.recipe_id ? ingredientenPerRecept[p.recipe_id] : undefined;
     const k = bekendeKost(kostMaaltijd(ingr, p.servings, p.personen, bron));
     if (k === null) nietGeschat += 1;
-    else totaal += k;
+    else totaal += fijn(k);
   }
-  return { totaal: Math.round(totaal * 100) / 100, maaltijden, nietGeschat };
+  return { totaal: naarCent(totaal), maaltijden, nietGeschat };
 }
 
 /**
@@ -372,11 +381,11 @@ export function schatLijst(
     const k = kostVan({ name: i.name, quantity: i.quantity, unit: i.unit ?? "" }, 1, bron);
     if (k === null) zonderPrijs += 1;
     else {
-      totaal += k;
+      totaal += fijn(k);
       geschat += 1;
     }
   }
-  return { totaal: Math.round(totaal * 100) / 100, geschat, zonderPrijs };
+  return { totaal: naarCent(totaal), geschat, zonderPrijs };
 }
 
 /** M9-D: zelfde totaal als `schatLijst`, plus het label van dat totaal (nooit "actueel" als er iets ontbreekt). */
