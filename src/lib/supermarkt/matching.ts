@@ -149,7 +149,7 @@ export function eenheidsprijsTekst(e: Eenheidsprijs): string {
     maximumFractionDigits: 2,
   });
   const per = e.per === "kg" ? "kilo" : e.per === "l" ? "liter" : "stuk";
-  return `€ ${bedrag} per ${per}`;
+  return `€\u00a0${bedrag} per ${per}`;
 }
 
 /** "200 g over" of "" als er niets (of niets te rekenen) over blijft. */
