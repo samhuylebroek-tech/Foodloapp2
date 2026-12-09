@@ -178,3 +178,25 @@ toestemming kan (C-09 app-code) mag naar voren als de hoofdsessie dat wil. Het f
 - **Groot lijstbestand**: wijzigingen in `boodschappen.tsx` botsen makkelijk met Lovable-synchronisatie; daarom
   eerst opsplitsen zonder gedragswijziging (C-08), met de bestaande specs als vangnet.
 - **Nieuwe tabellen** maken de afstand demo ↔ productie nog groter zolang staging er niet is.
+
+## 6. Stand na M9-F en M9-G (9 december 2026)
+Volledige uitkomsten per scenario: `ACCEPTATIE-M9.md`. Bugs: BUG-254 … BUG-258.
+
+| ID | Stand | Bewijs |
+|---|---|---|
+| F-01 | **Af** — /budget, /vergelijken, makersstatistiek, vorige weken, meerdere weken, mandje/export: axe zonder ernstige fouten (licht + Extra duidelijk 200 %), geen horizontale scroll op 360/390 px, doelen ≥ 44 px, focus zichtbaar en niet bedekt. Gevonden: BUG-254, 255, 257 (opgelost) | `a11y-m9.spec.ts` (4 tests; mobiel-390 en desktop) |
+| F-02 | **Af** — lijst kopiëren/meenemen offline (ook alleen toetsenbord), vergelijken zegt offline "laatst bekende prijzen" | `a11y-m9` (F-02/F-03), `scenario-10-fouten` |
+| F-03 | **Af waar emuleerbaar** — manifest, iconen, service worker + offline-scherm, offline afvinken en herstel, delen (nagebootst deelmenu, kopiëren als terugval), share target. Echte toestellen/camera = G | `scenario-09-mobiel.spec.ts` (4 tests) |
+| F-04 | **Af** — ingang 236,9 kB gzip (M7: 236,3 kB; grens +5 kB) | `node scripts/bundelmeting.mjs` exit 0 |
+| F-05 | **G** — iOS-shell, echte toestellen, schermlezer | beslissing eigenaar |
+| G-01 | **A** | `scenario-01-nieuwe-gebruiker.spec.ts` |
+| G-02 | **A** (richt-/testprijzen gelabeld) | `scenario-02-budget.spec.ts` |
+| G-03 | **D** tot de overdracht; officiële checkout = G | `scenario-03-online.spec.ts` |
+| G-04 | **B** (app-code af; account na 0029/0030) | `scenario-04-vergelijken.spec.ts` |
+| G-05 | **A** in de demo; `zoek_gebruiker`/`nodig_gezinslid`/`accepteer_gezin` alleen nagebootst (niet in de repo-migraties) | `scenario-05-gezin.spec.ts` |
+| G-06 | **A** in de demo (na 0008/0021/0031); betaalde abonnementen = G | `scenario-06-creator.spec.ts`, `creator-m9.spec.ts` |
+| G-07 | **A** | `scenario-07-voorraad.spec.ts` |
+| G-08 | **A** — PGlite (alle voorstellen samen) + E2E in de schermen (strikte nabootsing, met negatieve controle) | `tests/rls/acceptatie-08.mjs`, `scenario-08-privacy.spec.ts` |
+| G-09 | **A waar emuleerbaar**, rest G | `scenario-09-mobiel.spec.ts` |
+| G-10 | **A** | `scenario-10-fouten.spec.ts` |
+| G-11 | **Af** — zie `ACCEPTATIE-M9.md` §3 (echte aantallen en exitcodes) | — |

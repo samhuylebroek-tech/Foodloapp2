@@ -350,3 +350,20 @@ De rijen hierboven zijn de meting van 8 december. Wat sindsdien veranderde (code
 **Bekend gat:** een gekopieerd gesponsord recept (kopie in je eigen kookboek) draagt het label niet meer, omdat de
 kopie een nieuw recept-id heeft. "Vind ik leuk" bestaat niet apart: community "gemaakt" + reacties (0021) met
 moderatie dekken dat; een aparte like is een beslissing voor de eigenaar.
+
+## 7. Stand na M9-F en M9-G (9 december 2026)
+Details per scenario en de volledige regressie: `ACCEPTATIE-M9.md`.
+
+| ID | Wat | St. | Prod. | Bewijs |
+|---|---|---|---|---|
+| Scenario 1 | Nieuwe gebruiker A–Z op een lege databank (registreren → eerste week allergieveilig → eigen recept → Week → lijst → afvinken → koken → sterren) | A | ja | `scenario-01-nieuwe-gebruiker.spec.ts` (4 projecten) |
+| Scenario 5 | Gezin: uitnodigen, aannemen, gezinsmenu, taak, lijst sync, allergieveilig koken | A (demo) | ja; uitnodig-functies niet in repo-migraties (G) | `scenario-05-gezin.spec.ts` |
+| Scenario 6 | Creator van beide kanten: publiceren, video, goedkeuren/afwijzen met reden, Volgen, Volgend-feed, statistiek | A (demo) | na 0008/0021/0031 | `scenario-06-creator.spec.ts` |
+| Scenario 7 | Voorraad en verspilling in één keten | A | ja | `scenario-07-voorraad.spec.ts` |
+| Scenario 8 | Privacy in de schermen (B ziet niets van A), naast PGlite | A | — | `scenario-08-privacy.spec.ts` (+ negatieve controle), `acceptatie-08.mjs` |
+| Scenario 9 | Mobiel: PWA, offline/herstel, delen/kopiëren, share target | A (emulatie) / G (toestellen) | ja | `scenario-09-mobiel.spec.ts` |
+| F-01..F-04 | Toegankelijkheid en mobiel voor de nieuwe M9-schermen; bundel | A | ja | `a11y-m9.spec.ts`, bundelmeting |
+| F-05 | iOS, echte toestellen, schermlezer | G | — | — |
+| BUG-254 | Focus terug na "Lijst meenemen" | A | ja | `a11y-m9.spec.ts` |
+| BUG-255/257 | Makerlinks 44 px; "minder dan 5" zonder losse "5" | A | ja | `a11y-m9.spec.ts`, schermen `m9fg` |
+| Testomgeving | Nep-Supabase: opt-in strikte leesregels (`/__privacy`), gezin-uitnodigfuncties nagebootst (BUG-256) | — | — | `scenario-05`, `scenario-08` |
