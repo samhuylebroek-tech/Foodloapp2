@@ -2,11 +2,11 @@
  * Supermarkt-adapter (MODULE_DESIGNS §9: `WinkelAanbieder`). Doel: nieuwe winkels of partners
  * zonder code in de schermen.
  *
- * Bewuste keuze (werkstroom F): het **bestaande gedrag blijft exact zoals het is**. De schermen
- * (Lijst, winkelmodus, winkelideeën, winkelvolgorde) roepen nog steeds rechtstreeks
- * `winkelvolgorde.ts`, `winkel-afdelingen.ts` en `categorie.ts` aan. Die aanroepen omzetten naar
- * deze interface raakt vier drukke schermen tegelijk; dat gebeurt pas samen met de eerste echte
- * partner (en "In welke winkel?", BUG-087). Tot dan:
+ * Bewuste keuze (werkstroom F): het **bestaande gedrag blijft exact zoals het is**.
+ * M9 D-06: de Lijst (groepering per afdeling), de winkelmodus (krijgt diezelfde groepen) en
+ * "Maak mijn lijst slimmer" (winkelvolgorde bewaren) lopen via deze interface: één bron.
+ * Winkelideeën, het mandje en de gedeelde volgorde lezen nog rechtstreeks `winkel-afdelingen.ts`
+ * en `winkelvolgorde.ts`; die volgen samen met de eerste echte partner (BUG-087). Verder:
  *
  * - `LokaleSupermarkt` is een dunne laag over precies dezelfde functies (getest: zelfde uitkomst);
  * - `TestSupermarktProvider` toont hoe een partner productvoorstellen en prijzen zou leveren,
@@ -62,8 +62,11 @@ export interface SupermarktProvider {
   /** Volgorde van de lijstcategorieën in deze winkel. */
   volgorde(): CategorieId[];
   bewaarVolgorde(volgorde: CategorieId[]): void;
-  /** In welke categorie hoort dit product (met de correcties van de gebruiker)? */
-  categorie(naam: string): CategorieId;
+  /**
+   * In welke categorie hoort dit product (met de correcties van de gebruiker)? Een scherm dat de
+   * correcties al in zijn staat heeft (net gewijzigd), geeft die mee; anders leest de winkel ze.
+   */
+  categorie(naam: string, correcties?: Record<string, CategorieId>): CategorieId;
   /** Optioneel: producten bij een ingrediënt (partner). Lokaal: geen. */
   productVoorstellen(ingredient: string): Promise<ProductVoorstel[]>;
   /** Optioneel: prijzen voor de budgetschatting. Lokaal: geen (de budgettabel blijft gelden). */
@@ -107,8 +110,8 @@ export class LokaleSupermarkt implements SupermarktProvider {
   bewaarVolgorde(volgorde: CategorieId[]) {
     bewaarVolgorde(volgorde);
   }
-  categorie(naam: string) {
-    return categorieVan(naam, leesCorrecties());
+  categorie(naam: string, correcties?: Record<string, CategorieId>) {
+    return categorieVan(naam, correcties ?? leesCorrecties());
   }
   async productVoorstellen(): Promise<ProductVoorstel[]> {
     return [];
@@ -353,8 +356,8 @@ export class TestSupermarktProvider implements SupermarktProvider {
   bewaarVolgorde(volgorde: CategorieId[]) {
     this.basis.bewaarVolgorde(volgorde);
   }
-  categorie(naam: string) {
-    return this.basis.categorie(naam);
+  categorie(naam: string, correcties?: Record<string, CategorieId>) {
+    return this.basis.categorie(naam, correcties);
   }
   readonly kanMandje = true;
   async productVoorstellen(ingredient: string): Promise<ProductVoorstel[]> {

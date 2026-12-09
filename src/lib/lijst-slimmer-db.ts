@@ -1,12 +1,12 @@
 /**
  * Fase 7 — "Maak mijn lijst slimmer" uitvoeren op de bestaande tabel `shopping_items` (geen
  * nieuwe tabel, werkt in productie zoals in de demo) en precies één keer terugdraaien.
- * De winkelvolgorde blijft per toestel (winkelvolgorde.ts), zoals vandaag.
+ * De winkelvolgorde gaat via de winkel-adapter (M9 D-06; lokaal = per toestel, zoals vandaag).
  */
 import { supabase } from "@/integrations/supabase/client";
 import type { CategorieId } from "@/lib/categorie";
 import { herstelStappen, stappenVoor, type SlimVerschil } from "@/lib/lijst-slimmer";
-import { bewaarVolgorde } from "@/lib/winkelvolgorde";
+import { kiesSupermarkt, type SupermarktProvider } from "@/lib/supermarkt/provider";
 import { zelfdeProduct } from "@/lib/product-herkenning";
 
 export async function voerSlimUit(
@@ -14,6 +14,7 @@ export async function voerSlimUit(
   listId: string,
   gekozen: readonly SlimVerschil[],
   vorigeVolgorde: readonly CategorieId[],
+  winkel: SupermarktProvider = kiesSupermarkt(),
 ): Promise<() => Promise<void>> {
   const s = stappenVoor(gekozen);
   const h = herstelStappen(gekozen, vorigeVolgorde);
@@ -55,7 +56,7 @@ export async function voerSlimUit(
       );
       if (error) throw error;
     }
-    if (tot.volgorde && h.volgorde) bewaarVolgorde(h.volgorde);
+    if (tot.volgorde && h.volgorde) winkel.bewaarVolgorde(h.volgorde);
   };
 
   try {
@@ -90,7 +91,7 @@ export async function voerSlimUit(
       klaar.erbij = true;
     }
     if (s.volgorde) {
-      bewaarVolgorde(s.volgorde);
+      winkel.bewaarVolgorde(s.volgorde);
       klaar.volgorde = true;
     }
   } catch (fout) {

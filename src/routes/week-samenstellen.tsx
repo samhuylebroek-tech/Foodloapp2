@@ -625,6 +625,26 @@ function Samenstellen({ week, eerste = false }: { week: string | undefined; eers
     }
   }
 
+  // C-07: na het bewaren de week erna samenstellen. Alles van de vorige ronde wordt gewist;
+  // de bronnen worden opnieuw gelezen zodat de net bewaarde week meetelt voor variatie.
+  function planVolgendeWeek() {
+    setStart(plusDagen(start, 7 * weken));
+    setWeken(1);
+    setInst({});
+    setWissels({});
+    setGetoond({});
+    setMeldingen({});
+    setEerder({});
+    setVersoepel([]);
+    setBevestigVervang(false);
+    setResultaat(null);
+    setLater([]);
+    setLaterStand("vraag");
+    void qc.invalidateQueries({ queryKey: ["voorstel-bronnen"] });
+    setStap("context");
+    if (typeof window !== "undefined") window.scrollTo({ top: 0 });
+  }
+
   if (stap === "bewaard")
     return (
       <section aria-labelledby="bewaard-titel" className="paneel space-y-4 p-5">
@@ -677,6 +697,10 @@ function Samenstellen({ week, eerste = false }: { week: string | undefined; eers
           </Button>
           <Button asChild variant="outline">
             <Link to="/boodschappen">Naar je lijst</Link>
+          </Button>
+          {/* C-07: meteen de week erna plannen; wat je net bewaarde telt mee voor variatie. */}
+          <Button variant="outline" onClick={planVolgendeWeek} data-testid="plan-volgende-week">
+            Plan ook de week erna
           </Button>
         </div>
       </section>
@@ -810,6 +834,10 @@ function Samenstellen({ week, eerste = false }: { week: string | undefined; eers
           {[
             { w: ditMaandag, label: "Deze week" },
             { w: plusDagen(ditMaandag, 7), label: "Volgende week" },
+            // C-07: een latere week (via "Plan ook de week erna") staat er ook als keuze bij.
+            ...(start > plusDagen(ditMaandag, 7)
+              ? [{ w: start, label: `Week van ${labelVoor(start).replace(/^\S+ /, "")}` }]
+              : []),
           ].map((o) => (
             <Button
               key={o.w}

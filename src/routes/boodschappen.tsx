@@ -147,7 +147,6 @@ import {
   CATEGORIE_LABEL,
   CATEGORIE_VOLGORDE,
   bewaarCorrectie,
-  categorieVan,
   leesCorrecties,
   type CategorieId,
 } from "@/lib/categorie";
@@ -615,7 +614,7 @@ function BoodschappenPage() {
       // Echte productherkenning (BUG-057): "ui" in de voorraad is geen "suiker".
       const thuis = zitInVoorraad(item.name, voorraad);
       const id: CategorieId =
-        handmatig ?? (thuis ? "voorraadkast" : categorieVan(item.name, correcties));
+        handmatig ?? (thuis ? "voorraadkast" : WINKEL.categorie(item.name, correcties));
       const lijst = per.get(id) ?? [];
       lijst.push(item);
       per.set(id, lijst);
@@ -770,7 +769,7 @@ function BoodschappenPage() {
     if (!user || !actief) return;
     let herstel: () => Promise<void>;
     try {
-      herstel = await voerSlimUit(user.id, actief, gekozen, vorige);
+      herstel = await voerSlimUit(user.id, actief, gekozen, vorige, WINKEL);
     } catch {
       toast.error("Het lukte niet om je lijst aan te passen. Er is niets veranderd.");
       refresh();
@@ -1204,7 +1203,7 @@ function BoodschappenPage() {
     setBewerkAantal(item.quantity == null ? "" : String(item.quantity));
     setBewerkEenheid(item.unit);
     setBewerkNota(item.note ?? "");
-    setBewerkCategorie(categorieVan(item.name, correcties));
+    setBewerkCategorie(WINKEL.categorie(item.name, correcties));
   }
 
   // P5: keuze bij een gelijktijdige wijziging van een product.
@@ -1326,7 +1325,7 @@ function BoodschappenPage() {
         tekst: `${vorig.name} aangepast naar ${itemRegel(mijn)}`,
         refId: vorig.id,
       });
-    if (bewerkCategorie && bewerkCategorie !== categorieVan(bewerkNaam.trim(), correcties)) {
+    if (bewerkCategorie && bewerkCategorie !== WINKEL.categorie(bewerkNaam.trim(), correcties)) {
       zetCategorie(bewerkNaam.trim(), bewerkCategorie);
     }
     setBewerkItem(null);

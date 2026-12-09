@@ -78,3 +78,28 @@ describe("TestSupermarktProvider: testgegevens, zelfde basisgedrag", () => {
     expect(k.totaal).toBe(1.09);
   });
 });
+
+describe("M9 D-06: Lijst, winkelmodus en Lijst slimmer via één winkel-adapter", () => {
+  it("meegegeven correcties gelden net als bij categorieVan (geen ander gedrag)", () => {
+    const w = new LokaleSupermarkt();
+    const correcties = { kaas: "groenten-fruit" as const };
+    expect(w.categorie("kaas", correcties)).toBe("groenten-fruit");
+    for (const naam of ["kaas", "uien", "spaghetti", "melk"]) {
+      expect(w.categorie(naam, correcties)).toBe(categorieVan(naam, correcties));
+      expect(new TestSupermarktProvider().categorie(naam, correcties)).toBe(
+        categorieVan(naam, correcties),
+      );
+    }
+  });
+
+  it("de schermen roepen de categorie- en volgordefuncties niet meer rechtstreeks aan", async () => {
+    const { readFileSync } = await import("node:fs");
+    const lijst = readFileSync("src/routes/boodschappen.tsx", "utf8");
+    expect(lijst).not.toMatch(/\bcategorieVan\(/);
+    expect(lijst).not.toMatch(/from "@\/lib\/winkelvolgorde"/);
+    expect(lijst).toMatch(/WINKEL\.categorie\(item\.name, correcties\)/);
+    const slim = readFileSync("src/lib/lijst-slimmer-db.ts", "utf8");
+    expect(slim).not.toMatch(/from "@\/lib\/winkelvolgorde"/);
+    expect(slim).toMatch(/winkel\.bewaarVolgorde\(/);
+  });
+});
