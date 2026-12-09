@@ -120,7 +120,9 @@ test("scenario 1: registreren → kennismaking → eigen recept → weekmenu →
 
   // 5. Weekmenu in de Week: de bewaarde dagen staan er.
   await page.goto("/planner");
-  await page.getByRole("button", { name: "Hele week" }).click();
+  await expect(page.getByRole("heading", { name: "Weekmenu", level: 1 })).toBeVisible({
+    timeout: 30_000,
+  });
   // Het menu begint vandaag; de dagen van deze kalenderweek staan in de Week.
   const nu = new Date();
   const zondag = new Date(nu);
@@ -129,12 +131,32 @@ test("scenario 1: registreren → kennismaking → eigen recept → weekmenu →
   const db5 = await nepDb();
   const dezeWeek = (db5.meal_plan ?? [])
     .filter((p) => p["user_id"] === paula && String(p["plan_date"]) <= tot)
-    .map((p) => String((db5.recipes ?? []).find((r) => r["id"] === p["recipe_id"])?.["title"]));
+    .map((p) => ({
+      datum: String(p["plan_date"]),
+      titel: String((db5.recipes ?? []).find((r) => r["id"] === p["recipe_id"])?.["title"]),
+    }));
   expect(dezeWeek.length).toBeGreaterThan(0);
-  for (const t of dezeWeek)
-    await expect(page.getByRole("link", { name: new RegExp(t) }).first()).toBeVisible({
-      timeout: 30_000,
-    });
+  // Telefoon: één dag met daglabels; tablet: een rij dagknoppen met het gerecht; desktop: rooster.
+  const dagen = page.getByRole("tablist", { name: "Dag kiezen" });
+  for (const { datum, titel } of dezeWeek) {
+    if (await dagen.isVisible()) {
+      const d = new Date(`${datum}T12:00:00`);
+      const lang = d.toLocaleDateString("nl-BE", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+      });
+      await dagen.getByRole("tab", { name: new RegExp(lang) }).click();
+    }
+    await expect(
+      page
+        .getByRole("link", { name: new RegExp(titel) })
+        // Op tabletbreedte staat de week als rij knoppen ("donderdag 10 dec <gerecht>").
+        .or(page.getByRole("button", { name: new RegExp(titel) }))
+        .filter({ visible: true })
+        .first(),
+    ).toBeVisible({ timeout: 30_000 });
+  }
 
   // 6. Lijst: automatisch gevuld; winkelen = afvinken, blijft na herladen.
   await page.goto("/boodschappen");
