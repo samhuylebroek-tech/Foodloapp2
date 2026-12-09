@@ -140,3 +140,114 @@ describe("rapportage", () => {
     expect(veiligeWebsite("")).toBeNull();
   });
 });
+
+describe("M9 E-03/E-04: gesponsord altijd gelabeld, nooit stil en nooit in je ranking", async () => {
+  const { gesponsordeRecepten, partnerProductVoorstel } = await import("./partners");
+  const { readdirSync, readFileSync, statSync } = await import("node:fs");
+  const dag = "2026-12-09";
+  const campagnes = [
+    {
+      id: "c1",
+      partner_id: "p1",
+      status: "actief" as const,
+      start: "2026-12-01",
+      einde: "2026-12-31",
+    },
+    {
+      id: "c2",
+      partner_id: "p1",
+      status: "actief" as const,
+      start: "2027-01-01",
+      einde: "2027-01-31",
+    },
+    {
+      id: "c3",
+      partner_id: "p1",
+      status: "concept" as const,
+      start: "2026-12-01",
+      einde: "2026-12-31",
+    },
+  ];
+  const item = (campagne_id: string, recipe_id: string, label_tekst = "Gesponsord") => ({
+    campagne_id,
+    soort: "recept" as const,
+    recipe_id,
+    label_tekst,
+  });
+  const namen = new Map([["p1", "Hoeve Groen"]]);
+
+  it("alleen lopende campagnes; label en partner altijd erbij; misleidend label wordt 'Gesponsord'", () => {
+    const m = gesponsordeRecepten(
+      campagnes,
+      [item("c1", "r1", "Lekker!"), item("c2", "r2"), item("c3", "r3")],
+      namen,
+      dag,
+    );
+    expect([...m.keys()]).toEqual(["r1"]);
+    expect(m.get("r1")).toEqual({
+      label: "Gesponsord",
+      partner: "In samenwerking met Hoeve Groen",
+    });
+  });
+
+  it("zonder gekende partner geen label (en dus ook geen anoniem gesponsord recept)", () => {
+    expect(gesponsordeRecepten(campagnes, [item("c1", "r1")], new Map(), dag).size).toBe(0);
+  });
+
+  const regel = { id: "l1", name: "pompoen", checked: false };
+  const product = { naam: "Butternut van Hoeve Groen", ingredient_koppeling: "pompoen" };
+
+  it("partnerproduct = gelabeld voorstel dat bevestiging vraagt; de regel zelf blijft ongewijzigd", () => {
+    const voor = { ...regel };
+    const v = partnerProductVoorstel(regel, product, "Hoeve Groen", { allergieen: [] });
+    expect(v).toMatchObject({
+      soort: "partner-product",
+      regelId: "l1",
+      product: "Butternut van Hoeve Groen",
+      label: "Gesponsord",
+      partner: "In samenwerking met Hoeve Groen",
+      vraagtBevestiging: true,
+    });
+    expect(regel).toEqual(voor);
+  });
+
+  it("geen voorstel bij allergieën, buiten je dieet, bij een afgevinkte of niet-passende regel", () => {
+    expect(partnerProductVoorstel(regel, product, "H", { allergieen: ["noten"] })).toBeNull();
+    expect(
+      partnerProductVoorstel(
+        { id: "l2", name: "gehakt", checked: false },
+        { naam: "Rundergehakt van de hoeve", ingredient_koppeling: "gehakt" },
+        "H",
+        { allergieen: [], dieet: "vegetarisch" },
+      ),
+    ).toBeNull();
+    expect(
+      partnerProductVoorstel({ ...regel, checked: true }, product, "H", { allergieen: [] }),
+    ).toBeNull();
+    expect(
+      partnerProductVoorstel({ id: "l3", name: "wortelen", checked: false }, product, "H", {
+        allergieen: [],
+      }),
+    ).toBeNull();
+  });
+
+  it("allergie-, dieet- en rangschikcode kent sponsoring niet (kan er dus niet door veranderen)", () => {
+    const bestanden = [
+      "src/lib/veiligheid.ts",
+      "src/lib/allergenen.ts",
+      "src/lib/lijst-slimmer.ts",
+      "src/lib/planner/engine.ts",
+    ];
+    const map = "src/lib/intelligentie";
+    for (const f of readdirSync(map)) {
+      const p = `${map}/${f}`;
+      if (statSync(p).isFile() && /\.tsx?$/.test(f) && !/\.test\./.test(f)) bestanden.push(p);
+    }
+    expect(bestanden.length).toBeGreaterThan(5);
+    for (const p of bestanden) {
+      const tekst = readFileSync(p, "utf8");
+      expect(tekst, p).not.toMatch(/from "@\/lib\/partners|from "\.\/partners|GesponsordPlek/);
+      expect(tekst, p).not.toMatch(/gesponsord|campagne/i);
+    }
+  });
+});

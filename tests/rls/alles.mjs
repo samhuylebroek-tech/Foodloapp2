@@ -76,6 +76,7 @@ const ALLE_VOORSTELLEN = schrijf("alle-voorstellen.sql", [
   "0025_privacy_toestemmingen_rechten.up.sql",
   "0029_winkels.up.sql",
   "0030_prijs_waarnemingen.up.sql",
+  "0031_maker_profiel_statistiek.up.sql",
 ]);
 
 const gevallen = [
@@ -112,7 +113,7 @@ const gevallen = [
     "rls-gezin-privacy.mjs",
     ALLE_VOORSTELLEN,
     0,
-    "0002a + 0002 + 0004 + 0006 … 0025, 0029, 0030: alleen de voorraad",
+    "0002a + 0002 + 0004 + 0006 … 0025, 0029 … 0031: alleen de voorraad",
   ],
   [
     "makers-community.mjs",
@@ -233,6 +234,18 @@ const gevallen = [
     null,
     0,
     "voorstellen 0029 + 0030 (M9-D, BUG-087): winkels eigen + gezin (kijker leest, wijzigt niet), gedeelde afdelingsvolgorde, eigen prijzen nooit publiek, werkelijk uitgegeven, heen+terug+heen",
+  ],
+  [
+    "maker-statistiek-0031.mjs",
+    null,
+    0,
+    "voorstel 0031 (M9 E-01): sociale links alleen https, foto's alleen eigen map, weergaven zonder gebruikerskolom, statistiek alleen eigen en < 5 als 'minder dan 5', heen+terug",
+  ],
+  [
+    "acceptatie-08.mjs",
+    null,
+    0,
+    "M9 scenario 8: alle voorstellen samen; B, partner en maker lezen geen privérecept, allergieën, lijst, winkel, prijs of volgrelatie van A; maker alleen eigen totalen; partner alleen eigen dagtotalen",
   ],
   [
     "account-verwijderen.mjs",

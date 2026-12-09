@@ -2,6 +2,7 @@
  * Bouwstenen voor "Stel mijn week samen" (P1): de weekcontext per dag en het voorstel per dag.
  * De logica zit in src/lib/planner/engine.ts; hier alleen weergave en knoppen.
  */
+import { GesponsordBadge, useGesponsordeRecepten } from "@/components/ontdek/GesponsordPlek";
 import { Link } from "@tanstack/react-router";
 import {
   Check,
@@ -358,6 +359,7 @@ export function DagVoorstelKaart({
   onVersoepel: () => void;
 }) {
   const k = uitkomst.keuze;
+  const gesponsord = useGesponsordeRecepten();
   const titelId = `voorstel-${uitkomst.datum}-${uitkomst.moment ?? ""}`;
   const kost = bekendeKost(k?.kost);
   return (
@@ -417,6 +419,8 @@ export function DagVoorstelKaart({
           <h3 className="text-kaarttitel" data-titel>
             {k.title}
           </h3>
+          {/* M9 E-03: een gesponsord recept draagt zijn label ook hier. */}
+          {gesponsord.get(k.id) ? <GesponsordBadge {...gesponsord.get(k.id)!} /> : null}
           {bronLabel(k.kandidaat.bron) ? (
             <p
               className="inline-flex min-h-8 items-center rounded-full bg-honing-zacht px-3 text-[0.95rem] font-semibold text-[var(--honing-foreground)]"

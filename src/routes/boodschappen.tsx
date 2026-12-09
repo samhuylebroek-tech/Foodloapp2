@@ -143,6 +143,7 @@ import { winkelenKlaarTekst } from "@/lib/samenwerking/meldingen";
 import { useLijstVerdeling } from "@/hooks/useLijstVerdeling";
 import { mijnDeel, toewijzingVan, wieHaaltTekst, WINKELS } from "@/lib/samenwerking/verdelen";
 import { kiesSupermarkt } from "@/lib/supermarkt/provider";
+import { GesponsordBadge, useGesponsordeRecepten } from "@/components/ontdek/GesponsordPlek";
 import {
   CATEGORIE_LABEL,
   CATEGORIE_VOLGORDE,
@@ -572,6 +573,8 @@ function BoodschappenPage() {
     setCorrecties(bewaarCorrectie(naam, categorie));
   }
 
+  // M9 E-03: gesponsorde recepten houden hun label tot op de lijst.
+  const gesponsord = useGesponsordeRecepten();
   // B4: afdelingen in de volgorde van jouw winkel (per toestel).
   const [volgorde, setVolgorde] = useState<CategorieId[]>([...CATEGORIE_VOLGORDE]);
   const [volgordeOpen, setVolgordeOpen] = useState(false);
@@ -2015,6 +2018,9 @@ function BoodschappenPage() {
                                     onVervanger={() => setVervangItem(item)}
                                     behoefte={behoefte.get(item.id)}
                                     onHebIkAl={() => void hebIkAl(item)}
+                                    gesponsord={
+                                      item.recipe_id ? gesponsord.get(item.recipe_id) : undefined
+                                    }
                                   />
                                 </li>
                               ))}
@@ -2051,6 +2057,9 @@ function BoodschappenPage() {
                                   onVerwijder={() => verwijder(item)}
                                   onWaarom={() => setWaarom(item)}
                                   onCategorie={(c) => zetCategorie(item.name, c)}
+                                  gesponsord={
+                                    item.recipe_id ? gesponsord.get(item.recipe_id) : undefined
+                                  }
                                 />
                               </li>
                             ))}
@@ -2796,6 +2805,7 @@ function BoodschappenPage() {
           voorMorgen={voorMorgen}
           kostTekst={kostTekst}
           wieHaalt={haalt}
+          gesponsord={(item) => (item.recipe_id ? gesponsord.get(item.recipe_id) : undefined)}
           onVoorMorgen={async (v) => {
             const aantal = await aanvulling.zetOpLijst(new Set(v.sleutels));
             if (aantal) void meet("winkel.voor_morgen", undefined, { aantal });
@@ -3182,6 +3192,7 @@ function ItemRij({
   onVervanger,
   behoefte,
   onHebIkAl,
+  gesponsord,
 }: {
   item: Item;
   kiesModus: boolean;
@@ -3204,6 +3215,8 @@ function ItemRij({
   behoefte?: DrieGetallen | undefined;
   /** Fase 3: "Heb ik al" — van de lijst af (en in de voorraad als je die bijhoudt). */
   onHebIkAl?: (() => void) | undefined;
+  /** M9 E-03: komt dit van een gesponsord recept? Dan staat het label erbij. */
+  gesponsord?: { label: string; partner: string } | undefined;
 }) {
   const start = useRef<number | null>(null);
   const behoefteTekst = behoefte ? korteBehoefteZonderKopen(behoefte) : "";
@@ -3309,6 +3322,7 @@ function ItemRij({
                 voor {item.recept}
               </span>
             ) : null}
+            {gesponsord ? <GesponsordBadge {...gesponsord} className="mt-0.5" /> : null}
             {!item.checked && hebJeMeestal(item) ? (
               <span
                 className="block break-words text-[0.95rem] font-medium text-muted-foreground"

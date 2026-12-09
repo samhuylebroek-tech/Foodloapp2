@@ -24,6 +24,8 @@ export type Maker = {
   avatar_url: string | null;
   geverifieerd: boolean;
   created_at?: string;
+  /** M9 E-01 (voorstel 0031): sociale links; lees altijd via `leesLinks` (makers-links.ts). */
+  social_links?: unknown;
 };
 
 export type Publicatie = {

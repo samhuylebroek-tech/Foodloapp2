@@ -7,6 +7,7 @@
  *   en het nieuwe product telt voor de maaltijd, de voorraad en "wat ontbreekt" als het
  *   oorspronkelijke (zie `vervangNaam` in lib/product-herkenning).
  */
+import { GesponsordBadge } from "@/components/ontdek/GesponsordPlek";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarClock,
@@ -93,6 +94,7 @@ export function Winkelmodus({
   onVoorMorgen,
   kostTekst = "",
   wieHaalt,
+  gesponsord,
 }: {
   lijstId: string;
   groepen: { id: CategorieId; lijst: WinkelItem[] }[];
@@ -111,6 +113,8 @@ export function Winkelmodus({
   kostTekst?: string;
   /** P5: "Jan haalt dit · Bakker" per product (gezinslijst verdelen). */
   wieHaalt?: (item: WinkelItem) => string | null;
+  /** M9 E-03: label bij producten voor een gesponsord recept. */
+  gesponsord?: (item: WinkelItem) => { label: string; partner: string } | undefined;
 }) {
   const [voorMorgenBezig, setVoorMorgenBezig] = useState(false);
   const [stap, setStap] = useState(0);
@@ -314,6 +318,9 @@ export function Winkelmodus({
                         >
                           {wieHaalt(item)}
                         </span>
+                      ) : null}
+                      {gesponsord?.(item) ? (
+                        <GesponsordBadge {...gesponsord(item)!} className="mt-1" />
                       ) : null}
                     </span>
                     <span className="sr-only">— tik om af te vinken</span>

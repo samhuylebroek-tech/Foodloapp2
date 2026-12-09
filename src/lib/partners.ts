@@ -197,6 +197,78 @@ export function gesponsordLabel(labelTekst: string | null | undefined, partnerNa
   return { label: basis, partner: `In samenwerking met ${partnerNaam}` };
 }
 
+/**
+ * M9 E-03 — welke recepten zijn vandaag gesponsord, met het label dat overal mee moet (planner,
+ * lijst, recept, kookstand). Puur een opzoeking voor het label: dit verandert nooit welke
+ * recepten je krijgt of in welke volgorde (die code kent sponsoring niet; zie partners.test.ts).
+ */
+export function gesponsordeRecepten(
+  campagnes: readonly Pick<Campagne, "id" | "partner_id" | "status" | "start" | "einde">[],
+  items: readonly Pick<GesponsordItem, "campagne_id" | "soort" | "recipe_id" | "label_tekst">[],
+  partnerNamen: ReadonlyMap<string, string>,
+  dag: string,
+): Map<string, { label: string; partner: string }> {
+  const uit = new Map<string, { label: string; partner: string }>();
+  for (const i of items) {
+    if (i.soort !== "recept" || !i.recipe_id || uit.has(i.recipe_id)) continue;
+    const c = campagnes.find((x) => x.id === i.campagne_id);
+    if (!c || !campagneLoopt(c, dag)) continue;
+    const naam = partnerNamen.get(c.partner_id);
+    if (!naam) continue;
+    uit.set(i.recipe_id, gesponsordLabel(i.label_tekst, naam));
+  }
+  return uit;
+}
+
+/**
+ * M9 E-04 — een partnerproduct bij een lijstregel is altijd een VOORSTEL met label: het vervangt
+ * nooit stil je regel. Bij allergieën geen voorstel (een product heeft geen ingrediëntenlijst om
+ * te controleren; een betaalde plek koopt geen uitzondering), en niets buiten je dieet.
+ * Het resultaat zegt wat er zou veranderen; de lijst verandert pas na jouw bevestiging.
+ */
+export type PartnerProductVoorstel = {
+  soort: "partner-product";
+  regelId: string;
+  regelNaam: string;
+  product: string;
+  label: string;
+  partner: string;
+  /** Altijd waar: zonder jouw "ja" gebeurt er niets. */
+  vraagtBevestiging: true;
+};
+
+export function partnerProductVoorstel(
+  regel: { id: string; name: string; checked?: boolean },
+  product: Pick<PartnerProduct, "naam" | "ingredient_koppeling">,
+  partnerNaam: string,
+  wie: { allergieen: readonly string[]; dieet?: Dieet | null | undefined },
+  labelTekst?: string | null,
+): PartnerProductVoorstel | null {
+  if (regel.checked) return null;
+  const koppeling = product.ingredient_koppeling.trim().toLowerCase();
+  if (!koppeling || !regel.name.toLowerCase().includes(koppeling)) return null;
+  // Een product heeft geen ingrediëntenlijst om te controleren: bij allergieën geen voorstel
+  // (zelfde regel als de gesponsorde plek in Ontdek).
+  if (wie.allergieen.length) return null;
+  if (
+    !magGesponsordTonen(
+      { title: product.naam, tags: [], ingredienten: [product.naam, regel.name] },
+      wie,
+    )
+  )
+    return null;
+  const { label, partner } = gesponsordLabel(labelTekst, partnerNaam);
+  return {
+    soort: "partner-product",
+    regelId: regel.id,
+    regelNaam: regel.name,
+    product: product.naam,
+    label,
+    partner,
+    vraagtBevestiging: true,
+  };
+}
+
 /** Alleen totalen: som per campagne en over alles, met klikratio in procent (1 decimaal). */
 export function rapportTotalen(dagen: readonly Dagtotaal[]) {
   const per = new Map<string, { vertoningen: number; klikken: number }>();

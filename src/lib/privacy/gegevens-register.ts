@@ -210,6 +210,7 @@ export const NIET_PERSOONLIJK: Readonly<Record<string, string>> = {
   campagnes: "Campagnes van een organisatie.",
   gesponsorde_items: "Gesponsorde plekken van een organisatie.",
   gesponsord_statistiek: "Alleen tellers per dag, nooit wie.",
+  maker_weergaven: "Alleen weergaven per recept per dag (voorstel 0031), nooit wie.",
   ai_gebruik_totaal: "Anoniem totaal per dag en soort, nooit wie.",
   plannen: "Prijsplannen van Foodlo, van niemand.",
 };

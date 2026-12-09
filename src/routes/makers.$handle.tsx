@@ -18,6 +18,9 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/useAuth";
 import { videoBron } from "@/lib/makers";
+import { leesLinks } from "@/lib/makers-links";
+import { isMakerFotoPad } from "@/lib/maker-foto";
+import { MakerOmslag, SocialeLinksLijst } from "@/components/makers/MakerProfielExtra";
 import { MakerAbonnementKnop, MakerAbonneren } from "@/components/makers/MakerAbonneren";
 import { useMakerRechten } from "@/lib/betalen/useMakerRechten";
 import {
@@ -138,7 +141,9 @@ function MakerPagina() {
     <AppShell title={maker.naam} breed>
       <div className="space-y-6">
         <section aria-label="Profiel" className="overflow-hidden rounded-3xl bg-card shadow-kaart">
-          {maker.omslag_url ? (
+          {isMakerFotoPad(maker.omslag_url) ? (
+            <MakerOmslag pad={maker.omslag_url} />
+          ) : maker.omslag_url ? (
             <RecipePhoto path={maker.omslag_url} alt="" className="aspect-[3/1] min-h-28 w-full" />
           ) : (
             <div
@@ -147,7 +152,7 @@ function MakerPagina() {
             />
           )}
           <div className="-mt-10 space-y-3 px-4 pb-5 sm:px-6">
-            <MakerAvatar maker={maker} className="size-20 text-2xl" />
+            <MakerAvatar maker={maker} className="relative size-20 text-2xl" />
             <div>
               <h2 className="font-display text-2xl font-semibold leading-tight">{maker.naam}</h2>
               <p className="text-base text-muted-foreground">@{maker.handle}</p>
@@ -168,6 +173,7 @@ function MakerPagina() {
                 ))}
               </ul>
             ) : null}
+            <SocialeLinksLijst links={leesLinks(maker.social_links)} />
             <div className="flex flex-wrap gap-2">
               {eigen ? (
                 <Button asChild className="h-auto min-h-14 px-5 text-base">

@@ -533,16 +533,57 @@ const server = http.createServer((req, res) => {
             .filter((c) => c.user_id !== maker.user_id)
             .map((c) => c.id),
         );
+        // Voorstel 0031 (M9 E-01): ook weergaven en gekookt; elk aantal onder 5 als tekst.
+        const klein = (n) => (n < 5 ? "minder dan 5" : n);
         return stuur(res, 200, {
-          volgers: db.t("follows").filter((f) => f.creator_id === maker.id).length,
-          bewaard:
-            db.t("favorites").filter(anderen).length +
+          volgers: klein(db.t("follows").filter((f) => f.creator_id === maker.id).length),
+          weergaven: klein(
             db
-              .t("collection_recipes")
-              .filter((r) => ids.has(r.recipe_id) && verzamelingVanAnderen.has(r.collection_id))
-              .length,
-          gepland: db.t("meal_plan").filter(anderen).length,
+              .t("maker_weergaven")
+              .filter((w) => w.creator_id === maker.id)
+              .reduce((n, w) => n + Number(w.aantal ?? 0), 0),
+          ),
+          bewaard: klein(
+            db.t("favorites").filter(anderen).length +
+              db
+                .t("collection_recipes")
+                .filter((r) => ids.has(r.recipe_id) && verzamelingVanAnderen.has(r.collection_id))
+                .length,
+          ),
+          gepland: klein(db.t("meal_plan").filter(anderen).length),
+          gekookt: klein(db.t("kookmomenten").filter(anderen).length),
         });
+      }
+      // Voorstel 0031: één weergave tellen (dagtotaal per recept, nooit wie; niet de maker zelf;
+      // alleen openbaar en goedgekeurd).
+      if (naam === "tel_receptweergave") {
+        const pub = db
+          .t("recipe_publicaties")
+          .find(
+            (p) =>
+              p.recipe_id === body?.p_recipe &&
+              p.zichtbaarheid === "openbaar" &&
+              p.status === "gepubliceerd" &&
+              p.moderatie === "goedgekeurd",
+          );
+        const maker = pub && db.t("creators").find((c) => c.id === pub.creator_id);
+        if (!maker || maker.user_id === (claims(auth)?.sub ?? TEST_USER.id))
+          return stuur(res, 200, null);
+        const dag = new Date().toISOString().slice(0, 10);
+        const t = db.t("maker_weergaven");
+        const rij = t.find(
+          (w) => w.creator_id === maker.id && w.recipe_id === pub.recipe_id && w.dag === dag,
+        );
+        if (rij) rij.aantal = Number(rij.aantal ?? 0) + 1;
+        else
+          t.push({
+            id: randomUUID(),
+            creator_id: maker.id,
+            recipe_id: pub.recipe_id,
+            dag,
+            aantal: 1,
+          });
+        return stuur(res, 200, null);
       }
       // Voorstel 0011: public.gesponsord_tel — +1 op het dagtotaal van een lopende campagne
       // (goedgekeurd/actief, geverifieerde partner, binnen de looptijd). Nooit wie.
@@ -669,10 +710,12 @@ const server = http.createServer((req, res) => {
     }
     // Fase 4 — communityfoto's (nep): upload, getekende link en ophalen. Bestanden staan als
     // rijen { bucket_id, name, inhoud (base64), type } in "__opslag"; niets verlaat deze computer.
-    const cUp = url.pathname.match(/^\/storage\/v1\/object\/community-fotos\/(.+)$/);
+    // M9 E-01: maker-fotos (voorstel 0031) werkt precies zo.
+    const cUp = url.pathname.match(/^\/storage\/v1\/object\/(community-fotos|maker-fotos)\/(.+)$/);
     if (cUp && req.method === "POST") {
       if (!geldigToken(auth)) return stuur(res, 401, { error: "niet aangemeld" });
-      const naam = decodeURIComponent(cUp[1]);
+      const bucket = cUp[1];
+      const naam = decodeURIComponent(cUp[2]);
       const soort = String(req.headers["content-type"] ?? "");
       let bytes = ruw;
       let type = soort;
@@ -689,22 +732,24 @@ const server = http.createServer((req, res) => {
         }
       }
       db.t("__opslag").push({
-        bucket_id: "community-fotos",
+        bucket_id: bucket,
         name: naam,
         inhoud: bytes.toString("base64"),
         type: type || "image/jpeg",
       });
-      return stuur(res, 200, { Key: `community-fotos/${naam}`, Id: naam });
+      return stuur(res, 200, { Key: `${bucket}/${naam}`, Id: naam });
     }
-    const cTeken = url.pathname.match(/^\/storage\/v1\/object\/sign\/community-fotos\/(.+)$/);
+    const cTeken = url.pathname.match(
+      /^\/storage\/v1\/object\/sign\/(community-fotos|maker-fotos)\/(.+)$/,
+    );
     if (cTeken && req.method === "POST") {
       return stuur(res, 200, {
-        signedURL: `/object/sign/community-fotos/${cTeken[1]}?token=nep`,
+        signedURL: `/object/sign/${cTeken[1]}/${cTeken[2]}?token=nep`,
       });
     }
     if (cTeken && req.method === "GET") {
-      const naam = decodeURIComponent(cTeken[1]);
-      const f = db.t("__opslag").find((o) => o.bucket_id === "community-fotos" && o.name === naam);
+      const naam = decodeURIComponent(cTeken[2]);
+      const f = db.t("__opslag").find((o) => o.bucket_id === cTeken[1] && o.name === naam);
       if (!f?.inhoud) return stuur(res, 404, { error: "geen foto" });
       res.writeHead(200, { "content-type": f.type, "cache-control": "max-age=3600", ...cors });
       return res.end(Buffer.from(f.inhoud, "base64"));
