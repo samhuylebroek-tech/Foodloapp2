@@ -319,3 +319,34 @@ betaalprovider, weerlicentie, GS1-lidmaatschap, elke winkelsamenwerking/affiliat
 | M8 live testversie (staging opbouwen, Cloudflare-controle) | `staging-migratie.mjs --opbouwen`, `LIVE-TESTVERSIE.md` | E (wacht op accounts) |
 | PRODUCTMATRIX §L (16 wensen) | Alle 16 staan hierboven of in WERKREGISTER (community, video, substituties, agents, lokale producten, overgangen, foutstaten, editorvoorbeeld, supermarkt, terugbetalingen, analytics, kosten per eenheid, vertalingen, Growth OS = apart project) | divers |
 | BESLISSINGEN-EIGENAAR (1 dec, 7 beslissingen) | Uitgevoerd in M1–M5 (planner 3 bronnen, allergie sync, namen, waarschuwingen, lijst-sync, premium onderzoek, AI-staging-adapter) | A / G |
+
+---
+
+## 6. Stand na M9-C en M9-E (9 december 2026)
+De rijen hierboven zijn de meting van 8 december. Wat sindsdien veranderde (code `claude/sleepy-euler-eghoc3`):
+
+| ID | Wat | St. | Prod. | Bewijs |
+|---|---|---|---|---|
+| C-01 | Kringloop: portie → ingrediënten → lijst → kost → mandje; recept uit de week → lijst; voorraad → niet kopen; allergie nergens onveilig; gepland recept aanpassen → lijst volgt (BUG-251) | A | ja | `kringloop-m9.spec.ts` (6 tests, 5 projecten) |
+| C-02 | Pakketten: geen uitgeschakelde knop meer, uitleg + twee knoppen die iets doen | A | ja | `m9c-pakket.spec.ts` |
+| C-03 | Dode code **gedocumenteerd, niet verwijderd** (regel "geen functionaliteit verwijderen"): `NieuweSuggesties.tsx` en `InstallatieTip.tsx` worden nergens geïmporteerd; `haalWeer()` in `weer.ts` wordt niet gebruikt (de app gebruikt `weer-bron.ts`). Een test bewaakt dat ze ongebruikt blijven en dat de AI-functies achter aanmelding en credits staan | A (beslissing eigenaar: weghalen?) | ja | `dode-code.test.ts` |
+| C-04 | Voedingswaarden getest; decimale komma (BUG-249) | A | ja | `voeding.test.ts` |
+| C-05 | Voorraad aftrekken na koken: bestaande test kwaliteit-20 nr. 10 | A | ja | `kwaliteit-20.spec.ts` |
+| C-06 | Budgetgeschiedenis op het scherm, ook zonder tabel (op dit toestel) | A | na 0014 (account) | `m9c-budgetgeschiedenis.spec.ts` |
+| C-07 | "Plan ook de week erna" na het bewaren; de net bewaarde week telt mee voor variatie; lijst volgt beide weken | A | ja | `m9c-meer-weken.spec.ts` |
+| C-08 | `boodschappen.tsx` opsplitsen | **niet gedaan** | — | Het scherm (± 3300 regels) deelt veel toestand en functies tussen de delen; opsplitsen is geen zuiver mechanische verhuizing en raakt het drukste scherm. Uitgesteld tot een aparte ronde met alleen dat werk |
+| C-09 | Beheerfuncties eisen tweestapsverificatie (aal2) wanneer `FOODLO_MFA_AFDWINGEN=aan` (servervariabele; standaard uit zoals nu, kan alleen strenger) | A (uit) | na zetten variabele | `admin-mfa-server.test.ts` |
+| C-10 | "Wat kost mijn week?" in Vraag Foodlo = zelfde bedrag en label als het Week-scherm | A | ja | `intentie.test.ts` |
+| D-06 | Lijst, winkelmodus en Lijst slimmer lezen categorie en winkelvolgorde via de winkeladapter (`kiesSupermarkt()`) | A | ja | `provider.test.ts`, lijst-specs |
+| BUG-247 | Onderbalk bij tekst 200 % past op een telefoon | A | ja | `scenario-onderbalk-200.spec.ts` |
+| E-01 | Makerstatistiek voor de maker zelf: volgers, keer bekeken, bewaard, ingepland, gekookt; alleen totalen, elk aantal onder 5 als "minder dan 5"; in de demo gelabeld als testgegevens; wat (nog) niet gemeten wordt, staat er met naam | A | na 0031 (anders: volgers, bewaard en gepland zoals 0008) | `makers-m9.test.ts`, PGlite `maker-statistiek-0031.mjs` 35/35 |
+| E-01b | Makerprofiel: profielfoto en omslag (eigen map in `maker-fotos`), sociale links (alleen https, max. 5, `rel="noopener nofollow"`) | A | na 0031 | `makers-m9.test.ts`, `creator-m9.spec.ts` |
+| E-02 | Creator-keten in één E2E: profiel → recept publiceren met video-link → volger → statistiek → melden → moderatie; plus terugval zonder 0031 | A | na 0008/0021/0031 | `creator-m9.spec.ts` |
+| E-03 | Gesponsord-label ook in het planner-voorstel, "Vul aan", op de lijst en in de winkelmodus | A | na 0011/0022 | `m9e-gesponsord.spec.ts` |
+| E-04 | Partnerproduct alleen als gelabeld voorstel met bevestiging; nooit bij een allergie; dieetregels gelden; allergie-, dieet- en rangschikcode kent sponsoring niet | A (functie klaar; nog geen consumentenscherm dat partnerproducten toont) | — | `partners.test.ts` |
+| E-05 | Makerabonnement/premium/uitbetalingen echt | **G** | — | wacht op provider, jurist, btw |
+| Scenario 8 | Alle voorstellen samen: gebruikers, gezin, partner, maker zien niets van elkaar wat niet mag | A (PGlite) | — | `tests/rls/acceptatie-08.mjs` 53/53 |
+
+**Bekend gat:** een gekopieerd gesponsord recept (kopie in je eigen kookboek) draagt het label niet meer, omdat de
+kopie een nieuw recept-id heeft. "Vind ik leuk" bestaat niet apart: community "gemaakt" + reacties (0021) met
+moderatie dekken dat; een aparte like is een beslissing voor de eigenaar.

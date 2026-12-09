@@ -403,3 +403,19 @@ Per module de stand zoals in `docs/foodlo/EINDSTAND-V2.md` (**werkt** = ook met 
 | Budgetoverzicht (/budget): per dag/maaltijd/persoon, grootste posten, echt uitgegeven, vorige weken, goedkope recepten | Gebouwd, getest | budget-overzicht.test, scenario-02 |
 | Weekbudget: één bron, keuze bij verschil tussen account en toestel | Gebouwd, getest | budget-bron.test, scenario-10 |
 | Echte winkelkoppelingen, Open Food Facts, Open Prices | Skelet, uit (G) | adapters.test |
+
+### M9-C en M9-E — kringloop, makers en sponsoring (9 dec 2026)
+| Wat | Stand | Bewijs |
+|---|---|---|
+| Gepland recept aanpassen → lijst volgt meteen, met "Lijst terugzetten" | Gebouwd, getest | kringloop-m9.spec (5 projecten) |
+| "Wat kost mijn week?" in Vraag Foodlo = zelfde bedrag en label als Week | Gebouwd, getest | intentie.test |
+| "Plan ook de week erna" na het bewaren van een week | Gebouwd, getest | m9c-meer-weken.spec |
+| Budgetgeschiedenis zichtbaar, ook zonder tabel (op dit toestel) | Gebouwd, getest | m9c-budgetgeschiedenis.spec |
+| Beheer eist tweestapsverificatie als de eigenaar `FOODLO_MFA_AFDWINGEN=aan` zet | Gebouwd, standaard uit | admin-mfa-server.test |
+| Onderbalk en kop passen bij tekst 200 % (BUG-247) | Gebouwd, getest | scenario-onderbalk-200.spec |
+| Makerprofiel: foto, omslag, sociale links (alleen https, nofollow) | Gebouwd, getest; account na 0031 | makers-m9.test, creator-m9.spec |
+| Makerstatistiek voor de maker zelf (totalen, onder 5 = "minder dan 5", demo gelabeld) | Gebouwd, getest; volledig na 0031 | maker-statistiek-0031.mjs 35/35, creator-m9.spec |
+| Gesponsord-label in planner-voorstel, Vul aan, lijst en winkelmodus | Gebouwd, getest | m9e-gesponsord.spec |
+| Partnerproduct alleen als gelabeld voorstel, nooit bij allergie | Functie gebouwd, getest; nog geen scherm | partners.test |
+| Alle voorstellen samen: niemand ziet wat niet mag (scenario 8) | Getest op PGlite | acceptatie-08.mjs 53/53 |
+| Makerabonnement en uitbetalingen echt | Geblokkeerd (G) | wacht op provider, jurist, btw |

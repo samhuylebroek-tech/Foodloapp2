@@ -110,6 +110,12 @@ Migratievoorstellen (niet uitgevoerd): **0029_winkels** (vervangt het `stores`-d
 | E-04 | **Partnerproducten ↔ supermarkt**: partnerproduct mag nooit stil een lijstregel vervangen; alleen als gelabeld voorstel | MASTER-M9 | `partner.producten.tsx`, `lijst-slimmer.ts` | Geen sponsoring in "goedkoper"-voorstellen zonder label | unit | nee | nee | S | D-06 | — |
 | E-05 | Makerabonnement / premium / uitbetalingen echt | Verdienmodel | `betalen/*` | — | — | — | **ja** (provider, jurist, btw) | L | beslissing | **G** |
 
+**Stand M9-C en M9-E (9 dec 2026):** C-01, C-02, C-04, C-05, C-06, C-07, C-09, C-10, D-06 (rest) en BUG-247
+**af** (zie FUNCTIEMATRIX-M9 §6). C-03 **gedocumenteerd, niet verwijderd** (dode-code.test bewaakt het; weghalen =
+beslissing eigenaar). C-08 **niet gedaan**: `boodschappen.tsx` deelt te veel toestand tussen de delen om het zuiver
+mechanisch op te splitsen; aparte ronde. E-01 t/m E-04 **af** (E-01 volledig na voorstel 0031, niet uitgevoerd);
+E-05 blijft **G**. Scenario 8 als `tests/rls/acceptatie-08.mjs` (53/53). Gevonden en opgelost: BUG-249 t/m BUG-252.
+
 ### M9-F — Mobiel, toegankelijkheid, prestaties
 | ID | Wat | Waarom | Waar | Acceptatie | Tests | Migr. | Extern | Omv. | Afh. | Risico |
 |---|---|---|---|---|---|---|---|---|---|---|
