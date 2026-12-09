@@ -195,6 +195,14 @@ async function kiesElkeDag(page: import("@playwright/test").Page) {
     await expect(page.getByText(`Dag ${n} van ${aantal}`)).toBeVisible();
     if (n < aantal) {
       const goed = page.getByRole("button", { name: "Goed, volgende dag" });
+      // Onder belasting (volledige reeks) is de knop even uitgeschakeld terwijl het voorstel nog
+      // rekent; eerst wachten tot er een gerecht is of de uitleg waarom de dag leeg blijft.
+      await expect(async () => {
+        if (!(await goed.isEnabled()) && !(await page.getByTestId("waarom-leeg").isVisible()))
+          throw new Error("voorstel nog niet klaar");
+      })
+        .toPass({ timeout: 15_000 })
+        .catch(() => undefined);
       if (await goed.isEnabled()) await goed.click();
       else await page.getByRole("button", { name: "Overslaan", exact: true }).click();
     } else {
