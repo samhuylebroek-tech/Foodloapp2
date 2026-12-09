@@ -392,3 +392,14 @@ Per module de stand zoals in `docs/foodlo/EINDSTAND-V2.md` (**werkt** = ook met 
 | Staging-script voor de migraties 0009 → 0010 → 0027 (droog standaard, weigert productie) | Voorbereid; nooit tegen een echte dienst gedraaid | tests/staging (nep-Management API op PGlite), MIGRATIE-RUNBOOK §1a |
 | Volgorde in een verzameling blijft juist bij snel verplaatsen (BUG-240) | Gebouwd, getest | m7-restpunten.spec |
 | Gepland Foodlo-keukengerecht komt niet na 2,5 week terug (BUG-241, A-010) | Gebouwd, getest | variatie-weken.test, m6-afronding.spec 10/10 |
+
+### M9-D — supermarkt, prijzen en budget (8 dec 2026)
+| Wat | Stand | Bewijs |
+|---|---|---|
+| Elke prijs met een label: winkelprijs/jouw prijs van <datum>, oudere prijs, gemelde prijs, richtprijs, schatting, prijs onbekend, testprijs (verzonnen) | Gebouwd, getest | herkomst.test, scenario-02/03/04 |
+| Lijst meenemen naar de winkel: kopiëren, delen, afdrukken, webwinkel openen (je bestelt zelf) | Gebouwd, getest | overdracht.test, scenario-03 |
+| Mandje (testwinkel) volgt de actieve lijst, voorraad, voorkeur, prijs per kilo, overschot, status en geschiedenis; nooit "besteld" | Gebouwd, getest (testmodus) | scenario-03/10, fase7-agenten.spec |
+| Winkels vergelijken met eigen prijzen, eerlijk (geen winnaar onder 70 % gemeenschappelijke prijzen), verdelen met ongedaan maken | Gebouwd, getest; account na 0029/0030 | vergelijk.test, scenario-04 |
+| Budgetoverzicht (/budget): per dag/maaltijd/persoon, grootste posten, echt uitgegeven, vorige weken, goedkope recepten | Gebouwd, getest | budget-overzicht.test, scenario-02 |
+| Weekbudget: één bron, keuze bij verschil tussen account en toestel | Gebouwd, getest | budget-bron.test, scenario-10 |
+| Echte winkelkoppelingen, Open Food Facts, Open Prices | Skelet, uit (G) | adapters.test |

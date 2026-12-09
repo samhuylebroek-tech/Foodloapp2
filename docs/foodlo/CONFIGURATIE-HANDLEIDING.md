@@ -103,6 +103,36 @@ Lokaal in de Cloudflare-runtime (`wrangler dev`, met `--compatibility-date 2026-
   (nieuwe adapter, nieuwe geheime namen per winkel).
 - **Testen:** lijst › "Naar de winkel" toont "testmodus"; `mandje.test.ts`.
 
+### Winkelkoppelingen (M9-D) — alles staat uit (status G)
+- **Wat er is:** skeletten in `src/lib/supermarkt/adapters/` voor Colruyt/Collect&Go, Delhaize, Carrefour,
+  Albert Heijn, Jumbo, Open Food Facts en Open Prices. Ze staan **uit**, hebben **geen sleutels** en doen **geen
+  netwerkverkeer**: zonder `aan: true` én een meegegeven `haal`-functie gooien ze "De koppeling met … staat uit".
+  `adapterAan()` geeft altijd `false`; er is bewust geen schakelaar in de app.
+- **Aanzetten vraagt, per koppeling:** akkoord van de eigenaar; voor een winkel een partnercontract en een sleutel
+  die **alleen op de server** staat (nieuwe geheime naam per winkel, nooit `VITE_…`); voor Open Food Facts/Open
+  Prices: licentie (ODbL, gelijk delen) laten nalezen, limieten en User-Agent nakijken (generieke naam), en de host
+  toelaten in de netwerkinstellingen van de server. Daarna pas een serverfunctie die de adapter met een echte
+  `haal` aanroept. Contracttests: `src/lib/supermarkt/adapters/adapters.test.ts` (fixtures, zonder netwerk).
+- **Allergenen van Open Food Facts** zijn alleen een extra waarschuwing; `src/lib/veiligheid.ts` blijft de enige
+  beslissing. **Gemelde prijzen** (Open Prices) tonen altijd "Gemelde prijs van <datum>", nooit als actueel.
+
+### Links naar webwinkels en zoeklinks (M9-D)
+- `src/lib/supermarkt/winkels.ts` bevat per keten de startpagina van de webwinkel en (waar bekend) een zoekpagina.
+  Het veld `zoekNagekeken` staat overal op `false`: de zoek-URL's zijn **niet** gecontroleerd (geen netwerk in de
+  cloudsessie). Nakijken: open per winkel de zoeklink met een gewoon product ("melk") in een browser; klopt hij,
+  zet `zoekNagekeken: true` met de datum in een commentaar. Tot dan toont de app "Werkt een zoeklink niet? Zoek
+  dan zelf in de webwinkel".
+- De app opent een webwinkel altijd in een nieuw tabblad (`rel="noopener noreferrer"`) en zegt "je bestelt zelf
+  bij de winkel"; Foodlo stuurt niets door.
+
+### Eigen prijzen en jouw winkels (voorstellen 0029 en 0030)
+- Zolang `stores` (0029) en `prijs_waarnemingen` (0030) niet bestaan, bewaart de app voorkeurswinkel, levering,
+  minimum, eigen prijzen en "echt uitgegeven" **op het toestel** (localStorage, sleutels `foodlo:mijn-winkels:<id>`,
+  `foodlo:eigen-prijzen:<id>`, `foodlo:werkelijk-uitgegeven:<id>`) en zegt dat op het scherm.
+- Na uitvoeren (eerst staging, met akkoord): niets in te stellen; `useModuleBeschikbaar` ziet de tabellen en de app
+  schakelt over. Eigen prijzen staan nooit publiek (RLS: eigen rijen + actief gezin). Terugdraaien: `.down.sql`.
+- Testen: `PGLITE_DIR=<map> node tests/rls/winkels-prijzen.mjs`; E2E `scenario-02/03/04/10`.
+
 ## Betaalprovider (alleen testmodus)
 - Geen provider gekozen; eisen staan in `BETAALPROVIDER-EISEN.md` (marketplace, KYC, btw, terugbetalen).
   `BETAALPROVIDER_GEKOPPELD = false` in `src/lib/betaalpoort.ts`; pas na gate G5 (juridisch, btw, security).

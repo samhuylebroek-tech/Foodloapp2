@@ -83,6 +83,22 @@ Kolommen: **Functie · St. · Prod. · Implementatie (pad) · Tabellen/migratie 
 | Klantenkaarten (scannen, tonen aan de kassa) | A | ja | `kaarten.*`, `KaartScanner.tsx`, `Barcode.tsx` | `loyalty_cards`, `loyalty_stores` | — | (bestaand, Lovable) | productie | Koppelen aan voorkeurswinkel |
 | Productinfo/allergenen via streepjescode | F | — | (scanner bestaat voor kaarten) | — | Open Food Facts | — | — | Z7, nooit enige veiligheidsbron |
 
+#### 2.1b Stand na M9-D (8 december 2026) — vervangt de rijen hierboven waar ze verschillen
+| Functie | St. | Prod. | Implementatie | Tabellen / migratie | Extern | Tests | Nog te doen |
+|---|---|---|---|---|---|---|---|
+| Eén ketenlijst (Colruyt, Delhaize, AH, Aldi, Lidl, Carrefour, Jumbo, bakker, slager, markt) | A | ja | `supermarkt/winkels.ts` | — | — | winkels.test, verdelen.test | — |
+| Prijslabels met bron en tijdstip (5 soorten + testprijs) | A | ja | `prijzen/herkomst.ts`, `PrijsLabel.tsx` | — | — | herkomst.test, scenario-02/03/04 | — |
+| Voorkeurswinkel, levering, minimum | B | na 0029 (anders toestel) | `useMijnWinkels`, `mijn-winkels.ts`, Vergelijken | `stores` (0029) | — | PGlite winkels-prijzen, scenario-04 | — |
+| Afdelingsvolgorde gedeeld in het gezin (BUG-087) | B | na 0029 | `useGedeeldeVolgorde` | `stores.categorie_volgorde` | — | PGlite (5 rollen) | E2E met twee toestellen na 0029 |
+| Lijst overdragen: kopiëren, delen, afdrukken, webwinkel openen | A | ja | `LijstOverdragen.tsx`, `overdracht.ts`, `MeenemenSheet.tsx` | — | link naar de webwinkel (geen koppeling) | overdracht.test, scenario-03/10 | Zoek-URL's per winkel nakijken (`zoekNagekeken: false`) |
+| Mandje volgt de actieve lijst, voorraad, voorkeur, prijs per kilo, overschot, status, geschiedenis | D | nee (testwinkel) | `routes/mandje.tsx`, `matching.ts`, `mandje-geschiedenis.ts` | `winkel_mandjes` (0024) | — | matching.test, scenario-03/10, fase7-agenten | Echte winkel (G) |
+| Eigen prijs invullen ("Wat kostte dit?") | B | na 0030 (anders toestel) | `prijzen/eigen.ts`, `useEigenPrijzen`, Vergelijken | `prijs_waarnemingen` (0030) | — | eigen.test, scenario-04/10, PGlite | In de winkelmodus invullen |
+| Winkels vergelijken (eerlijk, ≥ 70 % gemeenschappelijk) | B | na 0030 | `prijzen/vergelijk.ts`, `routes/vergelijken.tsx` | 0029 + 0030 | — | vergelijk.test, scenario-04 | — |
+| Weekbudget: één bron met keuze bij verschil | A | ja (toestel) / account na 0013 | `budget-bron.ts`, `useWeekbudgetStand`, `BudgetKeuze` | `planprofiel` (0013) | — | budget-bron.test, scenario-10 | — |
+| Budgetoverzicht en goedkope recepten | B | ja (richtprijzen) | `routes/budget.tsx`, `budget-overzicht.ts`, `werkelijk.ts` | `budget_weken` (0014), `werkelijk` (0030) | — | budget-overzicht.test, scenario-02 | Echt uitgegeven op het account na 0030 |
+| Open Food Facts / Open Prices | G | nee | `supermarkt/adapters/open-food-facts.ts` (skelet, uit) | — | OFF, Open Prices (ODbL) | adapters.test (fixtures) | Akkoord + jurist |
+| Winkelpartners (Colruyt, Delhaize, Carrefour, AH, Jumbo) | G | nee | `supermarkt/adapters/winkels.ts` (skelet, uit) | — | partnercontract | adapters.test | Contract |
+
 ### 2.2 Boodschappenlijst en winkelen
 | Functie | St. | Prod. | Implementatie | Tabellen | Tests | Nog te doen |
 |---|---|---|---|---|---|---|

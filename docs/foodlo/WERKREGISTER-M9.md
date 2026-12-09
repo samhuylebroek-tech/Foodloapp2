@@ -64,6 +64,29 @@ Kolommen per item: **Wat · Waarom · Waar · Acceptatie · Tests · Migratie ·
 | D-14 | **Gemelde prijzen (Open Prices)** als "oudere prijs" | Prijsdekking | adapter zoals D-13 | Altijd met datum en plaats; nooit "actueel" | unit | nee | **ja** (G) | M | D-01, D-13 | Dekking BE onbekend |
 | D-15 | **Echte winkelpartner** (prijzen, voorraad, mandje, checkout) achter `SupermarktProvider`, server-side | Gat 5 | `provider.ts` + serverfunctie | Pas na contract; testprovider blijft voor tests | contracttests tegen nagebootste API | mogelijk | **ja** (G) | L | D-06 + partnerakkoord | Contract, kosten, AVG |
 
+#### Stand M9-D (8 december 2026, uitgevoerd op `claude/sleepy-euler-eghoc3`)
+| ID | Stand | Wat er nu is | Bewijs |
+|---|---|---|---|
+| D-01 | **Af** | `src/lib/prijzen/herkomst.ts`: vijf soorten + bron (winkel/eigen/gemeld/richtprijs/test), 60 dagen → "Oudere prijs", testprijs altijd "Testprijs (verzonnen)"; `budget.ts` kreeg `kostMetHerkomst`/`schatLijstMetHerkomst` naast de bestaande functies (totalen ongewijzigd) | herkomst.test, kosten-een-bron.test groen |
+| D-02 | **Af** | `PrijsLabel` (+ "Waar komt deze prijs vandaan?") op Lijst, Week, recept, mandje, budget, vergelijken | scenario-02/03/04, budget.spec |
+| D-03 | **Af** | `src/lib/supermarkt/winkels.ts` is de enige ketenlijst; `WINKELS` en `WINKELS_MET_INDELING` lezen eruit (zelfde inhoud) | winkels.test, verdelen.test, lijst-slimmer.test |
+| D-04 | **Af in app-code** (account na 0029) | `useMijnWinkels`: voorkeurswinkel, levering, minimum; zonder tabel op dit toestel met label | scenario-04 (voorkeurswinkel), PGlite winkels-prijzen.mjs |
+| D-05 | **Af in app-code** (na 0029) | `useGedeeldeVolgorde`: volgorde van de voorkeurswinkel gedeeld; lokale volgorde eenmalig overgenomen, nooit stil verloren | PGlite (eigenaar, lid, kijker, uitgenodigd, buitenstaander) |
+| D-06 | **Deels** | Lijst leest en bewaart de afdelingsvolgorde via `kiesSupermarkt()` (lokaal = exact hetzelfde); mandje via de testprovider. Winkelmodus en Lijst slimmer roepen de lokale functies nog rechtstreeks aan | lijst.spec, winkelmodus.spec, provider.test |
+| D-07 | **Af** | `LijstOverdragen`: kopiëren, delen, afdrukken, "Open de webwinkel van …" (nieuw tabblad, `noopener`), zoeklinks per product (gemarkeerd als niet nagekeken) | overdracht.test, scenario-03 |
+| D-08 | **Af** | Mandje volgt de actieve lijst (BUG-243), voorraad, voorkeur (goedkoopst, per kilo, bio …), prijs per kilo/liter en overschot, status (nooit "besteld"), geschiedenis | matching.test, mandje-geschiedenis.test, scenario-03/10, fase7-agenten.spec |
+| D-09 | **Af in app-code** (account na 0030) | "Wat kostte dit?" op Vergelijken, met wissen + ongedaan maken; label "Jouw prijs van …" | eigen.test, scenario-04/10 |
+| D-10 | **Af in app-code** (na 0030) | `/vergelijken`: alleen gemeenschappelijke prijzen tellen; < 70 % dekking = geen winnaar; levering/minimum; kiezen, verdelen (met ongedaan maken, BUG-244), voorkeurswinkel | vergelijk.test, scenario-04 |
+| D-11 | **Af** | `/budget`: gepland vs. budget, per dag/maaltijd/persoon/moment, grootste posten, "Maak dit menu goedkoper", echt uitgegeven (toestel tot 0030), vorige weken, goedkope recepten met filters (allergie hard) | budget-overzicht.test, scenario-02 |
+| D-12 | **Af** | `beslisWeekbudget`: account wint alleen als het toestel niet veranderde; bij twee verschillende bedragen kiest de gebruiker (`BudgetKeuze`) | budget-bron.test, scenario-10 |
+| D-13 | **G** (skelet) | `adapters/open-food-facts.ts`: productinfo + allergenen alleen als extra waarschuwing; uit, geen netwerk | adapters.test (fixtures) |
+| D-14 | **G** (skelet) | Open Prices → altijd "Gemelde prijs van …" (soort ouder) | adapters.test |
+| D-15 | **G** (skelet) | `adapters/winkels.ts`: Colruyt/Collect&Go, Delhaize, Carrefour, AH, Jumbo; contract voor een partner via de Foodlo-server; uit, geen netwerk | adapters.test |
+
+Migratievoorstellen (niet uitgevoerd): **0029_winkels** (vervangt het `stores`-deel van 0001, dat nooit liep:
+`in_groep` bestaat niet) en **0030_prijs_waarnemingen** (+ `budget_weken.werkelijk`). Getest op PGlite
+(`tests/rls/winkels-prijzen.mjs`, 50 controles, heen + terug + heen) en in de migratierepetitie.
+
 ### M9-C — Consumentenkringloop en consistentie
 | ID | Wat | Waarom | Waar | Acceptatie | Tests | Migr. | Extern | Omv. | Afh. | Risico |
 |---|---|---|---|---|---|---|---|---|---|---|

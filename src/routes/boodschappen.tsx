@@ -50,7 +50,7 @@ import { meldMetHerstel, useAanvulling, useKringloopVernieuw } from "@/hooks/use
 import { useSlimmeVoorstellen } from "@/lib/intelligentie/slim";
 import { korteBehoefte, lijstBehoefte, type DrieGetallen } from "@/lib/ingredient/behoefte";
 import { euro, schatLijstMetHerkomst } from "@/lib/budget";
-import { PrijsLabel } from "@/components/prijzen/PrijsLabel";
+import { PrijsLabelPil } from "@/components/prijzen/PrijsLabel";
 import { kiesLijst, leesActieveLijst, zetActieveLijst } from "@/lib/supermarkt/actieve-lijst";
 import { nogNodigVoorMorgen } from "@/lib/intelligentie/voor-morgen";
 import { HalfGelukt, klaarMetWinkelen } from "@/lib/kringloop-db";
@@ -211,7 +211,7 @@ function lijstKostTekst(k: { totaal: number; geschat: number; zonderPrijs: numbe
   const zonder = k.zonderPrijs
     ? ` · ${k.zonderPrijs} ${k.zonderPrijs === 1 ? "product" : "producten"} zonder prijs`
     : "";
-  return `Schatting nog te kopen: ${euro(k.totaal)}${zonder} (richtprijzen, geen winkelprijzen)`;
+  return `nog te kopen: ${euro(k.totaal)}${zonder} (richtprijzen, geen winkelprijzen)`;
 }
 
 /** "nodig 2 kg · 1,2 kg in huis": de te kopen hoeveelheid staat al in het bolletje ernaast. */
@@ -1862,12 +1862,14 @@ function BoodschappenPage() {
                 <div className="space-y-4">
                   <h2 className="sr-only">Je lijst</h2>
                   {kostTekst ? (
-                    <div className="space-y-1 px-1">
-                      <p className="text-[0.95rem] text-muted-foreground" data-testid="lijst-kost">
-                        {kostTekst}
-                      </p>
-                      <PrijsLabel herkomst={lijstKost.herkomst} />
-                    </div>
+                    // M9-D: het label staat in de zin zelf (geen extra regel boven de lijst, B1).
+                    <p
+                      className="px-1 text-[0.95rem] text-muted-foreground"
+                      data-testid="lijst-kost"
+                    >
+                      <PrijsLabelPil herkomst={lijstKost.herkomst} className="align-baseline" />{" "}
+                      {kostTekst}
+                    </p>
                   ) : null}
 
                   {kiesModus && (

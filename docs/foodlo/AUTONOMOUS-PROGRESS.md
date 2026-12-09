@@ -270,3 +270,17 @@ Testresultaten (echte aantallen): tsc 0; vitest **132 bestanden / 1655** groen; 
 (origin/v2/dev) 0 ✗; PGlite `alles.mjs` **45/45**; `tests/staging/staging-opbouwen.mjs` 23/23; wrangler dry-run exit 0
 (3×). E2E niet gedraaid (geen app-code geraakt). Open, alleen met account te testen: echte Supabase (pg_cron/pg_net,
 rechten op `cron` voor drizzle 0019), echte Cloudflare-deploy (compatibiliteitsdatum, 10 ms CPU op Workers Free).
+
+## M9-D (8–9 dec 2026) — supermarkt, prijzen en budget
+Gebouwd: elk bedrag met een eerlijk prijslabel (winkelprijs/jouw prijs met datum, oudere prijs, gemelde prijs,
+richtprijs, schatting, prijs onbekend, testprijs); lijst meenemen naar de winkel (kopiëren, delen, afdrukken,
+webwinkel openen — je bestelt zelf); testmandje volgt de actieve lijst (BUG-243) met geschiedenis; /vergelijken met
+eigen prijzen en verdelen met ongedaan maken (BUG-244); /budget met één bron voor het weekbudget; 200 %-fixes
+(BUG-245, BUG-246, BUG-248). Voorstellen 0029 (winkels) en 0030 (prijs_waarnemingen) met PGlite-tests, **niet
+uitgevoerd**; tot dan bewaart de app dit op het toestel. Adapters voor winkels, Open Food Facts en Open Prices: skelet,
+uit, zonder netwerk (G). D-06 deels (alleen afdelingsvolgorde van Lijst via de provider). BUG-247 (onderbalk 200 %) open.
+
+Testresultaten (echte aantallen): tsc 0; vitest **143 bestanden / 1717** groen; build exit 0; PGlite `alles.mjs`
+**46/46** (winkels-prijzen 50/50). Volledige E2E: telefoon 348 groen (19 overgeslagen), desktop 447 (59), mobiel-360 62,
+tablet-768 87 (1), mobiel-390 136 + **1 rood** (BUG-248) → na de fix volledige mobiel-390 opnieuw **137 groen**
+(74 overgeslagen), plus lijst/ingredienten-lijst/scenario-03 groen op telefoon, desktop en tablet-768.
