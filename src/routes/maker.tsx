@@ -562,7 +562,7 @@ function PublicatieRij({
         <Link
           to="/recepten/$id"
           params={{ id: recept.id }}
-          className="min-w-0 flex-1 basis-48 font-display text-lg font-semibold underline-offset-4 hover:underline"
+          className="inline-flex min-h-11 min-w-0 flex-1 basis-48 items-center font-display text-lg font-semibold underline-offset-4 hover:underline"
         >
           {recept.title}
         </Link>
