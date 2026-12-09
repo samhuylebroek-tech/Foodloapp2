@@ -136,8 +136,15 @@ test("scenario 5: uitnodigen → aannemen → samen plannen → taak → lijst s
 
     // 4. Taak: Marie vraagt Sofie het brood te halen.
     await page.goto("/boodschappen?lijst=gezin");
-    await page.getByRole("button", { name: "zuurdesembrood aanpassen" }).click();
     const venster = page.getByRole("dialog");
+    // Een klik vlak na het laden (voor de pagina klaar is) kan verloren gaan: opnieuw proberen
+    // tot het venster met "Wie haalt dit?" open is (BUG-260, alleen de test).
+    await expect(async () => {
+      if (!(await venster.isVisible())) {
+        await page.getByRole("button", { name: "zuurdesembrood aanpassen" }).click();
+      }
+      await expect(venster.getByLabel("Wie haalt dit?")).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
     await venster.getByLabel("Wie haalt dit?").selectOption({ label: "Sofie Claes" });
     await venster.getByRole("button", { name: "Opslaan" }).click();
     await expect(
