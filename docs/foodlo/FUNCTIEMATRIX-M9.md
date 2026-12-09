@@ -342,7 +342,7 @@ De rijen hierboven zijn de meting van 8 december. Wat sindsdien veranderde (code
 | E-01 | Makerstatistiek voor de maker zelf: volgers, keer bekeken, bewaard, ingepland, gekookt; alleen totalen, elk aantal onder 5 als "minder dan 5"; in de demo gelabeld als testgegevens; wat (nog) niet gemeten wordt, staat er met naam | A | na 0031 (anders: volgers, bewaard en gepland zoals 0008) | `makers-m9.test.ts`, PGlite `maker-statistiek-0031.mjs` 35/35 |
 | E-01b | Makerprofiel: profielfoto en omslag (eigen map in `maker-fotos`), sociale links (alleen https, max. 5, `rel="noopener nofollow"`) | A | na 0031 | `makers-m9.test.ts`, `creator-m9.spec.ts` |
 | E-02 | Creator-keten in één E2E: profiel → recept publiceren met video-link → volger → statistiek → melden → moderatie; plus terugval zonder 0031 | A | na 0008/0021/0031 | `creator-m9.spec.ts` |
-| E-03 | Gesponsord-label ook in het planner-voorstel, "Vul aan", op de lijst en in de winkelmodus | A | na 0011/0022 | `m9e-gesponsord.spec.ts` |
+| E-03 | Gesponsord-label ook in het planner-voorstel, "Vul aan", op de lijst en in de winkelmodus (op de lijstregel kort: "Gesponsord", partner voor schermlezers en als tooltip) | A | na 0011/0022 | `m9e-gesponsord.spec.ts` |
 | E-04 | Partnerproduct alleen als gelabeld voorstel met bevestiging; nooit bij een allergie; dieetregels gelden; allergie-, dieet- en rangschikcode kent sponsoring niet | A (functie klaar; nog geen consumentenscherm dat partnerproducten toont) | — | `partners.test.ts` |
 | E-05 | Makerabonnement/premium/uitbetalingen echt | **G** | — | wacht op provider, jurist, btw |
 | Scenario 8 | Alle voorstellen samen: gebruikers, gezin, partner, maker zien niets van elkaar wat niet mag | A (PGlite) | — | `tests/rls/acceptatie-08.mjs` 53/53 |

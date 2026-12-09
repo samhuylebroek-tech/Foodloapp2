@@ -65,8 +65,13 @@ test("E-03: gesponsord label in het planner-voorstel, op de lijst en in de winke
       .getByRole("listitem")
       .filter({ has: page.getByRole("button", { name: new RegExp(`Voor ${titel}$`) }) });
   await expect(voor(SOEP.title).first()).toBeVisible({ timeout: 30_000 });
-  for (const rij of await voor(SOEP.title).all())
-    await expect(rij.getByTestId("gesponsord-badge")).toContainText("Gesponsord");
+  for (const rij of await voor(SOEP.title).all()) {
+    const badge = rij.getByTestId("gesponsord-badge");
+    await expect(badge).toContainText("Gesponsord");
+    // Kort op de lijstregel: de partner blijft voor schermlezers en als tooltip.
+    await expect(badge).toHaveAttribute("title", /Boerderij Hoeve Groen/);
+    await expect(badge).toContainText("Boerderij Hoeve Groen");
+  }
   await expect(voor(PASTA.title).first()).toBeVisible();
   for (const rij of await voor(PASTA.title).all())
     await expect(rij.getByTestId("gesponsord-badge")).toHaveCount(0);

@@ -320,7 +320,7 @@ export function Winkelmodus({
                         </span>
                       ) : null}
                       {gesponsord?.(item) ? (
-                        <GesponsordBadge {...gesponsord(item)!} className="mt-1" />
+                        <GesponsordBadge {...gesponsord(item)!} kort className="mt-1" />
                       ) : null}
                     </span>
                     <span className="sr-only">— tik om af te vinken</span>

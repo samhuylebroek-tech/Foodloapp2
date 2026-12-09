@@ -405,7 +405,7 @@ function MijnRecepten({ maker }: { maker: Maker }) {
         </h2>
         {demo ? (
           <p
-            className="inline-flex rounded-full bg-honing-zacht px-3 py-1 text-[0.95rem] font-semibold text-[var(--honing-foreground)]"
+            className="inline-flex rounded-2xl bg-honing-zacht px-3 py-1 text-[0.95rem] font-semibold text-[var(--honing-foreground)]"
             data-testid="maker-cijfers-test"
           >
             Testgegevens: verzonnen cijfers uit de demo, geen echte bezoekers

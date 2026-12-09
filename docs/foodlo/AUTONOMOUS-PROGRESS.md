@@ -284,3 +284,23 @@ Testresultaten (echte aantallen): tsc 0; vitest **143 bestanden / 1717** groen; 
 **46/46** (winkels-prijzen 50/50). Volledige E2E: telefoon 348 groen (19 overgeslagen), desktop 447 (59), mobiel-360 62,
 tablet-768 87 (1), mobiel-390 136 + **1 rood** (BUG-248) → na de fix volledige mobiel-390 opnieuw **137 groen**
 (74 overgeslagen), plus lijst/ingredienten-lijst/scenario-03 groen op telefoon, desktop en tablet-768.
+
+## M9-C en M9-E (9 dec 2026) — kringloop, makers en sponsoring
+Gebouwd: gepland recept aanpassen → lijst volgt (BUG-251); allergie-gat in Lijst slimmer gedicht (BUG-250, ei/melk in
+Grana Padano); één lijsttotaal (BUG-252); "Wat kost mijn week?" = Week-scherm (C-10); "Plan ook de week erna" (C-07);
+budgetgeschiedenis op het scherm (C-06); pakketten zonder knop zonder actie (C-02); decimale komma (BUG-249);
+onderbalk en kop passen bij tekst 200 % (BUG-247); aal2 voor beheer achter `FOODLO_MFA_AFDWINGEN` (standaard uit, C-09);
+lijst, winkelmodus en Lijst slimmer via de winkeladapter (D-06). Makerprofiel met foto, omslag en https-links;
+makerstatistiek (alleen totalen, onder 5 = "minder dan 5", demo gelabeld); creator-keten als één E2E; gesponsord-label
+tot in planner, Vul aan, lijst (kort) en winkelmodus; partnerproduct alleen als gelabeld voorstel, nooit bij allergie.
+Voorstel 0031 (niet uitgevoerd) + PGlite; scenario 8 als `tests/rls/acceptatie-08.mjs`. Rondleiding: kader van de
+vorige stap bleef staan en mat niet opnieuw na een verschuiving (BUG-253, opgelost). C-03 gedocumenteerd, niet
+verwijderd; C-08 niet gedaan (geen zuiver mechanische splitsing). E-05 blijft G.
+
+Testresultaten (echte aantallen): tsc 0; vitest **147 bestanden / 1774** groen; build exit 0; PGlite `alles.mjs`
+**48/48** (maker-statistiek-0031 35/35, acceptatie-08 53/53); lint-ratchet (origin/v2/dev) 0 ✗. Volledige E2E: telefoon
+**363 groen** (19 overgeslagen); desktop 459 groen + 1 rood (rondleiding, BUG-253) → na de fix rondleiding 8× groen op
+desktop en mobiel-390 en de rondleiding-specs op desktop 15 groen; mobiel-360 **68 groen**; mobiel-390 (na de fix)
+**144 groen** (76 overgeslagen); tablet-768 (na de fix) **94 groen** (3 overgeslagen). Na het korte lijstlabel:
+m9e-gesponsord, creator-m9, makers, winkelmodus en navigatie opnieuw groen op telefoon (17), desktop (28), mobiel-390 (11)
+en tablet-768 (11). Schermen: `docs/foodloapp-v2/schermen/m9ce/` (390 px, licht en Extra duidelijk 200 %).

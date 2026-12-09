@@ -187,18 +187,23 @@ export function GesponsordBadge({
   label,
   partner,
   className,
+  kort = false,
 }: {
   label: string;
   partner: string;
   className?: string;
+  /** Op een lijstregel: alleen het label zichtbaar (de partner staat bij het recept zelf),
+   *  de partner wel voor schermlezers en als tooltip. */
+  kort?: boolean;
 }) {
   return (
     <span
       data-testid="gesponsord-badge"
+      title={kort ? partner : undefined}
       className={`inline-flex max-w-full flex-wrap items-center gap-x-1.5 rounded-xl border border-amber-300 bg-amber-50 px-2 py-0.5 text-[0.9rem] text-amber-950 dark:border-amber-500/50 dark:bg-amber-950/40 dark:text-amber-100 ${className ?? ""}`}
     >
       <strong className="font-bold">{label}</strong>
-      <span className="break-words">{partner}</span>
+      <span className={kort ? "sr-only" : "break-words"}>{partner}</span>
     </span>
   );
 }

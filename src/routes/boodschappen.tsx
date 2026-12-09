@@ -3322,7 +3322,7 @@ function ItemRij({
                 voor {item.recept}
               </span>
             ) : null}
-            {gesponsord ? <GesponsordBadge {...gesponsord} className="mt-0.5" /> : null}
+            {gesponsord ? <GesponsordBadge {...gesponsord} kort className="mt-0.5" /> : null}
             {!item.checked && hebJeMeestal(item) ? (
               <span
                 className="block break-words text-[0.95rem] font-medium text-muted-foreground"
