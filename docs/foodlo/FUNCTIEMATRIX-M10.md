@@ -111,7 +111,7 @@ die als nieuwe rij bij het juiste deel (aanname, niet gecontroleerd).
 | Vegetarisch en veganistisch *(M10-C)* | B | P1 | — | `dieet.ts`, `kennismaking.ts`, `inspiratie.ts` | dieet.test, veiligheid.test (geen eigen Ontdek-E2E vegan) | ja |
 | Budgetgerechten op Ontdek *(M10-C)* | B | P2 | — | `routes/budget.tsx` (Goedkope recepten), themas | scenario-02 | ja |
 | Persoonlijke aanbevelingen *(M10-C)* | B | P2 | — | `planner/engine.ts`, `VanavondVoorstellen.tsx` | planner.test | ja |
-| Nieuwe en populaire recepten *(M10-C)* | F | P3 | likes (0033) voor "populair" | — | te schrijven: na 0033 | — |
+| Nieuwe en populaire recepten *(M10-C)* | A | P3 | 0033 + 0035 | **M10-D:** "Populair" op Ontdek (`populair.ts`, `PopulairRij.tsx`): rpc `populaire_recepten` (≥ 5 likes, nooit wie), harde filter allergie/dieet (veiligheid.ts) met uitleg; zonder functie geen rij. "Nieuw" = Volgend-feed | populair.test, m10d-populair.spec (telefoon/360/390/desktop), likes-populair-0035.mjs | na 0033/0035 |
 
 ### 3C Planner
 | Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. |
@@ -170,7 +170,7 @@ die als nieuwe rij bij het juiste deel (aanname, niet gecontroleerd).
 | Taken ("wie haalt wat"), conflicten, activiteit, meldingen | B | P2 | 0017 | `samenwerking/*` | conflict.test, verdelen.test, scenario-05 | na 0017 |
 | Realtime zonder herladen | C | P3 | — | Supabase realtime (gezinslijst) | te schrijven: twee-toestellen-spec met realtime op staging | ja (deels) |
 | Rechten per lid *(M10-C)* | C | P0 | 0018/0025 | `gezin.tsx`, rollen | rls-gezin.mjs | na 0018/0025 |
-| Wie kookt / wie winkelt *(M10-C)* | C | P2 | 0017 + nieuw voorstel (kolom "wie kookt") | `samenwerking/*`: "wie haalt wat" per lijstitem bestaat (samenwerking.spec "lijst verdelen"); **"wie kookt" per maaltijd ontbreekt** (vraagt een kolom op `meal_plan` = migratie, niet gebouwd in M10-B) | samenwerking.spec (winkelen); te schrijven: voorstel + E2E "wie kookt" | na 0017 |
+| Wie kookt / wie winkelt *(M10-C)* | A | P2 | 0017 + 0034 | "wie haalt wat" per lijstitem (samenwerking.spec); **M10-D:** "wie kookt" per maaltijd (`wie-kookt.ts`, `useWieKookt`, `KokKeuze` in "Wie eet mee?", "Kookt: X" op de weekkaart), met "Ongedaan maken"; zonder kolom op dit toestel | wie-kookt.test, m10d-wie-kookt.spec (4 projecten), wie-kookt-0034.mjs (rechten via trigger) | ja (toestel) · na 0034 (account) |
 | Conflictafhandeling *(M10-C)* | A (demo) *(M10-B)* | P2 | 0017 | `samenwerking/conflict.ts` | conflict.test, samenwerking.spec "tegelijk dezelfde dag veranderen" (keuze, Zet de mijne + ongedaan, Houd die van Jan; nooit stil overschreven) | na 0017 |
 
 ### 3G Account en privacy
@@ -276,7 +276,8 @@ die als nieuwe rij bij het juiste deel (aanname, niet gecontroleerd).
 | Gebruik meten per gebruiker/dag | B | P2 | 0024 | `ai/gebruik-log.ts`, `instellingen_.ai-gebruik.tsx` | gebruik-log.test, ai-gebruik-mandjes.mjs | na 0024 |
 | Toestemming voor AI | B | P1 | 0025 | `privacy/ai-toestemming.ts` | toestemmingen.test | na 0025 |
 | Beheer: AI-kosten en -acties zien | A | P2 | — | `beheer.ai*.tsx`, `beheer.kosten.tsx` | beheer-rechten.spec | ja |
-| AI-architectuurdocument up-to-date | C | P2 | — | `docs/foodlo/AI_ARCHITECTURE.md` | te schrijven: review M10-D | — |
+| AI-architectuurdocument up-to-date | A | P2 | — | `docs/foodlo/AI_ARCHITECTURE.md` (sectie "M10-D — Echte stand"), `ai/register.ts` (15 taken) | register.test (bron ↔ register), uitgaand-privacy.test | — |
+| Elke AI-uitvoer door veiligheid.ts vóór tonen *(M10-D, BUG-274)* | A | P0 | — | `filterAntwoordVoorEters`, `ideeTitelToegelaten`, `toetsVervangers` | register.test (bronscan + gedrag), uitgaand-privacy.test (payload zonder gezondheid/namen, time-out) | ja |
 | Allergie nooit door AI beslist | A | P0 | — | `veiligheid.ts` (deterministisch) | veiligheid.test, dode-code.test | ja |
 | Ingrediënt vervangen, porties aanpassen, kookvragen, recept uitleggen *(M10-C)* | B | P2 | — | `assistent/intentie.ts`, `acties.ts` | intentie.test | ja |
 | Budget optimaliseren via de assistent *(M10-C)* | A | P1 | — | `acties.ts` ("maak goedkoper"), `budgetmenu.ts` | planner.test, budgetmenu.test | ja |
@@ -291,30 +292,30 @@ die als nieuwe rij bij het juiste deel (aanname, niet gecontroleerd).
 | Statistiek voor de maker (< 5 = "minder dan 5") | A | P2 | 0031 | `makers-statistiek.ts` | makers-m9.test, maker-statistiek-0031.mjs | na 0031 |
 | Video met tijdcodes (link) | B | P3 | eigen video-opslag (E) | `video-tijden.ts` | video-tijden.test | na 0008 |
 | Community: "gemaakt"-foto, reacties, melden, blokkeren | B | P2 | 0021, opslagbucket | `ReceptCommunity.tsx` | community.spec, moderatie.spec | na 0021 |
-| Likes ("vind ik leuk") | F | P2 | voorstel 0033 | — | te schrijven (zie 3B) | — |
+| Likes ("vind ik leuk") | A | P2 | voorstel 0033 | `likes.ts`, `VindIkLeuk.tsx` | likes.test, m10b-likes.spec, likes-0033.mjs | na 0033 |
 | Makerabonnement (testmodus) | D | P2 | betaalprovider + jurist (G) | `betalen/maker-abonnement*` | maker-abonnement.test, makers-abonnement.mjs | nee |
 | Uitbetalingen, platformfee, omzetdeling | D | P2 | provider/KYC (G) | `betalen/fee.ts`, `beheer.uitbetalingen.tsx` | bcc.test, fase5-bcc.spec | na 0022 (testmodus) |
-| Affiliate voor makers | F | P3 | beslissing (H) + jurist | — | te schrijven: architectuurvoorstel + labeltest | — |
-| Kortingscodes | F | P3 | beslissing (H) | — | te schrijven: architectuurvoorstel | — |
+| Affiliate voor makers | D | P3 | beslissing (H) + jurist + netwerk (G) | `betalen/promoties.ts` (https, `rel=sponsored`, label "(test)", geen persoonsgegevens in de URL, commissieverdeling) — geen scherm | promoties.test; ontwerp in BETAALPROVIDER-EISEN.md | nee |
+| Kortingscodes | D | P3 | beslissing (H) + provider (G) | `betalen/promoties.ts` (`pasKortingToe`: geldigheid, maximum, nooit < € 0, verdeling na korting) — geen scherm, geen opslag | promoties.test; ontwerp in BETAALPROVIDER-EISEN.md | nee |
 | Specialisaties en bio *(M10-C)* | B | P3 | 0008 | `makers.ts`, `MakersRij.tsx` | makers-m9.test | na 0008 |
 | Reacties, delen *(M10-C)* | B | P2 | 0021 | `ReceptCommunity.tsx`, `ReceptDelen.tsx` | community.spec | na 0021 |
 | Bereik, weergaven, engagement *(M10-C)* | C | P3 | 0031 | `makers-statistiek.ts` (alleen totalen, < 5 verborgen) | maker-statistiek-0031.mjs | na 0031 |
 | Merksamenwerkingen / gesponsorde recepten (label blijft bij kopie en delen) *(M10-C)* | A | P0 | 0011/0022 | `sponsor-herkomst.ts`, `GesponsordPlek.tsx` | sponsor-herkomst.test, m10-gesponsord-kopie.spec | na 0011/0022 |
 | Exclusieve recepten *(M10-C)* | D | P2 | betaalprovider (G) | `MakerAbonneren.tsx`, `MakerOnderdelen.tsx` | maker-abonnement.test | nee |
-| Verificatie van makers *(M10-C)* | C | P2 | beslissing (H) | moderatie | te schrijven | — |
+| Verificatie van makers *(M10-C)* | C | P2 | beslissing (H): criteria | badge (`MakerOnderdelen.tsx`), databank laat alleen beheer verifiëren (`bewaak_creator`, 0008) — **geen beheerscherm om te verifiëren** | makers.spec (badge), makers-community.mjs ("X maakt zichzelf niet geverifieerd") | na 0008 |
 
 ### DEEL 7 — Partners (fase M10-D)
 | Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. |
 |---|---|---|---|---|---|---|
 | Partnerportaal (profiel, team, producten, campagnes, rapportage) | D | P2 | 0011/0022 | `routes/partner.*` | partner-portaal.spec, partners.test | na 0011 (testmodus) |
 | Gesponsord-label overal (Ontdek, recept, planner, lijst, winkelmodus) | A | P0 | 0011/0022 | `GesponsordPlek.tsx` | m9e-gesponsord.spec | na 0011/0022 |
-| Gesponsord-label blijft bij **kopiëren en delen** | F | P0 | — | kopie krijgt een nieuw id; label gaat verloren | te schrijven: unit + E2E "kopie draagt label" | — |
-| **Consumentenscherm** voor toegestane partnerproducten | F | P2 | 0011 | alleen partnerkant (`partners-db.ts` `haalProducten`) | te schrijven: E2E gelabeld voorstel met bevestiging, nooit bij allergie | — |
+| Gesponsord-label blijft bij **kopiëren en delen** | A | P0 | — | `sponsor-herkomst.ts` (systeemtag op de kopie) | sponsor-herkomst.test, m10-gesponsord-kopie.spec | ja |
+| **Consumentenscherm** voor toegestane partnerproducten | A | P2 | 0011 | **M10-D:** `/partners/<id>` (`partners.$id.tsx`): alleen geverifieerde partner + lopende campagne, label "Gesponsord · In samenwerking met …", allergie → geen producten (uitleg), dieet hard, "Zet op mijn lijst" pas na bevestiging, geen tracking; link "Meer van …" in de gesponsorde plek | partners-pagina.test, veiligheid-samenstelling.test (BUG-276), m10d-partners.spec (4 projecten) | na 0011 |
 | Sponsoring beïnvloedt veiligheid/rangschikking niet | A | P0 | — | `partners.ts`, `veiligheid.ts` | partners.test | ja |
 | Merken en producten (partnerkant) *(M10-C)* | D | P2 | 0011 | `partners-db.ts` | partner-portaal.spec | na 0011 |
 | Teamleden en rechten *(M10-C)* | D | P2 | 0011/0022 | `partners.ts`, `TeamUitnodigingen.tsx` | partners.test | na 0011/0022 |
 | Facturatie en abonnementen *(M10-C)* | E | P3 | betaalprovider + jurist (G/H) | alleen ontwerp | — | — |
-| Partners nooit toegang tot privégegevens *(M10-C)* | A | P0 | — | RLS, `partners-db.ts` | definer-negatief-e03.mjs, partners.test | ja |
+| Partners nooit toegang tot privégegevens *(M10-C)* | A | P0 | — | RLS, `partners-db.ts` | definer-negatief-e03.mjs, partners.test, **partner-sweep-m10d.mjs** (elke tabel, 20 met klantrijen, + negatieve controle), **m10d-partners.spec** (partner@foodlo.be, strikte leesregels: portaal + rechtstreekse REST leeg) | ja |
 
 ### DEEL 8 — Mobiel en toegankelijkheid (fase M10-E, doorlopend)
 | Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. |
@@ -466,6 +467,11 @@ de M10-A-telling: A 58 · B 37 · C 13 · D 9 · E 2 · F 10 · G 6 · totaal 13
 hervatten, conflict: B → A). Scherm aan en stem blijven B (getest met nagebootste API's, geen echt toestel).
 Nieuw: A 79 · B 56 · C 16 · D 12 · E 4 · F 8 · G 6 · totaal 181; "na 00xx" 55 rijen (+0033).
 Hieronder de telling na M10-C.
+
+**Bijgewerkt na M10-D** (10 dec 2026, met de hand op de gewijzigde rijen): F → A: populair (3B), likes, label bij
+kopie, consumentenscherm partners (4) · C → A: wie kookt (3F), AI-architectuurdocument (2) · F → D: affiliate,
+kortingscodes (2) · nieuw: "elke AI-uitvoer door veiligheid.ts" (A). **Nieuw: A 78 · B 63 · C 14 · D 14 · E 4 · F 3 ·
+G 6 · totaal 182.** De tabel hieronder is de telling na M10-C (ter vergelijking).
 
 | Status | Aantal | Eindrapport-categorie |
 |---|---|---|

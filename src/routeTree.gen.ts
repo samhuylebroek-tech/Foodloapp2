@@ -101,6 +101,7 @@ import { Route as PartnerProfielRouteImport } from './routes/partner.profiel'
 import { Route as PartnerRapportageRouteImport } from './routes/partner.rapportage'
 import { Route as PartnerSamenwerkingenRouteImport } from './routes/partner.samenwerkingen'
 import { Route as PartnerTeamRouteImport } from './routes/partner.team'
+import { Route as PartnersIdRouteImport } from './routes/partners.$id'
 import { Route as ReceptenIdRouteImport } from './routes/recepten.$id'
 import { Route as ReceptenNieuwRouteImport } from './routes/recepten.nieuw'
 import { Route as VerzamelingenIdRouteImport } from './routes/verzamelingen.$id'
@@ -588,6 +589,11 @@ const PartnerTeamRoute = PartnerTeamRouteImport.update({
   path: '/team',
   getParentRoute: () => PartnerRoute,
 } as any)
+const PartnersIdRoute = PartnersIdRouteImport.update({
+  id: '/partners/$id',
+  path: '/partners/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReceptenIdRoute = ReceptenIdRouteImport.update({
   id: '/recepten/$id',
   path: '/recepten/$id',
@@ -807,6 +813,7 @@ export interface FileRoutesByFullPath {
   '/partner/rapportage': typeof PartnerRapportageRoute
   '/partner/samenwerkingen': typeof PartnerSamenwerkingenRoute
   '/partner/team': typeof PartnerTeamRoute
+  '/partners/$id': typeof PartnersIdRoute
   '/recepten/$id': typeof ReceptenIdRoute
   '/recepten/nieuw': typeof ReceptenNieuwRoute
   '/verzamelingen/$id': typeof VerzamelingenIdRoute
@@ -922,6 +929,7 @@ export interface FileRoutesByTo {
   '/partner/rapportage': typeof PartnerRapportageRoute
   '/partner/samenwerkingen': typeof PartnerSamenwerkingenRoute
   '/partner/team': typeof PartnerTeamRoute
+  '/partners/$id': typeof PartnersIdRoute
   '/recepten/$id': typeof ReceptenIdRoute
   '/recepten/nieuw': typeof ReceptenNieuwRoute
   '/verzamelingen/$id': typeof VerzamelingenIdRoute
@@ -1043,6 +1051,7 @@ export interface FileRoutesById {
   '/partner/rapportage': typeof PartnerRapportageRoute
   '/partner/samenwerkingen': typeof PartnerSamenwerkingenRoute
   '/partner/team': typeof PartnerTeamRoute
+  '/partners/$id': typeof PartnersIdRoute
   '/recepten/$id': typeof ReceptenIdRoute
   '/recepten/nieuw': typeof ReceptenNieuwRoute
   '/verzamelingen/$id': typeof VerzamelingenIdRoute
@@ -1165,6 +1174,7 @@ export interface FileRouteTypes {
     | '/partner/rapportage'
     | '/partner/samenwerkingen'
     | '/partner/team'
+    | '/partners/$id'
     | '/recepten/$id'
     | '/recepten/nieuw'
     | '/verzamelingen/$id'
@@ -1280,6 +1290,7 @@ export interface FileRouteTypes {
     | '/partner/rapportage'
     | '/partner/samenwerkingen'
     | '/partner/team'
+    | '/partners/$id'
     | '/recepten/$id'
     | '/recepten/nieuw'
     | '/verzamelingen/$id'
@@ -1400,6 +1411,7 @@ export interface FileRouteTypes {
     | '/partner/rapportage'
     | '/partner/samenwerkingen'
     | '/partner/team'
+    | '/partners/$id'
     | '/recepten/$id'
     | '/recepten/nieuw'
     | '/verzamelingen/$id'
@@ -1480,6 +1492,7 @@ export interface RootRouteChildren {
   InstellingenSuggestiesRoute: typeof InstellingenSuggestiesRoute
   KaartenIdRoute: typeof KaartenIdRoute
   MakersHandleRoute: typeof MakersHandleRoute
+  PartnersIdRoute: typeof PartnersIdRoute
   ReceptenIdRoute: typeof ReceptenIdRoute
   ReceptenNieuwRoute: typeof ReceptenNieuwRoute
   VerzamelingenIdRoute: typeof VerzamelingenIdRoute
@@ -2138,6 +2151,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PartnerTeamRouteImport
       parentRoute: typeof PartnerRoute
     }
+    '/partners/$id': {
+      id: '/partners/$id'
+      path: '/partners/$id'
+      fullPath: '/partners/$id'
+      preLoaderRoute: typeof PartnersIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/recepten/$id': {
       id: '/recepten/$id'
       path: '/recepten/$id'
@@ -2541,6 +2561,7 @@ const rootRouteChildren: RootRouteChildren = {
   InstellingenSuggestiesRoute: InstellingenSuggestiesRoute,
   KaartenIdRoute: KaartenIdRoute,
   MakersHandleRoute: MakersHandleRoute,
+  PartnersIdRoute: PartnersIdRoute,
   ReceptenIdRoute: ReceptenIdRoute,
   ReceptenNieuwRoute: ReceptenNieuwRoute,
   VerzamelingenIdRoute: VerzamelingenIdRoute,

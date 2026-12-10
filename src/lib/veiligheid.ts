@@ -72,6 +72,70 @@ export function pastBijDieet(g: Gerecht, dieet: Dieet | undefined | null): boole
   return dieetVolgensWoorden(g, dieet);
 }
 
+/**
+ * M10-D (BUG-276): samenstellingen die op een vlees- of viswoord ENDEN ("boerenkip",
+ * "scharrelkip", "hoevevarken", "wildzalm") herkende de soortregel niet (die kijkt alleen naar het
+ * begin van een woord). Alleen echte samenstellingen (langer dan het woord zelf; het losse woord
+ * vangt de soortregel al), en niet als het woord plantaardig begint ("vegaburger", "tofuworst").
+ * Liever een vegetarisch gerecht te veel weglaten dan vlees voorstellen.
+ */
+const EIND_VLEES = [
+  "kip",
+  "kippen",
+  "kalkoen",
+  "varken",
+  "varkens",
+  "rund",
+  "vlees",
+  "spek",
+  "ham",
+  "hesp",
+  "worst",
+  "worsten",
+  "gehakt",
+  "lam",
+  "eend",
+  "konijn",
+  "biefstuk",
+  "steak",
+  "bacon",
+  "burger",
+  "kotelet",
+  "ribbetjes",
+];
+const EIND_VIS = [
+  "vis",
+  "zalm",
+  "tonijn",
+  "kabeljauw",
+  "garnaal",
+  "garnalen",
+  "mossel",
+  "mosselen",
+  "haring",
+  "makreel",
+  "ansjovis",
+  "sardine",
+  "sardines",
+  "forel",
+  "kreeft",
+  "krab",
+  "scampi",
+];
+const PLANTAARDIG_BEGIN =
+  /^(vega|veggie|vegan|vegetarisch|plantaardig|vrucht|fruit|kokos|tofu|tempeh|seitan|soja|groente|bonen|linzen|kikkererwten|quinoa|paddenstoel|champignon|falafel|jackfruit)/;
+
+export function samenstellingSoort(tekst: string): "vlees" | "vis" | null {
+  const tokens = normaliseerTekst(tekst)
+    .split(/[^a-z]+/)
+    .filter((t) => t && !PLANTAARDIG_BEGIN.test(t));
+  const eindigt = (lijst: string[]) =>
+    tokens.some((t) => lijst.some((w) => t.length > w.length && t.endsWith(w)));
+  if (eindigt(EIND_VLEES)) return "vlees";
+  if (eindigt(EIND_VIS)) return "vis";
+  return null;
+}
+
 /** Alleen wat de woorden zeggen (titel, labels, ingrediënten); geen oordeel over wat ontbreekt. */
 function dieetVolgensWoorden(g: Gerecht, dieet: Dieet | undefined | null): boolean {
   if (!beperkendDieet(dieet)) return true;
@@ -82,6 +146,9 @@ function dieetVolgensWoorden(g: Gerecht, dieet: Dieet | undefined | null): boole
   );
   if (soort === "vlees") return false;
   if (soort === "vis" && dieet !== "pescotarisch") return false;
+  const samen = samenstellingSoort([g.title, ...ingr].join(" "));
+  if (samen === "vlees") return false;
+  if (samen === "vis" && dieet !== "pescotarisch") return false;
   const tekst = normaliseerTekst([g.title, ...ingr].join(" "));
   if (dieet === "vegetarisch" && heeft(tekst, NIET_VEGETARISCH)) return false;
   if (dieet === "veganistisch") {

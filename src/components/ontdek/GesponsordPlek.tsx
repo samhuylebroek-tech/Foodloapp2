@@ -107,6 +107,16 @@ export function GesponsordPlek() {
             <p className="text-[0.95rem] text-muted-foreground">Betaalde plek voor een product.</p>
           </div>
         )}
+        {/* M10-D: de partnerpagina (alleen lopende, gelabelde inhoud; geen tracking). */}
+        <div className="border-t border-amber-200 px-4 py-1 dark:border-amber-500/30">
+          <Link
+            to="/partners/$id"
+            params={{ id: data.partner.id }}
+            className="inline-flex min-h-11 items-center text-base font-semibold text-primary underline underline-offset-4"
+          >
+            Meer van {data.partner.naam}
+          </Link>
+        </div>
       </div>
     </section>
   );

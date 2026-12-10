@@ -398,3 +398,19 @@ export async function telGesponsord(itemId: string, soort: "vertoning" | "klik")
     /* tellen is nooit belangrijker dan tonen */
   }
 }
+
+/**
+ * M10-D: één partner voor de consumentenpagina. RLS (voorstel 0011) laat alleen geverifieerde
+ * partners lezen; de app controleert dat ook zelf. `null` = niet gevonden of niet zichtbaar.
+ * Alleen publieke velden; nooit leden, producten-beheer of cijfers.
+ */
+export async function haalPubliekePartner(id: string): Promise<Partner | null> {
+  const { data, error } = await db
+    .from("partners")
+    .select("id, naam, soort, website, logo_url, verificatie_status, omschrijving")
+    .eq("id", id)
+    .maybeSingle();
+  gooi(error);
+  const p = (data ?? null) as Partner | null;
+  return p && p.verificatie_status === "geverifieerd" ? p : null;
+}

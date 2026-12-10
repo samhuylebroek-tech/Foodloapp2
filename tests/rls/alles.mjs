@@ -272,6 +272,12 @@ const gevallen = [
     "M10 E-03: elke SECURITY DEFINER-functie (82, repo + 0002a … 0033): vaste search_path, anon dicht, opruim/credits dicht, 276 aanvallen (anoniem, ander gezin, partner, maker) geweigerd of leeg zonder lek, niets veranderd; orakels gemeten (BUG-266)",
   ],
   [
+    "partner-sweep-m10d.mjs",
+    null,
+    0,
+    "M10-D DEEL 7: generieke sweep over elke tabel met een uuid-kolom (alle voorstellen t/m 0035): een partner leest geen enkele rij of privétekst van een klant (dekking ≥ 15 tabellen met klantrijen)",
+  ],
+  [
     "acceptatie-08.mjs",
     null,
     0,
