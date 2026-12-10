@@ -144,7 +144,8 @@ async function askAI(messages: unknown[], kind = "chat", meter?: AiMeter, model 
           ? e.message
           : String(e);
     void logAi(kind, false, Date.now() - start, bericht, model);
-    if (teLang) throw new Error("De slimme hulp antwoordde niet op tijd. Probeer het straks opnieuw.");
+    if (teLang)
+      throw new Error("De slimme hulp antwoordde niet op tijd. Probeer het straks opnieuw.");
     throw e;
   }
 }

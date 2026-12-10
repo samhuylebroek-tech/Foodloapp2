@@ -11,7 +11,11 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { ideeTitelToegelaten } from "@/lib/veiligheid";
-import { filterAntwoord, filterAntwoordVoorEters, GEBLOKKEERD_ANTWOORD } from "@/lib/assistent/taalmodel";
+import {
+  filterAntwoord,
+  filterAntwoordVoorEters,
+  GEBLOKKEERD_ANTWOORD,
+} from "@/lib/assistent/taalmodel";
 import { naarVervangers } from "@/lib/assistent/adapter";
 import { toetsVervangers, type Eter } from "@/lib/assistent/vervangingen";
 import { titelsVoorAI, wensenVoorAI } from "./privacy";
@@ -36,7 +40,9 @@ describe("AI-register tegen de code", () => {
   it("elke serverfunctie met een AI-aanroep staat in het register", () => {
     const blokken = ai.split(/\nexport const /).slice(1);
     const metAi = blokken
-      .filter((b) => /askAI\(|metCredits\(|images\/generations|interpreteer\(/.test(b.split(/\nexport /)[0]!))
+      .filter((b) =>
+        /askAI\(|metCredits\(|images\/generations|interpreteer\(/.test(b.split(/\nexport /)[0]!),
+      )
       .map((b) => b.split(/\s/)[0]!);
     const inRegister = new Set(AI_TAKEN.map((t) => t.functie));
     expect(metAi.length).toBeGreaterThanOrEqual(13);
@@ -82,7 +88,9 @@ describe("AI-register tegen de code", () => {
     expect(client.length).toBeGreaterThan(100);
     for (const p of client) {
       const code = lees(p);
-      expect(code, p).not.toMatch(/LOVABLE_API_KEY|FOODLO_AI_STAGING_KEY|ai\.gateway\.lovable\.dev/);
+      expect(code, p).not.toMatch(
+        /LOVABLE_API_KEY|FOODLO_AI_STAGING_KEY|ai\.gateway\.lovable\.dev/,
+      );
     }
   });
 });
@@ -95,7 +103,11 @@ describe("AI-uitvoer gaat door de harde regels vóór tonen", () => {
     const plekken: [string, RegExp, RegExp][] = [
       ["src/components/planner/ReceptKiezer.tsx", /weekmenuIdeeen\(/, /ideeTitelToegelaten\(/],
       ["src/components/planner/WeekmenuVoorstel.tsx", /weekmenuIdeeen\(/, /ideeTitelToegelaten\(/],
-      ["src/components/assistent/KookAssistent.tsx", /assistentHulp\(/, /filterAntwoordVoorEters\(/],
+      [
+        "src/components/assistent/KookAssistent.tsx",
+        /assistentHulp\(/,
+        /filterAntwoordVoorEters\(/,
+      ],
       ["src/components/assistent/KookAssistent.tsx", /assistentHulp\(/, /toetsVervangers\(/],
       ["src/lib/assistent/herkenner.ts", /interpreteer|klant/, /filterAntwoord\(/],
       ["src/components/RecipeForm.tsx", /importRecipeFrom/, /NieuwReceptControle/],
@@ -124,9 +136,9 @@ describe("AI-uitvoer gaat door de harde regels vóór tonen", () => {
       tekst: GEBLOKKEERD_ANTWOORD,
       geblokkeerd: true,
     });
-    expect(filterAntwoordVoorEters("Bak er wat spek bij voor extra smaak.", [VEGA]).geblokkeerd).toBe(
-      true,
-    );
+    expect(
+      filterAntwoordVoorEters("Bak er wat spek bij voor extra smaak.", [VEGA]).geblokkeerd,
+    ).toBe(true);
     const ok = filterAntwoordVoorEters("Kook de rijst twaalf minuten in gezouten water.", eters);
     expect(ok.geblokkeerd).toBe(false);
     expect(ok.tekst).toContain("twaalf minuten");
@@ -136,13 +148,13 @@ describe("AI-uitvoer gaat door de harde regels vóór tonen", () => {
       [],
     );
     expect(z.tekst).not.toMatch(/veilig voor iedereen|https/);
-    expect(filterAntwoord("Gebruik pindakaas als basis.", { allergieen: ["pindas"] }).geblokkeerd).toBe(true);
+    expect(
+      filterAntwoord("Gebruik pindakaas als basis.", { allergieen: ["pindas"] }).geblokkeerd,
+    ).toBe(true);
   });
 
   it("vervangers van de AI: een vervanger met noten valt af bij een notenallergie", () => {
-    const eters: Eter[] = [
-      { id: "l", naam: "Lotte", allergieen: ["noten"], redenZichtbaar: true },
-    ];
+    const eters: Eter[] = [{ id: "l", naam: "Lotte", allergieen: ["noten"], redenZichtbaar: true }];
     // Zoals KookAssistent: AI-antwoord → naarVervangers → toetsVervangers.
     const r = toetsVervangers(
       naarVervangers([
@@ -175,7 +187,9 @@ describe("privacyfilters voor titels en wensen", () => {
   });
 
   it("wensenVoorAI: alleen vaste vormen", () => {
-    expect(wensenVoorAI("2x vlees, 1x vis, 4x vegetarisch")).toBe("2x vlees, 1x vis, 4x vegetarisch");
+    expect(wensenVoorAI("2x vlees, 1x vis, 4x vegetarisch")).toBe(
+      "2x vlees, 1x vis, 4x vegetarisch",
+    );
     expect(wensenVoorAI("vlees: 2, vis: 1, deze dag liefst vega")).toBe(
       "vlees: 2, vis: 1, deze dag liefst vega",
     );

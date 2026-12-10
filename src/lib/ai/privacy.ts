@@ -118,7 +118,8 @@ export function titelsVoorAI(
     const n = normaliseerTekst(t);
     if (!n) return false;
     if (GEVOELIG.some((g) => n.includes(g))) return false;
-    if (/\b(allergie|allergisch|zonder (gluten|lactose|noten|pinda|ei|melk))\b/.test(n)) return false;
+    if (/\b(allergie|allergisch|zonder (gluten|lactose|noten|pinda|ei|melk))\b/.test(n))
+      return false;
     const woorden = n.split(/\s+/);
     if (verboden.some((v) => woorden.includes(v))) return false;
     return true;

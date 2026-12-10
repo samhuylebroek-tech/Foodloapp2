@@ -15,7 +15,12 @@ const EIGEN = [
   { id: "witloof", title: "Witloof met hesp en kaassaus" },
   { id: "bolo", title: "Spaghetti bolognese" },
 ];
-const BASIS: VraagContext = { vandaag: VANDAAG, namen: ["Marie"], recepten: EIGEN, alleRecepten: EIGEN };
+const BASIS: VraagContext = {
+  vandaag: VANDAAG,
+  namen: ["Marie"],
+  recepten: EIGEN,
+  alleRecepten: EIGEN,
+};
 const OP_RECEPT: VraagContext = { ...BASIS, recept: EIGEN[0]! };
 
 const op = (zin: string, ctx: VraagContext = BASIS): Opdracht | null => {
@@ -69,7 +74,12 @@ describe("DEEL 5: elke assistent-taak werkt op regels (zonder AI)", () => {
   });
 
   it("8. recepten uitleggen (kooktermen in gewone taal)", () => {
-    for (const z of ["wat betekent blancheren", "wat is sauteren?", "hoe moet ik pocheren", "wat is al dente"]) {
+    for (const z of [
+      "wat betekent blancheren",
+      "wat is sauteren?",
+      "hoe moet ik pocheren",
+      "wat is al dente",
+    ]) {
       const o = op(z, OP_RECEPT);
       expect(o?.soort, z).toBe("kookvraag");
     }
@@ -78,7 +88,10 @@ describe("DEEL 5: elke assistent-taak werkt op regels (zonder AI)", () => {
 
   it("9. kooktijd beperken", () => {
     expect(op("ik heb morgen 15 minuten")).toMatchObject({ soort: "weinig-tijd", minuten: 15 });
-    expect(op("stel een weekmenu samen met snelle gerechten")).toMatchObject({ soort: "week-maken", snel: true });
+    expect(op("stel een weekmenu samen met snelle gerechten")).toMatchObject({
+      soort: "week-maken",
+      snel: true,
+    });
   });
 
   it("10. apparatuur meenemen (BUG-275: 'oven' is geen ingrediënt)", () => {

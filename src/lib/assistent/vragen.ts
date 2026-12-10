@@ -13,7 +13,17 @@ const ANTWOORDEN: Antwoord[] = [
   {
     woorden: [
       ["geen", "zonder", "alleen", "enkel", "kapot", "stuk"],
-      ["oven", "microgolf", "microgolfoven", "magnetron", "airfryer", "kookplaat", "fornuis", "toestellen", "toestel"],
+      [
+        "oven",
+        "microgolf",
+        "microgolfoven",
+        "magnetron",
+        "airfryer",
+        "kookplaat",
+        "fornuis",
+        "toestellen",
+        "toestel",
+      ],
     ],
     antwoord:
       "Zet bij Mijn keuken welke toestellen je hebt (bv. geen oven, wel een airfryer). Foodlo stelt dan alleen gerechten voor die daarmee lukken, en zegt het als een recept een toestel vraagt dat je niet hebt.",

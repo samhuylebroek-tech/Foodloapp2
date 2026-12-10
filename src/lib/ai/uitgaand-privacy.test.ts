@@ -77,7 +77,11 @@ beforeEach(() => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
-      vangsten.push({ url: String(url), lichaam: String(init?.body ?? ""), signaal: !!init?.signal });
+      vangsten.push({
+        url: String(url),
+        lichaam: String(init?.body ?? ""),
+        signaal: !!init?.signal,
+      });
       if (String(url).includes("chat/completions") && !String(init?.body).includes('"stream":true'))
         return new Response(JSON.stringify({ choices: [{ message: { content: '["x"]' } }] }));
       return sse(String(init?.body).includes("vervangers") ? '{"vervangers":[]}' : ANTWOORD);
@@ -105,7 +109,8 @@ const VERBODEN = [
   "medicatie",
 ];
 const geenVerboden = (lichaam: string) => {
-  for (const w of VERBODEN) expect(lichaam.toLowerCase(), `"${w}" ging naar buiten`).not.toContain(w.toLowerCase());
+  for (const w of VERBODEN)
+    expect(lichaam.toLowerCase(), `"${w}" ging naar buiten`).not.toContain(w.toLowerCase());
 };
 
 describe("uitgaande AI-aanroepen: geen allergie, dieet, gezondheid of namen", () => {
@@ -171,12 +176,17 @@ describe("uitgaande AI-aanroepen: geen allergie, dieet, gezondheid of namen", ()
   it("receptVanNaam: 'Vermijd: …' met allergie → alleen de neutrale smaakwens", async () => {
     const { receptVanNaam } = await import("@/lib/ai.functions");
     vi.mocked(fetch).mockImplementationOnce(async (url, init) => {
-      vangsten.push({ url: String(url), lichaam: String(init?.body ?? ""), signaal: !!init?.signal });
+      vangsten.push({
+        url: String(url),
+        lichaam: String(init?.body ?? ""),
+        signaal: !!init?.signal,
+      });
       return sse('{"title":"Stoofvlees","ingredients":[],"instructions":[]}');
     });
-    await roep(receptVanNaam, { titel: "Stoofvlees", hint: "Vermijd: spruitjes, notenallergie" }).catch(
-      () => null,
-    );
+    await roep(receptVanNaam, {
+      titel: "Stoofvlees",
+      hint: "Vermijd: spruitjes, notenallergie",
+    }).catch(() => null);
     const [v] = naarAi();
     geenVerboden(v!.lichaam);
     expect(v!.lichaam).toContain("spruitjes");
@@ -195,7 +205,11 @@ describe("uitgaande AI-aanroepen: geen allergie, dieet, gezondheid of namen", ()
   it("vraagFoodloTaalmodel via de Lovable-gateway (schakelaar aan): opgeschoonde zin", async () => {
     vi.stubEnv("FOODLO_AI_ASSISTENT_LOVABLE", "aan");
     vi.mocked(fetch).mockImplementation(async (url, init) => {
-      vangsten.push({ url: String(url), lichaam: String(init?.body ?? ""), signaal: !!init?.signal });
+      vangsten.push({
+        url: String(url),
+        lichaam: String(init?.body ?? ""),
+        signaal: !!init?.signal,
+      });
       return sse('{"intent":"onbekend"}');
     });
     const { vraagFoodloTaalmodel } = await import("@/lib/ai.functions");

@@ -77,12 +77,15 @@ const lukt = (p) =>
     () => "geweigerd",
   );
 const populair = async (wie, limiet = null) =>
-  als(db, wie, async (t) =>
-    (
-      await t.query(
-        `SELECT * FROM public.populaire_recepten(${limiet === null ? "" : String(limiet)})`,
-      )
-    ).rows,
+  als(
+    db,
+    wie,
+    async (t) =>
+      (
+        await t.query(
+          `SELECT * FROM public.populaire_recepten(${limiet === null ? "" : String(limiet)})`,
+        )
+      ).rows,
   );
 const kort = (rijen) =>
   rijen
@@ -90,10 +93,16 @@ const kort = (rijen) =>
     .join(",");
 
 const lijst = await populair(V[0]);
-check("aangemeld: alleen openbaar, goedgekeurd, zonder melding, ≥ 5 likes, meeste eerst", kort(lijst), "zes=6,vijf=5");
+check(
+  "aangemeld: alleen openbaar, goedgekeurd, zonder melding, ≥ 5 likes, meeste eerst",
+  kort(lijst),
+  "zes=6,vijf=5",
+);
 check(
   "alleen id en totaal (geen kolom over wie)",
-  Object.keys(lijst[0] ?? {}).sort().join(","),
+  Object.keys(lijst[0] ?? {})
+    .sort()
+    .join(","),
   "recipe_id,telling",
 );
 check("de maker ziet dezelfde rij (geen extra's)", kort(await populair(M)), "zes=6,vijf=5");
@@ -104,7 +113,9 @@ check("anoniem: geen uitvoerrecht", await lukt(populair(null)), "geweigerd");
 check(
   "na het behandelen van de melding telt het recept mee",
   await (async () => {
-    await db.exec(`UPDATE public.content_meldingen SET status = 'behandeld' WHERE doel_id = '${R.gemeld}'`);
+    await db.exec(
+      `UPDATE public.content_meldingen SET status = 'behandeld' WHERE doel_id = '${R.gemeld}'`,
+    );
     return kort(await populair(V[0]));
   })(),
   "gemeld=7,zes=6,vijf=5",
@@ -112,14 +123,20 @@ check(
 check(
   "een like weg → onder 5 valt het recept uit de rij",
   await (async () => {
-    await db.exec(`DELETE FROM public.recept_likes WHERE recipe_id = '${R.vijf}' AND user_id = '${V[0]}'`);
+    await db.exec(
+      `DELETE FROM public.recept_likes WHERE recipe_id = '${R.vijf}' AND user_id = '${V[0]}'`,
+    );
     return kort(await populair(V[0]));
   })(),
   "gemeld=7,zes=6",
 );
 
 // --- heen + terug + heen ---
-check("terugdraaien loopt foutloos", await lukt(db.exec(lees("0035_likes_populair.down.sql"))), "gelukt");
+check(
+  "terugdraaien loopt foutloos",
+  await lukt(db.exec(lees("0035_likes_populair.down.sql"))),
+  "gelukt",
+);
 check(
   "terug: functie weg, likes blijven",
   String(
@@ -132,11 +149,17 @@ check(
   ),
   "true",
 );
-check("opnieuw heen loopt foutloos", await lukt(db.exec(lees("0035_likes_populair.up.sql"))), "gelukt");
+check(
+  "opnieuw heen loopt foutloos",
+  await lukt(db.exec(lees("0035_likes_populair.up.sql"))),
+  "gelukt",
+);
 check("opnieuw heen: zelfde rij", kort(await populair(V[1])), "gemeld=7,zes=6");
 
 for (const r of resultaten)
   console.log(`${r.ok ? "OK  " : "FOUT"}  ${r.naam}: gemeten ${r.gemeten}, verwacht ${r.verwacht}`);
 const mis = resultaten.filter((r) => !r.ok).length;
-console.log(`\n${resultaten.length - mis}/${resultaten.length} zoals verwacht, ${mis} afwijking(en)`);
+console.log(
+  `\n${resultaten.length - mis}/${resultaten.length} zoals verwacht, ${mis} afwijking(en)`,
+);
 process.exit(mis ? 1 : 0);

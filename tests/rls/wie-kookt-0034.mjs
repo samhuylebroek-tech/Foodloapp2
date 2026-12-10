@@ -109,7 +109,11 @@ check(
 );
 check("A kiest een lid van een ANDER gezin → geweigerd", await zet(A, MPG, LX), "geweigerd");
 check("X (buitenstaander) wijzigt de gezinsmaaltijd → geen rij", await zet(X, MPG, LX), "geen rij");
-check("X probeert zijn eigen lid op de gezinsmaaltijd → geen rij", await zet(X, MPG, LA), "geen rij");
+check(
+  "X probeert zijn eigen lid op de gezinsmaaltijd → geen rij",
+  await zet(X, MPG, LA),
+  "geen rij",
+);
 check("… kok nog steeds Jan", await kok(MPG), LB);
 check(
   "onbestaand lid → geweigerd",
@@ -121,14 +125,22 @@ check("anoniem → tegengehouden", await tegen(zet(null, MPG, LA)), "tegengehoud
 // --- eigen maaltijd ---
 check("A: eigen maaltijd, kok uit eigen gezin (Jan)", await zet(A, MPA, LB), "gelukt");
 check("A: eigen maaltijd, kok uit een ander gezin → geweigerd", await zet(A, MPA, LX), "geweigerd");
-check("X: eigen maaltijd met Marie (gezin waar X geen lid is) → geweigerd", await zet(X, MPX, LA), "geweigerd");
+check(
+  "X: eigen maaltijd met Marie (gezin waar X geen lid is) → geweigerd",
+  await zet(X, MPX, LA),
+  "geweigerd",
+);
 check("X: eigen maaltijd met zijn eigen lid", await zet(X, MPX, LX), "gelukt");
 check(
   "B (lid met planner_edit, deelt het weekmenu) mag de kok van A's eigen maaltijd kiezen",
   await zet(B, MPA, LA),
   "gelukt",
 );
-check("C (alleen bekijken) wijzigt A's eigen maaltijd niet", await tegen(zet(C, MPA, LKIND)), "tegengehouden");
+check(
+  "C (alleen bekijken) wijzigt A's eigen maaltijd niet",
+  await tegen(zet(C, MPA, LKIND)),
+  "tegengehouden",
+);
 check("C wist de kok van A's eigen maaltijd niet", await tegen(zet(C, MPA, null)), "tegengehouden");
 check("… kok van A's eigen maaltijd nog Marie", await kok(MPA), LA);
 
@@ -162,7 +174,11 @@ check(
 );
 
 // --- heen + terug + heen ---
-check("terugdraaien loopt foutloos", await lukt(db.exec(lees("0034_wie_kookt.down.sql"))), "gelukt");
+check(
+  "terugdraaien loopt foutloos",
+  await lukt(db.exec(lees("0034_wie_kookt.down.sql"))),
+  "gelukt",
+);
 check(
   "terug: kolom, trigger en functie weg; maaltijden blijven",
   String(
@@ -183,5 +199,7 @@ check("opnieuw heen: regel werkt weer", await zet(A, MPG, LX), "geweigerd");
 for (const r of resultaten)
   console.log(`${r.ok ? "OK  " : "FOUT"}  ${r.naam}: gemeten ${r.gemeten}, verwacht ${r.verwacht}`);
 const mis = resultaten.filter((r) => !r.ok).length;
-console.log(`\n${resultaten.length - mis}/${resultaten.length} zoals verwacht, ${mis} afwijking(en)`);
+console.log(
+  `\n${resultaten.length - mis}/${resultaten.length} zoals verwacht, ${mis} afwijking(en)`,
+);
 process.exit(mis ? 1 : 0);
