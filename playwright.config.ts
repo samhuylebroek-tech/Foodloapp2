@@ -77,13 +77,13 @@ export default defineConfig({
       // M9: de kringloopketen (kringloop-m9) ook op 360 px; M10-C: budgetmenu en meerdere winkels;
       // M10-B: de productafwerking (m10b-*).
       testMatch:
-        /kernflow|kookstand|voorraad|kwaliteit-20|nieuwe-gebruiker|kringloop-m9|scenario-1[12]-|m10b-/,
+        /kernflow|kookstand|voorraad|kwaliteit-20|nieuwe-gebruiker|kringloop-m9|scenario-1[12]-|m10b-|m10d-/,
     },
     {
       name: "mobiel-390",
       use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } },
       testMatch:
-        /kernflow|schermen|personas|schermen-alle|mobiel-breedtes|mobiel-kwaliteit|kringloop|navigatie|weekmenu-lijst|vandaag|winkelmodus|\/lijst\.spec|audit-|a11y-|reis-|rondgang|scenario-|m10b-/,
+        /kernflow|schermen|personas|schermen-alle|mobiel-breedtes|mobiel-kwaliteit|kringloop|navigatie|weekmenu-lijst|vandaag|winkelmodus|\/lijst\.spec|audit-|a11y-|reis-|rondgang|scenario-|m10b-|m10d-/,
     },
     ...webkitProject,
     {

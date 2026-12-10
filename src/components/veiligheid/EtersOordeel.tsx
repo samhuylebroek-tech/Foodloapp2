@@ -8,7 +8,7 @@
  * - Acties: vervanger zoeken, ander gerecht, "Gust eet niet mee" (met ongedaan maken).
  */
 import { useState, type ReactNode } from "react";
-import { Check, Info, Repeat, Search, ShieldAlert, UserMinus, Users } from "lucide-react";
+import { ChefHat, Check, Info, Repeat, Search, ShieldAlert, UserMinus, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { HuishoudenLid } from "@/lib/gezin-veiligheid";
 import { wisselEter, zonderEter } from "@/lib/maaltijd-eters";
@@ -20,6 +20,8 @@ import {
   type MaaltijdOordeel,
 } from "@/lib/voorstel-eters";
 import { useEtersOordelen, useMaaltijdEters, type MaaltijdEters } from "@/hooks/useMaaltijdEters";
+import type { WieKookt } from "@/hooks/useWieKookt";
+import { kokTekst } from "@/lib/wie-kookt";
 
 type Toon = "licht" | "inkt";
 
@@ -183,8 +185,11 @@ export function MaaltijdVeiligheid({
   className,
   standaardOpen = false,
   compact = false,
+  kok,
 }: {
   planId: string;
+  /** M10-D: wie kookt (één lid of niemand). Zonder deze prop: geen keuze. */
+  kok?: WieKookt | undefined;
   titel: string;
   standaardOpen?: boolean;
   /**
@@ -311,6 +316,105 @@ export function MaaltijdVeiligheid({
           </div>
         ) : null}
       </div>
+      {kok ? (
+        <KokKeuze planId={planId} titel={titel} kok={kok} toon={toon} alleenTekst={compact} />
+      ) : null}
+    </div>
+  );
+}
+
+/** M10-D: "Kookt: Marie" en de keuze wie kookt (één lid, of niemand). */
+export function KokKeuze({
+  planId,
+  titel,
+  kok,
+  toon = "licht",
+  alleenTekst = false,
+}: {
+  planId: string;
+  titel: string;
+  kok: WieKookt;
+  toon?: Toon;
+  /** Op de weekkaart: alleen "Kookt: Marie" als er iemand gekozen is (kiezen in "Wie eet mee?"). */
+  alleenTekst?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  if (!kok.leden.length) return null;
+  const huidig = kok.kokVan(planId);
+  if (alleenTekst && !huidig) return null;
+  const zacht = toon === "inkt" ? "text-inkt-zacht" : "text-muted-foreground";
+  const keuzes: { id: string | null; naam: string }[] = [
+    ...kok.leden.map((l) => ({ id: l.id as string | null, naam: l.naam })),
+    { id: null, naam: "Nog niemand" },
+  ];
+  return (
+    <div data-testid="wie-kookt">
+      <p
+        className={cn("flex items-start gap-2 text-[0.95rem] leading-snug", zacht)}
+        data-testid="kookt-tekst"
+      >
+        <ChefHat className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <span className="min-w-0 break-words">{kokTekst(huidig?.naam)}</span>
+      </p>
+      {alleenTekst ? null : (
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+          className={cn(
+            "mt-1 inline-flex min-h-11 items-center text-[0.95rem] font-semibold underline underline-offset-4",
+            toon === "inkt" ? "text-inkt-foreground" : "text-primary",
+          )}
+        >
+          {open ? "Klaar" : "Wie kookt?"}
+          {open ? null : <span className="sr-only">: {titel}</span>}
+        </button>
+      )}
+      {open ? (
+        <div className="mt-1">
+          <div
+            role="radiogroup"
+            aria-label={`Wie kookt: ${titel}`}
+            className="flex flex-wrap gap-2"
+          >
+            {keuzes.map((k) => {
+              const aan = (huidig?.id ?? null) === k.id;
+              return (
+                <button
+                  key={k.id ?? "niemand"}
+                  type="button"
+                  role="radio"
+                  aria-checked={aan}
+                  onClick={() => void kok.zet(planId, k.id, titel)}
+                  className={
+                    aan
+                      ? cn(
+                          "inline-flex min-h-12 items-center gap-1.5 rounded-full px-4 text-base font-semibold",
+                          toon === "inkt"
+                            ? "bg-honing text-op-honing"
+                            : "bg-primary text-primary-foreground",
+                        )
+                      : cn(
+                          "inline-flex min-h-12 items-center rounded-full px-4 text-base font-semibold",
+                          toon === "inkt"
+                            ? "border-2 border-inkt-foreground/40 text-inkt-foreground"
+                            : "bg-card ring-1 ring-border hover:bg-muted",
+                        )
+                  }
+                >
+                  {aan ? <Check className="size-4" aria-hidden /> : null}
+                  {k.naam}
+                </button>
+              );
+            })}
+          </div>
+          {kok.opslag === "toestel" ? (
+            <p className={cn("mt-1 text-[0.95rem]", zacht)} data-testid="kok-toestel">
+              Bewaard op dit toestel.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

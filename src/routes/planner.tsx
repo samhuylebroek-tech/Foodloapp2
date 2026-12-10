@@ -92,6 +92,8 @@ import { ReceptKiezer } from "@/components/planner/ReceptKiezer";
 import { EterInitialen } from "@/components/planner/EterInitialen";
 import { useEtersOordelen, useMaaltijdEters } from "@/hooks/useMaaltijdEters";
 import { MaaltijdVeiligheid, OordeelLabel } from "@/components/veiligheid/EtersOordeel";
+import { useWieKookt } from "@/hooks/useWieKookt";
+import { kokTekst } from "@/lib/wie-kookt";
 import { LijstVraag } from "@/components/planner/LijstVraag";
 import { WeekmenuInstellingen } from "@/components/planner/WeekmenuInstellingen";
 import { ReceptFoto, WeekmenuVoorstel } from "@/components/planner/WeekmenuVoorstel";
@@ -312,6 +314,11 @@ function PlannerPage() {
     mee,
   );
   const [etersRij, setEtersRij] = useState<PlanRow | null>(null);
+  // M10-D: wie kookt per maaltijd (voorstel 0034, terugval op dit toestel).
+  const kok = useWieKookt(
+    plan.map((p) => p.id),
+    mee.leden,
+  );
 
   // BUG-180 (fase 8): exclusief makerrecept ingepland, maar het abonnement is gestopt.
   const receptIds = [...new Set(plan.map((p) => p.recipe_id).filter(Boolean) as string[])].sort();
@@ -1331,6 +1338,15 @@ function PlannerPage() {
                                   </span>
                                 )}
                                 <EterInitialen leden={etersVan(p.id)} className="px-2.5 pt-1.5" />
+                                {kok.kokVan(p.id) ? (
+                                  <p
+                                    className="flex items-center gap-1 px-2.5 pt-1 text-[0.95rem] leading-snug text-muted-foreground"
+                                    data-testid="kookt-tekst"
+                                  >
+                                    <ChefHat className="size-4 shrink-0" aria-hidden />
+                                    <span className="min-w-0 break-words">{kokTekst(kok.kokVan(p.id)!.naam)}</span>
+                                  </p>
+                                ) : null}
                                 {p.recipe_id && gesloten.has(p.recipe_id) ? (
                                   <div
                                     className="mx-1.5 mt-1.5 space-y-1.5 rounded-xl bg-honing-zacht p-2 text-honing-foreground"
@@ -1523,6 +1539,7 @@ function PlannerPage() {
             titel={p.recipes?.title ?? "dit gerecht"}
             oordeel={oordelen[p.id]}
             mee={mee}
+            kok={kok}
             onAnder={() => setVervangRij(p)}
             onVervanger={(i) => zoekVervanger(p, i)}
           />
@@ -2056,6 +2073,7 @@ function PlannerPage() {
               titel={etersRij.recipes?.title ?? "dit gerecht"}
               oordeel={oordelen[etersRij.id]}
               mee={mee}
+              kok={kok}
               onAnder={
                 eigenMenu
                   ? () => {

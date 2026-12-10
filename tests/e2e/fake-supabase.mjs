@@ -305,6 +305,21 @@ const server = http.createServer((req, res) => {
     for (const [pad, s] of storingen) {
       if (!url.pathname.startsWith(pad) || (s.methode && s.methode !== req.method) || s.keer <= 0)
         continue;
+      // M10-D: kolom bestaat (nog) niet, zoals vóór voorstel 0034 (alleen oproepen die ze noemen).
+      if (s.soort === "kolom-ontbreekt") {
+        const noemt = decodeURIComponent(url.search).includes(s.kolom) || data.includes(s.kolom);
+        if (!noemt) continue;
+        s.keer -= 1;
+        return req.method === "GET"
+          ? stuur(res, 400, {
+              code: "42703",
+              message: `column ${pad.split("/").pop()}.${s.kolom} does not exist`,
+            })
+          : stuur(res, 400, {
+              code: "PGRST204",
+              message: `Could not find the '${s.kolom}' column of '${pad.split("/").pop()}' in the schema cache`,
+            });
+      }
       s.keer -= 1;
       if (s.soort === "traag") await new Promise((r) => setTimeout(r, s.ms ?? 1500));
       if (s.soort === "netwerk") return req.socket.destroy();
