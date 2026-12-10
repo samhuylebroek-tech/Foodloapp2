@@ -19,6 +19,12 @@ const SUPA_URL = `http://127.0.0.1:${SUPA_PORT}`;
 // Playwright 1.64 een bevroren WebKit-build die niet compatibel is ("Unknown setting:
 // PushAPIEnabled"); op Linux of macOS 15+ werkt het wel. Geen echt toestel: geen echte
 // iOS-toetsenbordhoogte, geen VoiceOver, geen echte Dynamic Type.
+// BUG-283: een eigen `testMatch`-regex geldt voor ELK bestand in tests/e2e, ook hulpbestanden
+// zoals m10b-beeld.ts ("m10b-"). Playwright laadde die dan als testbestand en weigerde het hele
+// project ("should not import test file"): mobiel-360 en mobiel-390 vonden 0 testen. Hulpbestanden
+// (alles wat niet op .spec.ts eindigt) tellen daarom nooit als test.
+const GEEN_SPEC = /(?<!\.spec)\.ts$/;
+
 const webkitProject = process.env["WEBKIT"]
   ? [
       {
@@ -26,6 +32,7 @@ const webkitProject = process.env["WEBKIT"]
         use: { ...devices["iPhone 13"] },
         testMatch:
           /kernflow|navigatie|\/lijst\.spec|vandaag|winkelmodus|kern-ux|kookstand|voorraad|aanmelden|account-verwijderen|wachtwoord-herstellen|weekmenu-lijst|mobiel-kwaliteit/,
+        testIgnore: GEEN_SPEC,
       },
     ]
   : [];
@@ -75,15 +82,17 @@ export default defineConfig({
       name: "mobiel-360",
       use: { ...devices["Pixel 7"], viewport: { width: 360, height: 740 } },
       // M9: de kringloopketen (kringloop-m9) ook op 360 px; M10-C: budgetmenu en meerdere winkels;
-      // M10-B: de productafwerking (m10b-*).
+      // M10-B: de productafwerking (m10b-*); M10-E: de acceptatiescenario's (m10e-*).
       testMatch:
-        /kernflow|kookstand|voorraad|kwaliteit-20|nieuwe-gebruiker|kringloop-m9|scenario-1[12]-|m10b-|m10d-/,
+        /kernflow|kookstand|voorraad|kwaliteit-20|nieuwe-gebruiker|kringloop-m9|scenario-1[12]-|m10b-|m10d-|m10e-/,
+      testIgnore: GEEN_SPEC,
     },
     {
       name: "mobiel-390",
       use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } },
       testMatch:
         /kernflow|schermen|personas|schermen-alle|mobiel-breedtes|mobiel-kwaliteit|kringloop|navigatie|weekmenu-lijst|vandaag|winkelmodus|\/lijst\.spec|audit-|a11y-|reis-|rondgang|scenario-|m10b-|m10d-/,
+      testIgnore: GEEN_SPEC,
     },
     ...webkitProject,
     {
@@ -91,12 +100,14 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], viewport: { width: 768, height: 1024 }, hasTouch: true },
       testMatch:
         /kernflow|tablet|navigatie|winkelmodus|vandaag|schermen-review|\/lijst\.spec|reis-|kwaliteit-20|scenario-|kringloop-m9/,
+      testIgnore: GEEN_SPEC,
     },
     // P6: de 20 verplichte testen met tekst 200 % en thema "Extra duidelijk" (zie kwaliteit-20.spec.ts).
     {
       name: "groot-duidelijk",
       use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } },
       testMatch: /kwaliteit-20/,
+      testIgnore: GEEN_SPEC,
     },
   ],
   webServer: [
