@@ -74,7 +74,7 @@ export function GesponsordPlek() {
       <h2 id="gesponsord-titel" className="sr-only">
         Gesponsord
       </h2>
-      <div className="paneel overflow-hidden border-2 border-amber-300 dark:border-amber-500/50">
+      <div className="@container paneel overflow-hidden border-2 border-amber-300 dark:border-amber-500/50">
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 bg-amber-50 px-4 py-2 text-[0.95rem] text-amber-950 dark:bg-amber-950/40 dark:text-amber-100">
           <span className="rounded-full bg-amber-200 px-2.5 py-0.5 font-bold dark:bg-amber-800">
             {label}
@@ -92,10 +92,13 @@ export function GesponsordPlek() {
               path={data.recept.image_url}
               alt=""
               recept={{ title: data.recept.title, category: data.recept.category }}
-              className="aspect-square w-24 shrink-0 rounded-xl"
+              className="aspect-square w-24 shrink-0 rounded-xl @max-[22rem]:hidden"
             />
-            <span className="min-w-0">
-              <span className="block text-kaarttitel break-words">{data.recept.title}</span>
+            {/* BUG-277: bij 200 % tekst valt de foto weg, anders brak de titel per letter. */}
+            <span className="min-w-0 flex-1">
+              <span className="block text-kaarttitel break-words hyphens-auto">
+                {data.recept.title}
+              </span>
               <span className="block text-[0.95rem] text-muted-foreground">
                 Betaalde plek. Je allergieën en dieet zijn gecontroleerd zoals bij elk voorstel.
               </span>

@@ -34,7 +34,8 @@ export const translateTexts = createServerFn({ method: "POST" })
     z
       .object({
         texts: begrensdeLijst(z.string().min(1).max(4000), 80, 1),
-        lang: z.string().min(2).max(8),
+        // M10-D: alleen een taalcode ("en", "fr", "pt-BR"): deze waarde komt in de systeemprompt.
+        lang: z.string().regex(/^[a-z]{2,3}(?:-[A-Za-z]{2,4})?$/),
       })
       .parse(data),
   )
@@ -82,7 +83,10 @@ export const translateTexts = createServerFn({ method: "POST" })
     void meetVertalen(true, Date.now() - start, open.length);
     const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
     const raw = json.choices?.[0]?.message?.content ?? "";
-    const cleaned = raw.replace(/```json/gi, "").replace(/```/g, "").trim();
+    const cleaned = raw
+      .replace(/```json/gi, "")
+      .replace(/```/g, "")
+      .trim();
     const begin = cleaned.indexOf("[");
     let parsed: unknown = null;
     if (begin >= 0) {

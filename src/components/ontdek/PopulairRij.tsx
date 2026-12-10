@@ -52,7 +52,7 @@ export function PopulairRij() {
                   path={i.recept.image_url}
                   alt=""
                   recept={i.recept}
-                  className="size-[80px] shrink-0 rounded-xl @max-[22rem]:hidden"
+                  className="size-[80px] shrink-0 rounded-xl @max-[18rem]:hidden"
                 />
                 <span className="min-w-0 flex-1">
                   <span className="block font-display text-lg font-semibold leading-snug break-words hyphens-auto">

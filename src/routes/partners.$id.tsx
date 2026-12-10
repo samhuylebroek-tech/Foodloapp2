@@ -257,7 +257,7 @@ function PartnerPagina() {
                         path={r.image_url}
                         alt=""
                         recept={{ title: r.title, category: r.category }}
-                        className="size-[80px] shrink-0 rounded-xl @max-[22rem]:hidden"
+                        className="size-[80px] shrink-0 rounded-xl @max-[18rem]:hidden"
                       />
                       <span className="min-w-0 flex-1">
                         <span className="block text-[0.9rem] font-bold text-amber-900 dark:text-amber-200">

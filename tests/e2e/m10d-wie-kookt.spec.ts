@@ -5,6 +5,7 @@
  * - Zonder de kolom (productie vóór 0034): bewaard op dit toestel, met die uitleg.
  */
 import { axeErnstig, expect, meldAan, nepDb, resetDemo, storing, test, zetKlok } from "./helpers";
+import { m10bBeeld, m10bThema } from "./m10b-beeld";
 
 const PLAN_VANDAAG = "cccccccc-0000-4000-8000-000000000000";
 const JAN = "aeaeaeae-0000-4000-8000-000000000002";
@@ -14,6 +15,7 @@ const kokVan = async (planId: string) =>
 
 test.beforeEach(async ({ page }) => {
   await resetDemo();
+  await m10bThema(page);
   await meldAan(page);
   await zetKlok(page, 14);
 });
@@ -45,6 +47,7 @@ test("Week: Jan kookt, bewaard op het account, zichtbaar op de weekkaart en onge
   await expect(wie.getByTestId("kok-toestel")).toHaveCount(0);
   await expect.poll(() => kokVan(PLAN_VANDAAG)).toBe(JAN);
   expect(await axeErnstig(page)).toEqual([]);
+  await m10bBeeld(page, "m10d-wie-kookt", blad);
   // Touch targets: elke keuze minstens 44 px hoog.
   for (const r of await keuze.getByRole("radio").all())
     expect((await r.boundingBox())!.height).toBeGreaterThanOrEqual(44);

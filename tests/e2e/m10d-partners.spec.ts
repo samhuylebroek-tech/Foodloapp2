@@ -21,6 +21,7 @@ import {
   storing,
   test,
 } from "./helpers";
+import { m10bBeeld, m10bThema } from "./m10b-beeld";
 
 test.describe.configure({ timeout: 120_000 });
 
@@ -58,9 +59,13 @@ test("Ontdek → partnerpagina: gelabeld, recept en product, op de lijst pas na 
   page,
   extern,
 }) => {
+  await m10bThema(page);
   await meldAan(page);
   await page.goto("/inspiratie");
-  await page.getByRole("link", { name: "Meer van Boerderij Hoeve Groen" }).click();
+  const meer = page.getByRole("link", { name: "Meer van Boerderij Hoeve Groen" });
+  await expect(meer).toBeVisible({ timeout: 30_000 });
+  await m10bBeeld(page, "m10d-gesponsorde-plek", page.locator("section", { has: meer }));
+  await meer.click();
   await expect(page).toHaveURL(new RegExp(`/partners/${PARTNER_IDS.hoeve}`));
   const verzoeken: string[] = [];
   page.on("request", (r) => verzoeken.push(r.url()));
@@ -76,12 +81,14 @@ test("Ontdek → partnerpagina: gelabeld, recept en product, op de lijst pas na 
   await expect(producten).toContainText(PRODUCT);
   expect(await heeftHorizontaleScroll(page)).toBe(false);
   expect(await axeErnstig(page)).toEqual([]);
+  await m10bBeeld(page, "m10d-partnerpagina", page.locator("main"));
 
   const knop = producten.getByRole("button", { name: /Zet op mijn lijst/ });
   expect((await knop.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await knop.click();
   const vraag = page.getByRole("alertdialog", { name: "Op je boodschappenlijst zetten?" });
   await expect(vraag).toContainText("Er wordt niets besteld");
+  await m10bBeeld(page, "m10d-partner-bevestiging");
   await vraag.getByRole("button", { name: "Nee, toch niet" }).click();
   await expect(vraag).toHaveCount(0);
   expect(await opLijst(PRODUCT)).toBe(0);

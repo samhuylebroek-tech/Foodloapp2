@@ -348,7 +348,10 @@ export function KokKeuze({
     { id: null, naam: "Nog niemand" },
   ];
   return (
-    <div data-testid="wie-kookt">
+    <div
+      data-testid="wie-kookt"
+      className={alleenTekst ? undefined : "border-t border-border/70 pt-3"}
+    >
       <p
         className={cn("flex items-start gap-2 text-[0.95rem] leading-snug", zacht)}
         data-testid="kookt-tekst"

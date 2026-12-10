@@ -17,6 +17,7 @@ import {
   storing,
   test,
 } from "./helpers";
+import { m10bBeeld, m10bThema } from "./m10b-beeld";
 
 test.describe.configure({ timeout: 120_000 });
 
@@ -43,6 +44,7 @@ async function kennismaking(page: Page, k: { allergieen: string[]; dieet?: strin
 
 test.beforeEach(async ({ page }) => {
   await resetDemo();
+  await m10bThema(page);
   await meldAan(page);
   await likes({
     [MAKER_RECEPT.tajine]: 7,
@@ -66,6 +68,7 @@ test("Populair: meeste likes eerst, alleen vanaf 5, nooit wie", async ({ page, e
   await expect(rij.getByTestId("populair-verborgen")).toHaveCount(0);
   expect(await heeftHorizontaleScroll(page)).toBe(false);
   expect(await axeErnstig(page)).toEqual([]);
+  await m10bBeeld(page, "m10d-populair", rij);
   await items.nth(1).getByRole("link").click();
   await expect(page).toHaveURL(new RegExp(`/recepten/${MAKER_RECEPT.wortelsoep}`));
   expect(extern).toEqual([]);
