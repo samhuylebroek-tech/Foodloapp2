@@ -74,8 +74,8 @@ export default defineConfig({
     {
       name: "mobiel-360",
       use: { ...devices["Pixel 7"], viewport: { width: 360, height: 740 } },
-      // M9: de kringloopketen (kringloop-m9) ook op 360 px.
-      testMatch: /kernflow|kookstand|voorraad|kwaliteit-20|nieuwe-gebruiker|kringloop-m9/,
+      // M9: de kringloopketen (kringloop-m9) ook op 360 px; M10-C: budgetmenu en meerdere winkels.
+      testMatch: /kernflow|kookstand|voorraad|kwaliteit-20|nieuwe-gebruiker|kringloop-m9|scenario-1[12]-/,
     },
     {
       name: "mobiel-390",
