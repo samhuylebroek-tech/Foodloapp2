@@ -147,6 +147,24 @@ moet goedkeuren.
 | G-d | AI-sleutel voor staging | taalmodel, foto → recept |
 | G-e | Echte toestellen, schermlezer | DEEL 8 |
 
+## 5b. Stand na M10-D (10 dec 2026, branch `claude/sleepy-euler-eghoc3`)
+Bewijs = de genoemde tests tegen de nep-Supabase (E2E) en PGlite (SQL). Niets hiervan bewijst productie, een echt
+taalmodel, een echte partner of een echte betaalprovider. Exitcodes: `scratchpad/m10d/exits.txt` (sessie).
+
+| Onderwerp | Status | Wat er nu is | Bewijs | Open |
+|---|---|---|---|---|
+| AI-register + controle per aanroep (DEEL 5) | **A** | 15 AI-taken centraal (`ai/register.ts`): server, model, time-out, rem, privacy, nacontrole, terugval | register.test, uitgaand-privacy.test (13, payload zonder gezondheid/namen), deel5-taken.test (11 taken) | gezinslimiet (ontwerp), echt model (G) |
+| BUG-274 antwoord kookhulp ongefilterd (P0) | **A** | `filterAntwoordVoorEters` vóór tonen | register.test (bronscan + gedrag) | — |
+| Wie kookt per maaltijd (voorstel 0034) | **A** (demo) | kolom-detectie, terugval op toestel, keuze in "Wie eet mee?", "Kookt: X" op de weekkaart, ongedaan maken | wie-kookt.test (6), m10d-wie-kookt.spec (4 projecten), wie-kookt-0034.mjs (30/30) | productie na 0034 (H) |
+| Populair op Ontdek (voorstel 0035) | **A** (demo) | ≥ 5 likes, nooit wie, harde allergie/dieetfilter, geen rij zonder functie | populair.test (6), m10d-populair.spec (4 projecten), likes-populair-0035.mjs (13/13) | productie na 0033/0035 (H) |
+| Partnerpagina voor consumenten (DEEL 7) | **A** (demo) | `/partners/<id>`, gelabeld, allergie → geen producten, bevestiging vóór lijst, geen tracking | partners-pagina.test, m10d-partners.spec (6 tests × 4 projecten) | productie na 0011 (H) |
+| Partner ziet geen klantgegevens | **A** | generieke sweep over elke tabel + E2E strikte leesregels | partner-sweep-m10d.mjs (98/98; lekkende policy → exit 1), m10d-partners.spec | — |
+| BUG-276 samenstellingen ("boerenkip") (P0 dieet) | **A** | `samenstellingSoort` in veiligheid.ts | veiligheid-samenstelling.test (24; regel uit → 11 rood) | — |
+| BUG-277 gesponsorde plek bij 200 % | **A** | foto valt weg in smalle plek | schermen/m10d | — |
+| BUG-278 taalcode in vertaalprompt | **A** | regex op `lang` | uitgaand-privacy.test | aanmelding voor receptvertaling (H) |
+| Affiliate + kortingscodes | **D** | `betalen/promoties.ts` (testmodus), ontwerp in BETAALPROVIDER-EISEN.md | promoties.test (6) | provider, jurist, fiscus (G/H) |
+| Verificatie van makers | **C** | badge + databank laat alleen beheer verifiëren | makers.spec, makers-community.mjs | beheerscherm + criteria (H) |
+
 ## 6. Stand na M10-C (10 dec 2026, branch `claude/sleepy-euler-eghoc3`)
 Bewijs = de genoemde tests tegen de nep-Supabase/PGlite. Niets hiervan bewijst een echte winkel of productie.
 

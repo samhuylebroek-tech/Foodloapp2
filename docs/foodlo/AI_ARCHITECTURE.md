@@ -186,7 +186,15 @@ gemeten.
 - **Gezinslimiet** (maandlimiet per gezin, niet alleen per gebruiker): ontwerp nodig (`group_id` wordt al gemeten).
 - **`translateTexts`** heeft geen aanmelding (rem per IP); recepttekst kan namen bevatten als de gebruiker een
   eigen recept laat vertalen. Voorstel: alleen aangemelde gebruikers recepten laten vertalen (beslissing, H).
+  Wel opgelost (BUG-278): `lang` moet een taalcode zijn, want die waarde komt in de systeemprompt.
 - **Ontdek-suggesties en import** sturen recepttekst/titels die de gebruiker zelf aanlevert; titels met
   gezondheidswoorden en namen gaan niet mee, maar een naam in een recepttekst wel. Aanvaard: de gebruiker kiest zelf
   om die tekst te laten lezen (toestemming via de AI-schakelaar, 0025).
 - **Echt model**: niets is tegen een echt taalmodel getest (G-d).
+
+### Aanvulling na de rest van M10-D
+- **Veiligheid na AI, ook buiten de assistent:** "Populair" (likes) en de partnerpagina gebruiken dezelfde harde
+  regel (`magVoorstellen` / `magGesponsordTonen`); BUG-276 maakte die regel strenger voor samenstellingen
+  ("boerenkip"). Geen van beide roept een taalmodel aan.
+- **Kosten:** "Wie kookt", "Populair" en de partnerpagina gebruiken geen AI (één databankvraag per scherm,
+  gecachet via react-query).
