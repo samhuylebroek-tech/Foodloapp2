@@ -108,6 +108,12 @@ test("BUG-243: het mandje volgt de actieve lijst (niet altijd de eerste)", async
 });
 
 test("overdracht met Extra duidelijk + tekst 200 % en alleen het toetsenbord", async ({ page }) => {
+  // BUG-262: het mandje herrenderde eindeloos ("Maximum update depth exceeded"); daardoor kwam de
+  // klembordmelding onder belasting soms te laat. Geen enkele zo'n fout meer toegestaan.
+  const lussen: string[] = [];
+  page.on("console", (m) => {
+    if (m.type() === "error" && /Maximum update depth/.test(m.text())) lussen.push(m.text());
+  });
   await grootDuidelijk(page);
   await page.goto("/mandje");
   await expect(page.getByText("Testmodus: nog niet te koop.")).toBeVisible();
@@ -121,4 +127,5 @@ test("overdracht met Extra duidelijk + tekst 200 % en alleen het toetsenbord", a
   expect(await inhoudTeBreed(page)).toEqual([]);
   await page.waitForTimeout(800);
   expect(await axeErnstig(page)).toEqual([]);
+  expect(lussen).toEqual([]);
 });

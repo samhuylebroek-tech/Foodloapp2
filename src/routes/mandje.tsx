@@ -80,6 +80,9 @@ import {
 } from "@/lib/supermarkt/provider";
 import { cn } from "@/lib/utils";
 
+/** Zie BUG-262: stabiele standaard voor de voorraad-namen. */
+const GEEN_VOORRAAD: string[] = [];
+
 export const MANDJE_TABEL = "winkel_mandjes";
 
 export const Route = createFileRoute("/mandje")({
@@ -131,7 +134,9 @@ function MandjePagina() {
   });
   const lijstId = lijstInfo?.id ?? null;
 
-  const { data: voorraad = [] } = useQuery({
+  // Vaste lege lijst als standaard: een nieuwe `[]` bij elke render maakte `inHuis` telkens nieuw,
+  // waarna het keuze-effect opnieuw liep en de pagina eindeloos herrenderde (BUG-262).
+  const { data: voorraad = GEEN_VOORRAAD } = useQuery({
     queryKey: ["pantry-namen", user?.id],
     enabled: !!user && voorraadBijgehouden,
     queryFn: async () => {
