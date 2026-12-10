@@ -4,8 +4,23 @@
 export const DEMO_USER_ID = "11111111-1111-4111-8111-111111111111";
 const LIJST = "22222222-2222-4222-8222-222222222222";
 
+/**
+ * BUG-272: vaste referentiedatum voor de visuele rondgang (`/__reset?demo=1&nu=…`). Zonder die
+ * datum (alle andere tests) rekent de demo zoals altijd vanaf de echte klok.
+ */
+let VASTE_NU = null;
+export function zetDemoNu(iso) {
+  const d = iso ? new Date(iso) : null;
+  VASTE_NU = d && !Number.isNaN(d.getTime()) ? d : null;
+  return VASTE_NU;
+}
+export function demoNu() {
+  return VASTE_NU ? new Date(VASTE_NU) : new Date();
+}
+const nuMs = () => demoNu().getTime();
+
 function dag(offset) {
-  const d = new Date();
+  const d = demoNu();
   d.setHours(12, 0, 0, 0);
   d.setDate(d.getDate() + offset);
   return d.toISOString().slice(0, 10);
@@ -13,7 +28,7 @@ function dag(offset) {
 
 /** Maandag van de week `wekenTerug` weken geleden (YYYY-MM-DD), voor de budgetgeschiedenis. */
 function maandagTerug(wekenTerug) {
-  const d = new Date();
+  const d = demoNu();
   d.setHours(12, 0, 0, 0);
   d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7 * wekenTerug);
   return d.toISOString().slice(0, 10);
@@ -1038,8 +1053,8 @@ export function demoSeed() {
     source_url: r.bron ?? null,
     is_concept: false,
     deleted_at: null,
-    created_at: new Date(Date.now() - (i + 1) * 86400000).toISOString(),
-    updated_at: new Date(Date.now() - (i + 1) * 86400000).toISOString(),
+    created_at: new Date(nuMs() - (i + 1) * 86400000).toISOString(),
+    updated_at: new Date(nuMs() - (i + 1) * 86400000).toISOString(),
   }));
   const recipe_ingredients = RECEPTEN.flatMap((r) =>
     r.ingr.map(([name, quantity, unit], position) => ({
@@ -1173,7 +1188,7 @@ export function demoSeed() {
         link: "/boodschappen",
         sleutel: null,
         gelezen_op: null,
-        created_at: new Date(Date.now() - 20 * 3600000).toISOString(),
+        created_at: new Date(nuMs() - 20 * 3600000).toISOString(),
       },
     ],
     gezin_activiteit: [
@@ -1185,7 +1200,7 @@ export function demoSeed() {
         tekst: "Jan is klaar met winkelen (4 dingen gekocht)",
         datum: dag(-1),
         ref_id: null,
-        created_at: new Date(Date.now() - 20 * 3600000).toISOString(),
+        created_at: new Date(nuMs() - 20 * 3600000).toISOString(),
       },
     ],
     // Fase 3 (voorstel 0019, alleen demo): eerder deze maand afgesloten restjes, voor het kleine
@@ -1200,10 +1215,10 @@ export function demoSeed() {
       titel,
       recipe_id: null,
       porties,
-      gekookt_op: new Date(Date.now() - 2 * 3600000).toISOString(),
+      gekookt_op: new Date(nuMs() - 2 * 3600000).toISOString(),
       gepland_op: null,
       status,
-      afgesloten_op: new Date(Date.now() - 3600000).toISOString(),
+      afgesloten_op: new Date(nuMs() - 3600000).toISOString(),
     })),
     inspiration_recipes: INSPIRATIE,
     inspiration_ingredients: INSPIRATIE_INGREDIENTEN,
@@ -1349,7 +1364,7 @@ export function demoSeed() {
         checked,
         recipe_id: null,
         note: null,
-        created_at: new Date(Date.now() - i * 60000).toISOString(),
+        created_at: new Date(nuMs() - i * 60000).toISOString(),
       })),
       ...[
         ["volkorenbrood", 1, "stuk", DEMO_USER_ID],
@@ -1365,7 +1380,7 @@ export function demoSeed() {
         checked: false,
         recipe_id: null,
         note: null,
-        created_at: new Date(Date.now() - (i + 10) * 60000).toISOString(),
+        created_at: new Date(nuMs() - (i + 10) * 60000).toISOString(),
       })),
     ],
     // Kolommen zoals de echte tabel: naam / hoeveelheid / eenheid.

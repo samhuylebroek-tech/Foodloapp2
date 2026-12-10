@@ -8,7 +8,7 @@ import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { maakDb, rest } from "./nep-db.mjs";
-import { demoSeed, PARTNER_USERS } from "./demo-data.mjs";
+import { demoNu, demoSeed, PARTNER_USERS, zetDemoNu } from "./demo-data.mjs";
 
 const FOTO_MAP = path.join(path.dirname(fileURLToPath(import.meta.url)), "demo-fotos");
 const FIXTURE_MAP = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "import");
@@ -251,6 +251,9 @@ const server = http.createServer((req, res) => {
       storingen.clear();
       privacyStreng = false;
       demoAan = DEMO || url.searchParams.get("demo") === "1";
+      // BUG-272: optioneel een vaste datum (alleen de vorm JJJJ-MM-DDTuu:mm:ss), anders de echte klok.
+      const nu = url.searchParams.get("nu");
+      zetDemoNu(nu && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(nu) ? nu : null);
       db.reset(metDemo(demoAan));
       return stuur(res, 200, { ok: true });
     }
@@ -778,7 +781,7 @@ const server = http.createServer((req, res) => {
         const maker = pub && db.t("creators").find((c) => c.id === pub.creator_id);
         if (!maker || maker.user_id === (claims(auth)?.sub ?? TEST_USER.id))
           return stuur(res, 200, null);
-        const dag = new Date().toISOString().slice(0, 10);
+        const dag = demoNu().toISOString().slice(0, 10);
         const t = db.t("maker_weergaven");
         const rij = t.find(
           (w) => w.creator_id === maker.id && w.recipe_id === pub.recipe_id && w.dag === dag,
@@ -804,7 +807,7 @@ const server = http.createServer((req, res) => {
         const item = db.t("gesponsorde_items").find((i) => i.id === body?._item);
         const c = item && db.t("campagnes").find((x) => x.id === item.campagne_id);
         const p = c && db.t("partners").find((x) => x.id === c.partner_id);
-        const d = new Date();
+        const d = demoNu();
         const twee = (n) => String(n).padStart(2, "0");
         const vandaag = `${d.getFullYear()}-${twee(d.getMonth() + 1)}-${twee(d.getDate())}`;
         const loopt =
@@ -840,7 +843,7 @@ const server = http.createServer((req, res) => {
         } catch {
           return stuur(res, 401, { message: "niet aangemeld" });
         }
-        const d = new Date();
+        const d = demoNu();
         const twee = (n) => String(n).padStart(2, "0");
         const dag = `${d.getFullYear()}-${twee(d.getMonth() + 1)}-${twee(d.getDate())}`;
         const cache = body?.p_cache === true;
