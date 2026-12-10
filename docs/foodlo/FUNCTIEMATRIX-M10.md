@@ -106,7 +106,7 @@ die als nieuwe rij bij het juiste deel (aanname, niet gecontroleerd).
 | Makers ontdekken, Volgend-feed | A | P2 | 0008 | `makers.index.tsx`, `VolgendFeed.tsx` | scenario-06, makers.spec | na 0008 |
 | Gesponsorde plek (gelabeld) | A | P2 | 0011/0022 | `GesponsordPlek.tsx` | m9e-gesponsord.spec, partner-portaal.spec | na 0011/0022 |
 | Allergie/dieet filtert alles hard | A | P0 | — | `veiligheid.ts` | veiligheid.test, veiligheid.spec | ja |
-| "Vind ik leuk" (apart, met moderatie, telling alleen als totaal) | F | P2 | nieuw voorstel 0033 | — | te schrijven: `likes.test.ts`, PGlite `likes-0033.mjs`, E2E | — |
+| "Vind ik leuk" (apart, met moderatie, telling alleen als totaal) | A (demo + PGlite) *(M10-B)* | P2 | voorstel **0033** (niet uitgevoerd, H) | `lib/likes.ts`, `makers/VindIkLeuk.tsx`, `migratie-voorstel/0033_likes.*` | likes.test (3), PGlite likes-0033 (36/36) + definer-negatief-e03, m10b-likes.spec (telefoon/360/390/desktop); zonder tabel: niets, pagina werkt | na 0033 |
 | Snelle gerechten (filter op tijd) *(M10-C)* | B | P2 | — | `ReceptKiezer.tsx`, `inspiratie.ts` | te schrijven: E2E filter "snel" op Ontdek | ja |
 | Vegetarisch en veganistisch *(M10-C)* | B | P1 | — | `dieet.ts`, `kennismaking.ts`, `inspiratie.ts` | dieet.test, veiligheid.test (geen eigen Ontdek-E2E vegan) | ja |
 | Budgetgerechten op Ontdek *(M10-C)* | B | P2 | — | `routes/budget.tsx` (Goedkope recepten), themas | scenario-02 | ja |
@@ -124,37 +124,37 @@ die als nieuwe rij bij het juiste deel (aanname, niet gecontroleerd).
 | Planprofiel op het account | B | P2 | 0013 | `planner/profiel.ts` | planprofiel.mjs | na 0013 |
 | Laat Foodlo kiezen / Vul aan | A | P2 | — | `laat-kiezen.ts`, `VulAan.tsx` | laat-kiezen.test, week-vul-aan.spec | ja |
 | Restjes inplannen | B | P2 | 0019 | `intelligentie/restjes*.ts` | restjes.test, restjes.spec, scenario-07 | na 0019 |
-| Ontbijt, lunch, avondeten *(M10-C)* | B | P2 | — | `meal_type`, `budget-overzicht.ts` `momentLabel` | budget-overzicht.test | ja |
+| Ontbijt, lunch, avondeten *(M10-C)* | A *(M10-B)* | P2 | — | `meal_type`, `week-samenstellen.tsx` (+ Ontbijt/+ Middageten), `budget-overzicht.ts` | budget-overzicht.test, m10b-planner.spec "ontbijt naast het avondeten" (meal_type = ontbijt in de databank) | ja |
 | Tijd en kookervaring, apparatuur *(M10-C)* | B | P2 | 0013 | `KeukenProfiel.tsx`, `planner/engine.ts` | planner.test | na 0013 |
 | Restjesdagen *(M10-C)* | B | P2 | 0019 | `SlimmePlanner.tsx`, `intelligentie/restjes.ts` | restjes.test | na 0019 |
-| Budget en voorraad als signaal *(M10-C)* | A | P2 | — | `planner/engine.ts`, `budgetmenu.ts` | planner.test, budgetmenu.test, scenario-11 | ja |
-| Gerechten vervangen + ongedaan maken *(M10-C)* | B | P1 | — | `kringloop-db.ts` (`herstel`), `WeekmenuVoorstel.tsx` | kringloop-m9.spec (vervangen); ongedaan maken in de planner niet apart getest | ja |
+| Budget en voorraad als signaal *(M10-C)* | A | P2 | — | `planner/engine.ts` (M10-B: `houdBinnenBudget` = harde grens in de planner, eerlijk "lukt niet"), `budgetmenu.ts` | planner.test (+4 M10-B), budgetmenu.test, scenario-11, m10b-planner.spec (onhaalbaar + krap budget) | ja |
+| Gerechten vervangen + ongedaan maken *(M10-C)* | A *(M10-B)* | P1 | — | `kringloop-db.ts` (`herstel`), `WeekmenuVoorstel.tsx`, `SlimmePlanner.tsx` ("Zet terug" per wissel, budgetstap terugzetten) | kringloop-m9.spec, m10b-planner.spec ("Zet terug", "Zet terug zoals het was"), m10b-budget-plannen.spec (Ongedaan maken) | ja |
 
 ### 3D Voorraad
 | Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. |
 |---|---|---|---|---|---|---|
 | Voorraad (3 niveaus, zoeken) | A | P1 | — | `voorraad.tsx`, `voorraad-match.ts` | voorraad-match.test, voorraad.spec | ja |
 | Plek (koelkast/diepvries/kast) | B | P3 | 0020 | `voorraad-plek.ts` | voorraad-plek.test, PGlite voorraad-plek.mjs | na 0020 |
-| Houdbaarheid / Gebruik eerst | B | P2 | 0007 | `gebruik-eerst.ts` | gebruik-eerst.test, houdbaarheid.spec | na 0007 |
+| Houdbaarheid / Gebruik eerst | A (demo) *(M10-B)* | P2 | 0007 | `gebruik-eerst.ts` | gebruik-eerst.test, houdbaarheid.spec, m10b-eerst-op.spec ("Al 5 dagen in huis" = richtwaarde, "Gebruik eerst") | na 0007 |
 | Niet opnieuw kopen wat je hebt | A | P1 | — | `ingredient/behoefte.ts` | kringloop-m9.spec, scenario-07 | ja |
 | Klaar met winkelen → voorraad | A | P1 | — | `intelligentie/na-winkelen.ts` | na-winkelen.test, scenario-07 | ja |
 | Aftrekken na koken | A | P2 | — | `koken/voorraad-aftrek.ts` | kwaliteit-20.spec nr. 10 | ja |
 | Toevoegen via streepjescode / kasticket | F | P3 | OFF-akkoord (G) voor productinfo | (scanner bestaat voor klantenkaarten) | te schrijven: barcode → product (testadapter) | — |
 | Hoeveelheden en eenheden in de voorraad *(M10-C)* | B | P2 | — | `voorraad.tsx`, `ingredient/eenheden.ts` | voorraad.spec | ja |
-| Bijna-op-signalen *(M10-C)* | B | P2 | 0020 | `voorraad-plek.ts`, `useAppMeldingen.ts` | voorraad-plek.test | na 0020 |
+| Bijna-op-signalen *(M10-C)* | A (demo) *(M10-B)* | P2 | 0020 | `voorraad-plek.ts`, `useAppMeldingen.ts`, `voorraad.tsx` | voorraad-plek.test, m10b-eerst-op.spec ("Bijna op" → één tik op de lijst, niet dubbel, ongedaan maken) | na 0020 |
 | Verbruik en voedselverspilling *(M10-C)* | C | P3 | — | `RestjesLijst.tsx`, `intelligentie/voorstel.ts` (geen verspillingsmeting) | te schrijven: verspilling-unit + E2E | ja |
-| Automatisch "eerst op" voorstellen *(M10-C)* | B | P2 | 0007 | `gebruik-eerst.ts`, `GebruikEerstKaart.tsx` | gebruik-eerst.test | na 0007 |
+| Automatisch "eerst op" voorstellen *(M10-C)* | A (demo) *(M10-B)* | P2 | 0007 | `gebruik-eerst.ts`, `GebruikEerstKaart.tsx` | gebruik-eerst.test, m10b-eerst-op.spec (aan + uit met "slimme voorstellen") | na 0007 |
 
 ### 3E Kookstand
 | Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. |
 |---|---|---|---|---|---|---|
 | Stappen, ingrediënten per stap, terug | A | P1 | — | `kookstand.ts`, `recepten.$id.tsx` | kookstand.test, kookstand.spec | ja |
 | Timers | A | P2 | — | `KookTimers.tsx` | kookstand.spec | ja |
-| Scherm blijft aan | B | P3 | echte toestellen (G) | `native.ts` `houdSchermAan` | (geen eigen test) te schrijven: unit met nagebootste wakeLock | ja |
-| Stem (voorlezen/bedienen) | B | P3 | — | `capture/spraak.ts` | spraak.test | ja |
+| Scherm blijft aan | B *(M10-B: getest, nog geen echt toestel)* | P3 | echte toestellen (G) | `native-scherm.ts` `houdSchermAan`/`laatSchermWeerSlapen` | native-scherm.test (5, nagebootste wakeLock + KeepAwake), m10b-koken-scherm.spec (met Wake Lock: aangevraagd + vrijgegeven; zonder: tip) | ja |
+| Stem (voorlezen/bedienen) | B *(M10-B: terugval bewezen)* | P3 | echte microfoon (G) | `capture/spraak.ts`, `SpraakBediening` | spraak.test, m10b-koken-scherm.spec (knop alleen met spraakherkenning; zonder: knoppen werken) | ja |
 | Waarschuwing mee-eter met allergie/dieet | A | P0 | 0010 | `veiligheid.ts`, `maaltijd-eters.ts` | scenario-05, mee-eters-veilig.spec | na 0010 |
 | Na het koken: sterren, notitie, "niet nu" | A / B | P2 | kookmomenten 0015 | `koken/kookmomenten.ts` | koken.test, na-het-koken.spec, kookmomenten.mjs | sterren ja; rest na 0015 |
-| Voortgang en hervatten *(M10-C)* | B | P2 | — | `NuKaart.tsx`, `KookTimers.tsx` | te schrijven: E2E herladen midden in de kookstand | ja |
+| Voortgang en hervatten *(M10-C)* | A *(M10-B)* | P2 | — | `NuKaart.tsx`, `KookTimers.tsx`, kookstand | kookstand.spec ("Verder koken bij stap 3" na herladen; bestond al, in M10-B opnieuw gedraaid) | ja |
 | Porties in de kookstand *(M10-C)* | A | P2 | — | `porties.ts` | porties.test, kookstand.spec | ja |
 | Restjes registreren, voorraad bijwerken mét bevestiging *(M10-C)* | B | P2 | 0019 | `koken/voorraad-aftrek.ts`, `RestjesVoorstel.tsx` | kwaliteit-20.spec nr. 10 | na 0019 |
 
@@ -170,8 +170,8 @@ die als nieuwe rij bij het juiste deel (aanname, niet gecontroleerd).
 | Taken ("wie haalt wat"), conflicten, activiteit, meldingen | B | P2 | 0017 | `samenwerking/*` | conflict.test, verdelen.test, scenario-05 | na 0017 |
 | Realtime zonder herladen | C | P3 | — | Supabase realtime (gezinslijst) | te schrijven: twee-toestellen-spec met realtime op staging | ja (deels) |
 | Rechten per lid *(M10-C)* | C | P0 | 0018/0025 | `gezin.tsx`, rollen | rls-gezin.mjs | na 0018/0025 |
-| Wie kookt / wie winkelt *(M10-C)* | C | P2 | 0017 | `samenwerking/*` (taken), geen aparte "wie winkelt" | te schrijven: E2E taak "winkelen" toewijzen | na 0017 |
-| Conflictafhandeling *(M10-C)* | B | P2 | 0017 | `samenwerking/conflict.ts` | conflict.test | na 0017 |
+| Wie kookt / wie winkelt *(M10-C)* | C | P2 | 0017 + nieuw voorstel (kolom "wie kookt") | `samenwerking/*`: "wie haalt wat" per lijstitem bestaat (samenwerking.spec "lijst verdelen"); **"wie kookt" per maaltijd ontbreekt** (vraagt een kolom op `meal_plan` = migratie, niet gebouwd in M10-B) | samenwerking.spec (winkelen); te schrijven: voorstel + E2E "wie kookt" | na 0017 |
+| Conflictafhandeling *(M10-C)* | A (demo) *(M10-B)* | P2 | 0017 | `samenwerking/conflict.ts` | conflict.test, samenwerking.spec "tegelijk dezelfde dag veranderen" (keuze, Zet de mijne + ongedaan, Houd die van Jan; nooit stil overschreven) | na 0017 |
 
 ### 3G Account en privacy
 | Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. |
@@ -179,7 +179,7 @@ die als nieuwe rij bij het juiste deel (aanname, niet gecontroleerd).
 | Registreren, aanmelden, wachtwoord herstellen | A | P1 | — | `aanmelden.tsx`, `wachtwoord-herstellen.tsx` | aanmelden.spec, wachtwoord-herstellen.spec, scenario-01 | ja |
 | Sociale login | B | P3 | echte provider (G) | `integrations/lovable`, `aanmelden.tsx` | (niet getest) | ja |
 | Tweestapsverificatie beheer (aal2) | C | P0 | servervariabele `FOODLO_MFA_AFDWINGEN` (H) | `mfa-beleid.ts`, `admin.functions.ts` | admin-mfa-server.test, eigenaar-beveiliging.spec | ja (afdwingen uit) |
-| Export (AVG) | A | P1 | — | `avg-export.server.ts` | avg-export.test, avg-export.spec | ja |
+| Export (AVG) | A | P1 | — | `avg-export.server.ts` (M10-B: + eigen likes, na 0033) | avg-export.test (+ alleen eigen like), avg-export.spec | ja |
 | Account verwijderen | A | P0 | — | `account-opruimen.server.ts` | account-verwijderen.spec, account-verwijderen.mjs | ja |
 | Toestemmingen, sessies | B | P1 | 0025 | `privacy/*` | toestemmingen.test, sessies.test, privacy-0025.mjs | na 0025 |
 | Gegevensregister (welke tabel, waarom) | A | P1 | — | `privacy/gegevens-register.ts` | gegevens-register.test, account-verwijderen.mjs | ja |
@@ -407,7 +407,7 @@ M9-C/D/E al opgelost of verder gebracht (§2.1b/§6/§7 van M9); ze blijven hier
 | OP-02 | 2FA beheer (C) | **C** | Afdwingen staat uit (`FOODLO_MFA_AFDWINGEN`); aanzetten = eigenaar (noodroute nodig) | Noodroute documenteren, staging-test met aal2 | M10-E (H) | admin-mfa-server.test + te schrijven: staging-rooktest aal2 |
 | OP-03 | Android (Capacitor) (C) | **C** | Project bestaat, nooit op toestel getest | Toesteltest-protocol, build in CI | M10-E (G) | te schrijven: handmatig protocol PRAKTIJKTEST-TOESTELLEN |
 | OP-04 | Apparatuur zelf aanpassen (C) | **C** | Wacht op tabel `recept_vereisten` (0013) | Niets aan app-code; E2E na 0013 op staging | M10-B (H) | te schrijven: E2E vereisten na 0013 |
-| OP-05 | Budgetcoach (C) | **B** | `/budget` doet uitleg, posten, goedkoper, vorige weken en (M10-C) een menu binnen een harde budgetgrens (`budgetmenu.ts`); nog geen coachende trend over weken, en de planner-engine zelf kent de grens niet | Trend + "week ≤ budget" in engine | M10-C | budget-overzicht.test + te schrijven: engine-test budgetgrens |
+| OP-05 | Budgetcoach (C) | **B** | `/budget` doet uitleg, posten, goedkoper, vorige weken en (M10-C) een menu binnen een harde budgetgrens (`budgetmenu.ts`); **M10-B:** de planner-engine kent de grens (`houdBinnenBudget`, knop "Houd me binnen mijn budget") en /budget zet het menu in het weekmenu; nog geen coachende trend over weken | Trend over weken | M10-C/B | budget-overzicht.test, planner.test (budgetgrens, 4), m10b-planner.spec, m10b-budget-plannen.spec |
 | OP-06 | E-mail (C) | **C** | Via Supabase/Lovable; eigen aanbieder (Resend-variabele bestaat) niet gekozen | Keuze eigenaar; sjablonen testen | M10-E (H) | te schrijven: mail.server.test (sjablonen, geen persoonsgegevens in logs) |
 | OP-07 | Lijst exporteren (C) | **A** | Opgelost in M9-D (D-07) | — | — | overdracht.test, scenario-03 |
 | OP-08 | Gezinslijst alleen-kijken (C) | **C** | BUG-163/164 in productie open tot 0018/0025 (RLS = toestemming) | Staging-GO vragen voor 0018 + 0025 | M10-E (H) | gezinslijst-kijker.mjs, privacy-0025.mjs |
@@ -460,6 +460,12 @@ Gemengde statussen tellen als de zwakste ("A / B" → B, "A / D" → D, "E / B" 
 
 **Herteld na M10-C** (46 nieuwe rijen uit de volledige DEEL 3–8, plus statuswijzigingen in DEEL 4). Ter vergelijking
 de M10-A-telling: A 58 · B 37 · C 13 · D 9 · E 2 · F 10 · G 6 · totaal 135.
+
+**Bijgewerkt na M10-B** (10 dec 2026, met de hand op de gewijzigde rijen): 8 rijen naar A op basis van een test
+(Vind ik leuk F → A demo + PGlite; ontbijt/lunch, vervangen + ongedaan, houdbaarheid, bijna-op, "eerst op",
+hervatten, conflict: B → A). Scherm aan en stem blijven B (getest met nagebootste API's, geen echt toestel).
+Nieuw: A 79 · B 56 · C 16 · D 12 · E 4 · F 8 · G 6 · totaal 181; "na 00xx" 55 rijen (+0033).
+Hieronder de telling na M10-C.
 
 | Status | Aantal | Eindrapport-categorie |
 |---|---|---|

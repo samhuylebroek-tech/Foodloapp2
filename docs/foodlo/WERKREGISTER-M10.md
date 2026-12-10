@@ -51,11 +51,11 @@ Kolommen: **ID · Functie · St. · Prio · Eigenaar (fase) · Afhankelijk · Te
 ### M10-B — productafwerking
 | ID | Functie | St. | Prio | Eigenaar | Afh. | Test | Bewijs | Open probleem | Volgende actie |
 |---|---|---|---|---|---|---|---|---|---|
-| B-01 | Likes ("vind ik leuk"): aparte tabel, eigen like weg te halen, telling alleen als totaal (< 5 = "minder dan 5"), geen lijst van wie; verborgen bij gemelde/afgewezen inhoud | F | P2 | M10-B | voorstel **0033** + `useModuleBeschikbaar` | te schrijven: `likes.test.ts`, PGlite `likes-0033.mjs`, E2E | — | Privacy: wie zag wie leuk vond → nooit tonen | Voorstel + terugval zonder tabel |
+| B-01 | Likes ("vind ik leuk"): aparte tabel, eigen like weg te halen, telling alleen als totaal (< 5 = "minder dan 5"), geen lijst van wie; verborgen bij gemelde/afgewezen inhoud | **A (demo + PGlite)** | P2 | M10-B | voorstel **0033** (niet uitgevoerd) + `useModuleBeschikbaar` | likes.test (3), PGlite likes-0033 (36/36), definer-negatief-e03 (16/16), m10b-likes.spec | 3807108 | Productie pas na 0033 (H); "populair" op Ontdek nog niet (F) | GO voor 0033 op staging |
 | B-02 | `boodschappen.tsx` opsplitsen (C-08) | C | P2 | M10-B | — | lijst.spec, winkelmodus.spec, kwaliteit-20, ingredienten-lijst.spec | — | Gedeelde toestand | Per paneel verhuizen, specs ongewijzigd groen na elke stap |
 | B-03 | Kern-UI-teksten statisch (geen machinevertaling voor de interface) | C | P3 | M10-B | nalezer (H) | te schrijven: test "geen vertaal-oproep voor UI" | — | Wie leest na? | Inventaris van UI-teksten |
 | B-04 | Import Facebook/Pinterest E2E; scan-PDF-uitleg | B/C | P3 | M10-B | — | capture-bronnen.spec uitbreiden | — | Echte links = G | Testpagina's toevoegen |
-| B-05 | Scherm-aan in kookstand testen | B | P3 | M10-B | — | te schrijven: unit met nagebootste `navigator.wakeLock` | — | — | — |
+| B-05 | Scherm-aan in kookstand testen | **B** (getest, geen echt toestel) | P3 | M10-B | echt toestel (G) | native-scherm.test (5), m10b-koken-scherm.spec (met/zonder Wake Lock en spraak) | 65c6bf8 | Echt toestel (iOS Safari, Android) | Rooktest op een toestel |
 | B-06 | Gezinslijst alleen-kijken in productie (BUG-163/164) | C | P0 | M10-B → E | 0018 + 0025 (H) | gezinslijst-kijker.mjs, privacy-0025.mjs | PGlite | RLS = toestemming | Staging-GO vragen samen met 0009/0010/0027 |
 | B-07 | Realtime gezinslijst (twee toestellen zonder herladen) | C | P3 | M10-B | staging | te schrijven | — | Nep heeft geen realtime | Op staging |
 | B-08 | Gezin: beslissing "wie mag uitnodigen" + zoekprivacy (O-03) | H | P1 | eigenaar | — | gezin-uitnodigen-0032.mjs | — | Enumeratie via e-mail; 2-letterzoeken over alle gebruikers | Vraag aan de eigenaar |
@@ -166,3 +166,28 @@ Bewijs = de genoemde tests tegen de nep-Supabase/PGlite. Niets hiervan bewijst e
 | C-10 | **B** (ongewijzigd) | — | — | Niet aangepakt in M10-C |
 | C-11 | **B** (ongewijzigd) | — | — | Niet aangepakt in M10-C |
 | C-12 | **A** (klaar, uit) / G | `bestelstatus.ts`: overgangen, `BEVESTIGING_MOGELIJK = false`; "bevestigd" kan niet in deze build | bestelstatus.test, scenario-12 | Echte bevestiging van een winkel (G) |
+
+## 7. Stand na M10-B (10 dec 2026, branch `claude/sleepy-euler-eghoc3`)
+Bewijs = de genoemde tests tegen de nep-Supabase/PGlite (en nagebootste browser-API's). Niets hiervan bewijst productie;
+voorstel 0033 is niet uitgevoerd.
+
+| Punt | Status | Wat er nu is | Bewijs | Commit | Wat nog open is |
+|---|---|---|---|---|---|
+| a. Planner | **A** | Budget als harde grens in de engine (`houdBinnenBudget`: gretig de grootste besparing, vier vertrekpunten, allergie/dieet blijven hard, geen lege dagen); "Houd me binnen mijn budget" met eerlijk "lukt niet … nog ≈ € x te veel (richtprijzen)" en "Zet terug zoals het was"; "Zet terug" per wissel; ontbijt/middageten planbaar en bewaard; mee-eters per maaltijd en "goedkoper" bestonden al | planner.test (+4), m10b-planner.spec (4 × telefoon/360/390/desktop), mee-eters-veilig, slimme-planner | 0bad7fe | Trend over weken (OP-05) |
+| b. Budget → weekmenu | **A** | "Zet dit menu in mijn weekmenu": catalogusrecepten eerst naar je kookboek (bron "Foodlo-keuken"), bezette avonden overgeslagen, lijst erbij, één "Ongedaan maken" | budgetmenu-plannen.test (5), m10b-budget-plannen.spec | 4dcbbd4 | — |
+| c. Voorraad | **A (demo)** | "Gebruik eerst", "Al … dagen in huis" (richtwaarde), "Bijna op" → één tik op de lijst (niet dubbel, ongedaan); verbruik na koken met bevestiging bestond al | m10b-eerst-op.spec, kwaliteit-20 nr. 10, restjes.spec | 1d90e6e | Productie na 0007/0020; verspillingsmeting (C) |
+| d. Kookstand | **B / A** | Scherm aan: Wake Lock waar het kan, anders tip; hervatten en restjes bestonden al; spraakknop alleen met spraakherkenning | native-scherm.test (5), m10b-koken-scherm.spec, kookstand.spec, restjes.spec | 65c6bf8 | Echt toestel (G) |
+| e. Recepten | **A** (bestond) | Dubbels herkennen (waarschuwing, nooit samenvoegen), versie terugzetten; collecties blijven B (na 0008) | recepten-bronnen.spec, receptversies.spec (regressie) | — | Collecties E2E na 0008 |
+| f. Gezin | **A (demo) / C** | Conflict: keuze, nooit stil overschrijven; "wie haalt wat" per lijstitem | samenwerking.spec (regressie) | — | **"Wie kookt" per maaltijd ontbreekt**: vraagt een kolom (migratievoorstel), niet gebouwd |
+| g. Account | **A** | Export (nu ook eigen likes) en verwijderen ongewijzigd; gegevensregister kent `recept_likes` | avg-export.test, avg-export.spec, account-verwijderen.spec, gegevens-register.test | 3807108 | — |
+| h. Likes | **A (demo + PGlite)** | Zie B-01 | zie B-01 | 3807108 | GO voor 0033 (H) |
+
+Beelden: `docs/foodloapp-v2/schermen/m10b/` (390 px, licht + Extra duidelijk 200 %). Bugs: BUG-271 t/m BUG-273.
+
+**Controles M10-B (echte exitcodes, 10 dec 2026):** tsc 0; vitest 157 bestanden / 1855 tests (exit 0); lint-ratchet
+origin/v2/dev 0 ✗ (exit 0); build exit 0; PGlite `alles.mjs` 51/51 (exit 0); nieuwe m10b-specs groen op telefoon,
+mobiel-360, mobiel-390 (licht én Extra duidelijk 200 %) en desktop; regressie in 8 shards (kookstand, restjes, kwaliteit-20,
+recepten-bronnen, receptversies, samenwerking(-schermen), avg-export, account-verwijderen, makers, creator-m9,
+fase4-makers, scenario-02/06/07/11, slimme-planner, week-assistent, kringloop(-m9), budget, m9c-budget,
+verbeteringen-planner, mee-eters-veilig, voorraad(-optioneel)): desktop 123 geslaagd + 1 overgeslagen, telefoon 96
+geslaagd, elke shard exit 0. Niet gedraaid: de volledige suite op alle vijf projecten.
