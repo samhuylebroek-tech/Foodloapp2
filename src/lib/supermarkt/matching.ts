@@ -60,6 +60,33 @@ export function eenheidsprijs(product: ProductVoorstel): Eenheidsprijs | null {
   return null;
 }
 
+/**
+ * M10-C (BUG-268): het overschot in de maat van de VERPAKKING. "2 uien" uit een net van 1 kg
+ * gaf "6,33 over" (stuks met decimalen); nu "760 g over". Valt het niet om te rekenen, dan de
+ * maat van de lijst, afgerond op hele stuks.
+ */
+function overschotInPakmaat(
+  regel: LijstRegel,
+  product: ProductVoorstel,
+  n: number,
+  passend: { nodig: Maat; pak: Maat },
+  rest: number,
+): ProductMatch["overschot"] {
+  const pakEigen = product.maat ? naarBasis(product.maat.quantity, product.maat.unit) : null;
+  if (pakEigen && pakEigen.familie !== passend.nodig.familie) {
+    const nodigInPak = inFamilie(passend.nodig, pakEigen.familie, regel.name);
+    if (nodigInPak) {
+      const r = pakEigen.waarde * n - nodigInPak.waarde;
+      return r > 1e-6 ? toonbaar({ familie: pakEigen.familie, waarde: Math.round(r) }) : null;
+    }
+  }
+  if (passend.nodig.familie === "stuk") {
+    const heel = Math.floor(rest + 1e-6);
+    return heel >= 1 ? toonbaar({ familie: "stuk", waarde: heel }) : null;
+  }
+  return toonbaar({ familie: passend.nodig.familie, waarde: rest });
+}
+
 export function matchProduct(
   regel: LijstRegel,
   product: ProductVoorstel,
@@ -70,7 +97,7 @@ export function matchProduct(
   let overschot: ProductMatch["overschot"] = null;
   if (passend) {
     const rest = passend.pak.waarde * n - passend.nodig.waarde;
-    if (rest > 1e-6) overschot = toonbaar({ familie: passend.nodig.familie, waarde: rest });
+    if (rest > 1e-6) overschot = overschotInPakmaat(regel, product, n, passend, rest);
   }
   return {
     product,
@@ -157,4 +184,83 @@ export function overschotTekst(m: ProductMatch): string {
   if (!m.overschot) return "";
   const maat = toonBelgischeMaat(m.overschot.quantity, m.overschot.unit);
   return maat ? `${maat} over` : "";
+}
+
+/**
+ * M10-C (DEEL 4C) — De beste verpakking voor wat je nodig hebt.
+ * Regel: de laagste AANKOOPprijs (aantal × verpakking) die genoeg dekt; bij gelijke prijs de
+ * minste overschot, dan de volgorde van de winkel. Producten zonder prijs komen alleen in
+ * aanmerking als geen enkel product een prijs heeft (dan: de kleinste verpakking die genoeg is).
+ * Niet beschikbaar (`prijsCent === null` én niet te rekenen) telt als laatste keuze.
+ */
+export function kiesVerpakking(
+  regel: LijstRegel,
+  voorstellen: readonly ProductVoorstel[],
+): ProductMatch | null {
+  if (!voorstellen.length) return null;
+  const m = voorstellen.map((p, i) => ({ i, match: matchProduct(regel, p) }));
+  const rest = (x: (typeof m)[number]) =>
+    x.match.gerekend ? restWaarde(regel, x.match.product) : Number.POSITIVE_INFINITY;
+  const metPrijs = m.filter((x) => x.match.totaalCent !== null);
+  const kandidaten = metPrijs.length ? metPrijs : m;
+  const beste = [...kandidaten].sort(
+    (a, b) =>
+      (a.match.totaalCent ?? 0) - (b.match.totaalCent ?? 0) ||
+      Number(b.match.gerekend) - Number(a.match.gerekend) ||
+      rest(a) - rest(b) ||
+      a.i - b.i,
+  )[0]!;
+  return beste.match;
+}
+
+/** Alternatieven voor een gekozen product: de andere voorstellen, goedkoopste eerst. */
+export function alternatievenVoor(
+  regel: LijstRegel,
+  voorstellen: readonly ProductVoorstel[],
+  gekozen: ProductVoorstel | null,
+): ProductMatch[] {
+  return sorteerVoorstellen(regel, voorstellen, "goedkoopst")
+    .map((i) => voorstellen[i]!)
+    .filter((p) => p !== gekozen)
+    .map((p) => matchProduct(regel, p));
+}
+
+export type MatchTotaal = {
+  /** Wat je aan de kassa betaalt (som van de verpakkingen met prijs), in eurocent. */
+  aankoopCent: number;
+  /** Wat je ervan gebruikt (alleen regels die te rekenen zijn), in eurocent. */
+  gebruiktCent: number;
+  /** Waarde van wat overblijft = aankoop − gebruikt, over de te rekenen regels. */
+  overschotCent: number;
+  /** Producten zonder prijs: tellen nergens mee (nooit € 0). */
+  zonderPrijs: string[];
+  /** Regels waarvan het gebruik niet te rekenen viel (eenheden passen niet). */
+  nietGerekend: string[];
+};
+
+export function matchTotaal(matches: readonly ProductMatch[]): MatchTotaal {
+  let aankoop = 0;
+  let gebruikt = 0;
+  let aankoopGerekend = 0;
+  const zonderPrijs: string[] = [];
+  const nietGerekend: string[] = [];
+  for (const m of matches) {
+    if (m.totaalCent === null) {
+      zonderPrijs.push(m.product.naam);
+      continue;
+    }
+    aankoop += m.totaalCent;
+    if (m.gebruiktCent === null) nietGerekend.push(m.product.naam);
+    else {
+      gebruikt += m.gebruiktCent;
+      aankoopGerekend += m.totaalCent;
+    }
+  }
+  return {
+    aankoopCent: aankoop,
+    gebruiktCent: gebruikt,
+    overschotCent: Math.max(0, aankoopGerekend - gebruikt),
+    zonderPrijs,
+    nietGerekend,
+  };
 }
