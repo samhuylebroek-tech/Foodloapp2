@@ -923,6 +923,120 @@ export function maakGoedkoper(
   return { menu: nu, wissels };
 }
 
+/**
+ * M10-B — het weekbudget als **harde grens** in de planner (open punt uit M10-C: tot nu was het
+ * budget alleen een zachte voorkeur in de score). Zolang het menu boven het budget zit, wisselt
+ * Foodlo telkens de dag met de grootste besparing naar het goedkoopste gerecht dat óók door alle
+ * harde filters komt (allergie, dieet, liever niet, apparatuur …): veiligheid wint altijd van prijs.
+ *
+ * - Geen budget of al binnen het budget: niets verandert (`binnen: true`, geen wissels).
+ * - Lukt het niet: het goedkoopste menu dat Foodlo vond, met `binnen: false` en `teVeel` (eerlijk,
+ *   geen verzonnen gerecht). Gerechten met een onbekende prijs tellen niet mee (zoals in `totalen`).
+ * - Alleen richtprijzen/schattingen — de oproeper toont dat label.
+ */
+export function houdBinnenBudget(
+  ctx: PlanContext,
+  menu: MenuVoorstel,
+): {
+  menu: MenuVoorstel;
+  wissels: { index: number; van: DagKeuze; naar: DagKeuze; besparing: number }[];
+  binnen: boolean;
+  teVeel: number;
+} {
+  if (!menu.budget || menu.kost.totaal <= menu.budget.bedrag + 0.005)
+    return { menu, wissels: [], binnen: true, teVeel: 0 };
+  // Vier vertrekpunten (het menu zelf, "Maak goedkoper" en twee menu's die per dag het
+  // goedkoopste toegelaten gerecht kiezen), telkens gretig de grootste besparing; het goedkoopste resultaat
+  // wint. Eén vertrekpunt kan vastlopen op "niet twee keer in 7 dagen".
+  const pogingen = [
+    goedkoperTotGrens(ctx, menu),
+    goedkoperTotGrens(ctx, maakGoedkoper(ctx, menu).menu),
+    goedkoperTotGrens(ctx, goedkoopsteOpbouw(ctx, menu, false)),
+    goedkoperTotGrens(ctx, goedkoopsteOpbouw(ctx, menu, true)),
+  ];
+  const nu = pogingen.reduce((a, b) => (b.kost.totaal < a.kost.totaal - 0.005 ? b : a));
+  const wissels = nu.dagen
+    .map((d, index) => ({ index, van: menu.dagen[index]?.keuze, naar: d.keuze }))
+    .filter(
+      (w): w is { index: number; van: DagKeuze; naar: DagKeuze } =>
+        !!w.van && !!w.naar && w.van.id !== w.naar.id,
+    )
+    .map((w) => ({
+      ...w,
+      besparing:
+        Math.round(((bekendeKost(w.van.kost) ?? 0) - (bekendeKost(w.naar.kost) ?? 0)) * 100) / 100,
+    }));
+  const teVeel = Math.max(0, Math.round((nu.kost.totaal - nu.budget!.bedrag) * 100) / 100);
+  return { menu: nu, wissels, binnen: teVeel === 0, teVeel };
+}
+
+/** Zelfde dagen als `stelMenuSamen`, maar per dag het goedkoopste toegelaten gerecht. */
+function goedkoopsteOpbouw(
+  ctx: PlanContext,
+  menu: MenuVoorstel,
+  krapsteEerst: boolean,
+): MenuVoorstel {
+  const doel = doelVoor(ctx);
+  const gekozen: Gekozen[] = [];
+  // In datumvolgorde, of de krapste dagen eerst (bv. de dag dat een vegetariër meeëet), zodat
+  // hun goedkope gerechten niet al op een andere dag gebruikt zijn.
+  const volgorde = ctx.dagen
+    .map((dag, index) => ({
+      dag,
+      index,
+      ruimte: krapsteEerst ? filterVoorDag(ctx, dag).over.length : 0,
+    }))
+    .sort(
+      (a, b) =>
+        a.ruimte - b.ruimte ||
+        a.dag.datum.localeCompare(b.dag.datum) ||
+        momentRang(a.dag.moment) - momentRang(b.dag.moment),
+    );
+  const uit = [...menu.dagen];
+  for (const { dag, index } of volgorde) {
+    const huidig = menu.dagen[index];
+    if (!huidig?.keuze) continue; // niet thuis, restjes of leeg: blijft zoals het was
+    const { lijst } = rangschikDag(ctx, dag, gekozen, doel);
+    const metPrijs = lijst.filter((k) => bekendeKost(k.kost) !== null);
+    const keuze = metPrijs.length
+      ? metPrijs.reduce((a, b) => (bekendeKost(b.kost)! < bekendeKost(a.kost)! - 0.005 ? b : a))
+      : (lijst[0] ?? huidig.keuze);
+    gekozen.push({ datum: dag.datum, kandidaat: keuze.kandidaat });
+    uit[index] = { ...huidig, status: "gekozen", keuze };
+  }
+  return { dagen: uit, ...totalen(uit, ctx.budget) };
+}
+
+function goedkoperTotGrens(ctx: PlanContext, start: MenuVoorstel): MenuVoorstel {
+  let nu = start;
+  // Elke wissel verlaagt het totaal strikt, dus dit eindigt; de grens is een extra vangnet.
+  for (let ronde = 0; ronde < start.dagen.length * 4; ronde++) {
+    if (!nu.budget || nu.kost.totaal <= nu.budget.bedrag + 0.005) break;
+    let beste: { index: number; naar: DagKeuze; besparing: number } | null = null;
+    nu.dagen.forEach((d, index) => {
+      const dag = ctx.dagen[index];
+      if (!d.keuze || !dag) return;
+      const prijs = bekendeKost(d.keuze.kost);
+      if (prijs === null) return;
+      const gekozen: Gekozen[] = nu.dagen
+        .filter((x, i) => i !== index && x.keuze)
+        .map((x) => ({ datum: x.datum, kandidaat: x.keuze!.kandidaat }));
+      for (const k of rangschikDag(ctx, dag, gekozen, doelVoor(ctx)).lijst) {
+        if (k.id === d.keuze.id) continue;
+        const p = bekendeKost(k.kost);
+        if (p === null) continue;
+        const besparing = prijs - p;
+        if (besparing > 0.005 && (!beste || besparing > beste.besparing + 0.005))
+          beste = { index, naar: k, besparing };
+      }
+    });
+    if (!beste) break;
+    const b: { index: number; naar: DagKeuze } = beste;
+    nu = vervangDag(nu, b.index, b.naar, ctx.budget);
+  }
+  return nu;
+}
+
 // ---------------------------------------------------------------- Vanavond (één dag)
 
 /**
