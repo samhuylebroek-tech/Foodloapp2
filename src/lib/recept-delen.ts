@@ -4,6 +4,7 @@
  */
 import { ingredientToLine } from "@/lib/ingredienten";
 import type { Zichtbaarheid } from "@/lib/makers";
+import { sponsorRegel, type SponsorInfo } from "@/lib/sponsor-herkomst";
 
 export function receptLink(origin: string, id: string): string {
   return `${origin.replace(/\/$/, "")}/recepten/${id}`;
@@ -16,8 +17,11 @@ export function receptAlsTekst(r: {
   stappen: readonly string[];
   link: string;
   bron?: string | null;
+  /** M10 D-01: een gesponsord recept (of een kopie ervan) blijft ook in de deeltekst gelabeld. */
+  gesponsord?: SponsorInfo | null;
 }): string {
   const delen = [r.title.trim()];
+  if (r.gesponsord) delen.push(sponsorRegel(r.gesponsord));
   if (r.ingredienten.length)
     delen.push(
       [

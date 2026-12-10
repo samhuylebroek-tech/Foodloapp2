@@ -13,6 +13,7 @@ import type { Dieet } from "@/lib/kennismaking";
 import type { Recipe } from "@/lib/types";
 import { soortVan } from "@/lib/weekmenu-voorstel";
 import { normaliseerTekst } from "@/lib/zoeken";
+import { zonderSysteemTags } from "@/lib/sponsor-herkomst";
 
 export type Gerecht = { title: string; tags?: string[]; ingredienten: string[] };
 
@@ -63,7 +64,7 @@ const VEGAN_LABEL = ["veganistisch", "vegan", "plantaardig"];
 export function pastBijDieet(g: Gerecht, dieet: Dieet | undefined | null): boolean {
   if (!beperkendDieet(dieet)) return true;
   if (!namen(g).length) {
-    const tekst = normaliseerTekst([g.title, ...(g.tags ?? [])].join(" "));
+    const tekst = normaliseerTekst([g.title, ...zonderSysteemTags(g.tags)].join(" "));
     const label = dieet === "veganistisch" ? VEGAN_LABEL : VEGA_LABEL;
     if (dieet !== "pescotarisch" && !heeft(tekst, label)) return false;
     if (dieet === "pescotarisch" && !heeft(tekst, [...VEGA_LABEL, "vis"])) return false;
@@ -76,7 +77,7 @@ function dieetVolgensWoorden(g: Gerecht, dieet: Dieet | undefined | null): boole
   if (!beperkendDieet(dieet)) return true;
   const ingr = namen(g);
   const soort = soortVan(
-    { title: g.title, description: "", tags: g.tags ?? [] } as unknown as Recipe,
+    { title: g.title, description: "", tags: zonderSysteemTags(g.tags) } as unknown as Recipe,
     ingr,
   );
   if (soort === "vlees") return false;

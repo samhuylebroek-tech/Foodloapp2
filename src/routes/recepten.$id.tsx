@@ -106,7 +106,8 @@ import {
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { AllergieWaarschuwing } from "@/components/AllergieWaarschuwing";
 import { cn } from "@/lib/utils";
-import { GesponsordReceptLabel } from "@/components/ontdek/GesponsordPlek";
+import { GesponsordReceptLabel, useGesponsordRecept } from "@/components/ontdek/GesponsordPlek";
+import { tagsVoorKopie, zonderSysteemTags } from "@/lib/sponsor-herkomst";
 import {
   IngredientMarkering,
   KookWaarschuwing,
@@ -499,6 +500,8 @@ function ReceptPage() {
 
   // Bewaarde kookvoortgang ophalen (alleen in de browser).
   const kookRecept = data?.recipe;
+  // M10 D-01: sponsorlabel van dit recept (campagne of kopie) — gaat mee bij kopiëren en delen.
+  const sponsor = useGesponsordRecept(id, data?.recipe.tags);
   useEffect(() => {
     if (kookRecept && !kookstand)
       setBewaardeStap(leesVoortgang(kookRecept.id, kookRecept.instructions.length));
@@ -798,7 +801,8 @@ function ReceptPage() {
         cook_minutes: recipe.cook_minutes,
         difficulty: recipe.difficulty,
         category: recipe.category,
-        tags: recipe.tags,
+        // M10 D-01: het label "Gesponsord" + partner gaat mee met de kopie (systeemlabel).
+        tags: tagsVoorKopie(recipe.tags, sponsor),
         instructions: recipe.instructions,
         source_url: recipe.source_url,
       })
@@ -1078,7 +1082,7 @@ function ReceptPage() {
           {voorbereiding ? (
             <>
               <h2 className="text-paginatitel">{recipe.title}</h2>
-              <GesponsordReceptLabel recipeId={recipe.id} className="mt-3" />
+              <GesponsordReceptLabel recipeId={recipe.id} tags={recipe.tags} className="mt-3" />
               <p className="mt-3 text-xl leading-relaxed text-muted-foreground">
                 {t("Neem eerst alles wat je nodig hebt. Daarna koken we stap voor stap.")}
                 {schermTip ? (
@@ -1609,7 +1613,7 @@ function ReceptPage() {
         {/* V2: geen tabbladen meer — ingrediënten en bereiding in één oogopslag.
             Desktop: ingrediënten blijven in beeld terwijl je de stappen leest. */}
         {/* A-020: betaalde inhoud blijft gelabeld, ook op het recept zelf. */}
-        <GesponsordReceptLabel recipeId={recipe.id} />
+        <GesponsordReceptLabel recipeId={recipe.id} tags={recipe.tags} />
         <AllergieWaarschuwing ingredienten={ingredients.map((i) => i.name)} titel={recipe.title} />
         {veiligPlan ? (
           <MaaltijdVeiligheid
@@ -1972,6 +1976,7 @@ function ReceptPage() {
         recept={recipe}
         ingredienten={ingredients}
         isOwner={isOwner}
+        gesponsord={sponsor}
       />
       {/* BUG-144: eerst tonen wat er gekopieerd wordt, pas dan bewaren. */}
       <AlertDialog open={kopieVraag} onOpenChange={setKopieVraag}>
@@ -1998,6 +2003,11 @@ function ReceptPage() {
                 ? `${(recipe.image_url ? 1 : 0) + extraFotos.length} ${t("foto('s) gaan mee")}`
                 : t("Zonder foto")}
             </li>
+            {sponsor ? (
+              <li data-testid="kopie-gesponsord">
+                {t("Het label")} “{sponsor.label}” ({sponsor.partner}) {t("gaat mee met je kopie.")}
+              </li>
+            ) : null}
           </ul>
           <AlertDialogFooter>
             <AlertDialogCancel>{t("Annuleren")}</AlertDialogCancel>
@@ -2395,7 +2405,7 @@ function SnelAanpassen({ recipe, onKlaar }: { recipe: Recipe; onKlaar: () => voi
       <div>
         <p className="text-base font-medium">Labels</p>
         <div className="mt-2 flex flex-wrap gap-2">
-          {(recipe.tags ?? []).map((tag) => (
+          {zonderSysteemTags(recipe.tags).map((tag) => (
             <span
               key={tag}
               className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-secondary px-3 text-base"

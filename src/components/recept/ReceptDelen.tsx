@@ -19,6 +19,7 @@ import { db } from "@/lib/module-beschikbaar";
 import type { Publicatie } from "@/lib/makers";
 import { deelStatus, receptAlsTekst, receptLink } from "@/lib/recept-delen";
 import { herkenVideoLink } from "@/lib/video-link";
+import type { SponsorInfo } from "@/lib/sponsor-herkomst";
 
 type Ingredient = { name: string; quantity: number | null; unit: string | null };
 
@@ -37,12 +38,15 @@ export function ReceptDelen({
   recept,
   ingredienten,
   isOwner,
+  gesponsord,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   recept: { id: string; title: string; instructions: string[]; source_url: string | null };
   ingredienten: readonly Ingredient[];
   isOwner: boolean;
+  /** M10 D-01: gesponsord (of kopie daarvan) → label in het venster én in de deeltekst. */
+  gesponsord?: SponsorInfo | null;
 }) {
   const { data: publicatie } = useQuery({
     queryKey: ["recept-publicatie-status", recept.id],
@@ -73,6 +77,7 @@ export function ReceptDelen({
     stappen: recept.instructions,
     link,
     bron: video?.url ?? recept.source_url,
+    gesponsord: gesponsord ? { label: gesponsord.label, partner: gesponsord.partner } : null,
   });
 
   async function kopieerLink() {
@@ -104,6 +109,18 @@ export function ReceptDelen({
           </DialogDescription>
         </DialogHeader>
 
+        {gesponsord ? (
+          <p
+            data-testid="deel-gesponsord"
+            className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl border-2 border-amber-300 bg-amber-50 px-3 py-2 text-[0.95rem] text-amber-950 dark:border-amber-500/50 dark:bg-amber-950/40 dark:text-amber-100"
+          >
+            <span className="rounded-full bg-amber-200 px-2.5 py-0.5 font-bold dark:bg-amber-800">
+              {gesponsord.label}
+            </span>
+            <span className="font-semibold">{gesponsord.partner}</span>
+            <span className="w-full">Dit label staat ook in wat je deelt.</span>
+          </p>
+        ) : null}
         <div
           data-testid="deel-status"
           className="flex gap-3 rounded-2xl bg-secondary p-3 text-base"

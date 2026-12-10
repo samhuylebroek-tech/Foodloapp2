@@ -1,4 +1,5 @@
 import type { Recipe } from "@/lib/types";
+import { zonderSysteemTags } from "@/lib/sponsor-herkomst";
 
 /** Vlees, vis of vegetarisch — of "laat Foodlo kiezen" (null). */
 export type Soortkeuze = "vlees" | "vis" | "vega" | null;
@@ -57,7 +58,7 @@ const GEEN_VLEES =
 const VEGA_WOORDEN = ["vegetarisch", "vega", "veganistisch", "vegan", "plantaardig", "meatless"];
 
 function tekstVan(r: Recipe, ingredienten: string[]) {
-  return [r.title, r.description, ...(r.tags ?? []), ...ingredienten].join(" ").toLowerCase();
+  return [r.title, r.description, ...zonderSysteemTags(r.tags), ...ingredienten].join(" ").toLowerCase();
 }
 
 function bevat(tekst: string, woorden: string[]) {

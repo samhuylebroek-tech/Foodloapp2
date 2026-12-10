@@ -20,6 +20,7 @@ import {
 } from "@/lib/partners";
 import { haalGesponsordeInhoud, haalLopendeCampagnes, telGesponsord } from "@/lib/partners-db";
 import { RecipePhoto } from "@/components/RecipePhoto";
+import { leesSponsorTag, type SponsorInfo } from "@/lib/sponsor-herkomst";
 
 function vandaag() {
   const d = new Date();
@@ -115,13 +116,14 @@ export function GesponsordPlek() {
  * A-020 — hetzelfde label op het recept zelf (detail en kookstand), zolang de campagne loopt.
  * Wie via een link of later binnenkomt, ziet zo ook dat het betaalde inhoud is.
  */
-export function GesponsordReceptLabel({
-  recipeId,
-  className,
-}: {
-  recipeId: string;
-  className?: string;
-}) {
+/**
+ * Het sponsorlabel van dit recept: van een lopende campagne (het origineel), of — M10 D-01 — het
+ * systeemlabel van een kopie van een gesponsord recept (blijft altijd, ook na de campagne).
+ */
+export function useGesponsordRecept(
+  recipeId: string,
+  tags?: readonly string[] | null,
+): (SponsorInfo & { kopie: boolean }) | null {
   const { beschikbaar } = useModuleBeschikbaar("campagnes");
   const { user } = useAuth();
   const { data } = useQuery({
@@ -142,16 +144,35 @@ export function GesponsordReceptLabel({
       return inhoud ? gesponsordLabel(item.label_tekst, inhoud.partner.naam) : null;
     },
   });
-  if (!beschikbaar || !data) return null;
+  if (beschikbaar && data) return { ...data, kopie: false };
+  const kopie = leesSponsorTag(tags);
+  return kopie ? { ...kopie, kopie: true } : null;
+}
+
+export function GesponsordReceptLabel({
+  recipeId,
+  tags,
+  className,
+}: {
+  recipeId: string;
+  tags?: readonly string[] | null;
+  className?: string;
+}) {
+  const data = useGesponsordRecept(recipeId, tags);
+  if (!data) return null;
   return (
     <p
       data-testid="gesponsord-label"
+      data-kopie={data.kopie ? "ja" : undefined}
       className={`flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl border-2 border-amber-300 bg-amber-50 px-3 py-2 text-[0.95rem] text-amber-950 dark:border-amber-500/50 dark:bg-amber-950/40 dark:text-amber-100 ${className ?? ""}`}
     >
       <span className="rounded-full bg-amber-200 px-2.5 py-0.5 font-bold dark:bg-amber-800">
         {data.label}
       </span>
       <span className="font-semibold">{data.partner}</span>
+      {data.kopie ? (
+        <span className="w-full text-[0.9rem]">Jouw kopie van een gesponsord recept.</span>
+      ) : null}
     </p>
   );
 }
