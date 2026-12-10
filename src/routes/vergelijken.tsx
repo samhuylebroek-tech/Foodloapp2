@@ -36,6 +36,8 @@ import {
 } from "@/lib/prijzen/vergelijk";
 import { kiesLijst, leesActieveLijst } from "@/lib/supermarkt/actieve-lijst";
 import { WINKEL_KETENS } from "@/lib/supermarkt/winkels";
+import { winkelStrategieen } from "@/lib/prijzen/winkel-strategie";
+import { WinkelStrategieen } from "@/components/prijzen/WinkelStrategieen";
 import { lokaleDatum } from "@/lib/tijd";
 
 export const Route = createFileRoute("/vergelijken")({
@@ -105,6 +107,12 @@ function VergelijkPagina() {
     () => vergelijkWinkels(items, eigen.prijzen, winkels, { kosten }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [items, eigen.prijzen, winkels.join("|"), JSON.stringify(kosten)],
+  );
+
+  const strategieen = useMemo(
+    () => winkelStrategieen(uitkomst, { kosten, voorkeur: mijn.voorkeur?.naam ?? null }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [uitkomst, JSON.stringify(kosten), mijn.voorkeur?.naam],
   );
 
   if (lijstQ.isLoading || eigen.laden) return <PageSkeleton />;
@@ -335,6 +343,7 @@ function VergelijkPagina() {
                 <h2 id="hoe-winkelen" className="text-sectietitel">
                   Hoe wil je winkelen?
                 </h2>
+                <WinkelStrategieen strategieen={strategieen} />
                 {uitkomst.beste ? (
                   <Button
                     className="h-14 w-full text-base"
