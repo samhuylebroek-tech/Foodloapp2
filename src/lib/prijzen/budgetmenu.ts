@@ -104,7 +104,7 @@ type Opties = {
 };
 
 const euroTekst = (n: number) =>
-  `€ ${n.toLocaleString("nl-BE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  `€\u00a0${n.toLocaleString("nl-BE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 function hoofdingredienten(r: ReceptKandidaat): Set<string> {
   return new Set(

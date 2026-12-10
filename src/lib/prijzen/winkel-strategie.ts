@@ -43,7 +43,7 @@ function centVan(v: Vergelijking, winkel: string, regelId: string): number | nul
 }
 
 const euro = (cent: number) =>
-  `€ ${(cent / 100).toLocaleString("nl-BE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  `€\u00a0${(cent / 100).toLocaleString("nl-BE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 function maak(
   id: StrategieId,

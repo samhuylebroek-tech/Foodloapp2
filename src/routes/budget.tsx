@@ -10,19 +10,19 @@ import { Check, PiggyBank, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { BudgetKeuze } from "@/components/budget/BudgetKeuze";
+import { BudgetMenuGenerator } from "@/components/budget/BudgetMenuGenerator";
+import { useBudgetKandidaten } from "@/hooks/useBudgetKandidaten";
 import { PrijsLabel, PrijsLabelPil } from "@/components/prijzen/PrijsLabel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useBudgetGeschiedenis } from "@/hooks/useBudgetGeschiedenis";
-import { usePlannerGegevens } from "@/hooks/usePlannerGegevens";
 import { useWeekbudgetStand } from "@/hooks/useWeekbudget";
 import { useEigenPrijzen } from "@/hooks/useEigenPrijzen";
 import { euro, leesBedrag, SCHATTING, type PrijsBron } from "@/lib/budget";
 import { budgetVerdeling } from "@/lib/budget-bron";
 import { vorigeWeken, weekLabel } from "@/lib/budget-geschiedenis";
-import { leesKennismaking } from "@/lib/kennismaking";
 import { samengesteldeBron } from "@/lib/prijzen/bronnen";
 import {
   goedkopeRecepten,
@@ -39,9 +39,7 @@ import {
   WERKELIJK_GEWIJZIGD,
   zetWerkelijk,
 } from "@/lib/prijzen/werkelijk";
-import { STARTCATALOGUS } from "@/lib/startcatalogus";
 import { TestSupermarktProvider } from "@/lib/supermarkt/provider";
-import { useVoorraadBijhouden } from "@/lib/intelligentie/voorraad-modus";
 
 export const Route = createFileRoute("/budget")({
   head: () => ({
@@ -333,6 +331,13 @@ function BudgetPagina() {
           </section>
         ) : null}
 
+        <BudgetMenuGenerator
+          bron={bron}
+          bronNaam={bronKeuze}
+          eigenPrijzen={eigen.prijzen}
+          weekbudget={budget}
+        />
+
         <GoedkopeRecepten bron={bron} />
       </div>
     </AppShell>
@@ -428,50 +433,21 @@ function WerkelijkInvullen({ week, huidig }: { week: string; huidig: number | nu
 }
 
 function GoedkopeRecepten({ bron }: { bron: PrijsBron }) {
-  const { user } = useAuth();
   const [filter, setFilter] = useState<ReceptFilter>("alles");
-  const g = usePlannerGegevens();
-  const [voorraadBijgehouden] = useVoorraadBijhouden();
-  const { data: voorraad = [] } = useQuery({
-    queryKey: ["pantry-namen", user?.id],
-    enabled: !!user && voorraadBijgehouden,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("pantry_items")
-        .select("naam")
-        .eq("user_id", user!.id);
-      if (error) throw error;
-      return (data ?? []).map((r) => (r.naam as string).trim().toLowerCase()).filter(Boolean);
-    },
-  });
-  const kennis = leesKennismaking(user?.id);
-  const lijst = useMemo(() => {
-    const eigen = g.recepten.map((r) => ({
-      id: r.id,
-      title: r.title,
-      tags: r.tags ?? [],
-      servings: r.servings ?? null,
-      regels: g.regels[r.id] ?? [],
-      bron: "eigen" as const,
-    }));
-    const titels = new Set(eigen.map((r) => r.title.toLowerCase()));
-    const catalogus = STARTCATALOGUS.filter((r) => !titels.has(r.title.toLowerCase())).map((r) => ({
-      id: r.id,
-      title: r.title,
-      tags: r.tags,
-      servings: r.servings,
-      regels: r.ingredienten.map((i) => ({ name: i.name, quantity: i.quantity, unit: i.unit })),
-      bron: "catalogus" as const,
-    }));
-    return goedkopeRecepten([...eigen, ...catalogus], {
-      bron,
-      filter,
-      allergieen: kennis.allergieen,
-      dieet: kennis.dieet ?? null,
-      voorraad,
-    });
+  const k = useBudgetKandidaten();
+  const voorraadBijgehouden = k.voorraadBijgehouden;
+  const lijst = useMemo(
+    () =>
+      goedkopeRecepten(k.kandidaten, {
+        bron,
+        filter,
+        allergieen: k.allergieen,
+        dieet: k.dieet,
+        voorraad: k.voorraad,
+      }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [g.recepten, g.regels, bron, filter, voorraad, user?.id]);
+    [k.kandidaten, bron, filter, k.voorraad, k.allergieen.join("|"), k.dieet],
+  );
 
   return (
     <section aria-labelledby="goedkope-recepten" className="space-y-3">
@@ -496,7 +472,7 @@ function GoedkopeRecepten({ bron }: { bron: PrijsBron }) {
           </Button>
         ))}
       </div>
-      {!g.klaar ? (
+      {!k.klaar ? (
         <p className="text-base text-muted-foreground">Recepten laden…</p>
       ) : lijst.length === 0 ? (
         <p className="paneel p-4 text-base">
