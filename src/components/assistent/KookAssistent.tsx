@@ -45,6 +45,7 @@ import {
   type Opdracht,
 } from "@/lib/assistent/aanpassen";
 import { BRON_LABEL, naarVervangers, type AssistentBron } from "@/lib/assistent/adapter";
+import { filterAntwoordVoorEters } from "@/lib/assistent/taalmodel";
 import { etersUit } from "@/lib/assistent/eters";
 import { DAGLIMIET, nogVandaag, registreerCache, registreerVraag } from "@/lib/assistent/gebruik";
 import { cacheSleutel, inCache, uitCache } from "@/lib/ai/vraag-cache";
@@ -395,9 +396,12 @@ export function KookAssistent({
   async function slimAntwoord() {
     const r = await vraagSlim("vraag", vraag);
     if (!r) return;
+    // M10-D (BUG-274): een slim antwoord gaat eerst door de harde regels voor iedereen die meeëet
+    // (allergie, dieet, geen links, geen veiligheidsbeloftes). Treffer → niet tonen.
+    const nagekeken = r.antwoord ? filterAntwoordVoorEters(r.antwoord, eters).tekst : null;
     setAntwoord({
       bron: r.bron,
-      tekst: r.antwoord || r.melding || GEEN_ANTWOORD,
+      tekst: nagekeken || r.melding || GEEN_ANTWOORD,
       vast: true,
     });
   }

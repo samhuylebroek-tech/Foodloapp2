@@ -100,3 +100,45 @@ export function hintVoorAI(hint: string | null | undefined): string {
   const { tekst } = voorAI(h);
   return tekst;
 }
+
+/**
+ * M10-D: titels van eigen recepten ("Heb je al", "Hoog beoordeeld") gaan als lijst naar de AI.
+ * Een titel kan iets persoonlijks verraden ("Glutenvrije brownies voor Lotte", "Diabetesvriendelijke
+ * soep"). Titels die een gezondheids-, dieet- of allergiewoord bevatten, gaan daarom niet mee.
+ * Gewone gerechtnamen met een ingrediënt ("Pasta carbonara", "Pindasaus") blijven: die zeggen niets
+ * over de gebruiker. Namen van gezinsleden kent de server niet; ze worden weggelaten als de app ze
+ * meegeeft (`namen`).
+ */
+export function titelsVoorAI(
+  titels: readonly string[],
+  namen: readonly string[] = [],
+): { titels: string[]; weggelaten: number } {
+  const verboden = namen.map((n) => normaliseerTekst(n)).filter((n) => n.length >= 2);
+  const over = titels.filter((t) => {
+    const n = normaliseerTekst(t);
+    if (!n) return false;
+    if (GEVOELIG.some((g) => n.includes(g))) return false;
+    if (/\b(allergie|allergisch|zonder (gluten|lactose|noten|pinda|ei|melk))\b/.test(n)) return false;
+    const woorden = n.split(/\s+/);
+    if (verboden.some((v) => woorden.includes(v))) return false;
+    return true;
+  });
+  return { titels: over.map((t) => t.slice(0, 120)), weggelaten: titels.length - over.length };
+}
+
+/**
+ * M10-D: "wensen" voor een weekmenu zijn een verdeling (bv. "2x vlees, 1x vis, 4x vegetarisch").
+ * Alleen die vaste vormen gaan mee; elke andere vrije tekst (die een dieet, allergie of naam kan
+ * bevatten) valt weg. Een verdeling van gerechten is een menukeuze, geen dieet: wie geen vlees eet,
+ * krijgt de harde controle op het toestel (veiligheid.ts), niet via de AI.
+ */
+export function wensenVoorAI(wensen: string | null | undefined): string {
+  const vorm =
+    /^(?:\d{1,2}x (?:vlees|vis|vegetarisch|vega)|(?:vlees|vis|vega): \d{1,2}|deze dag liefst (?:vlees|vis|vega)|voor deze dag: (?:vlees|vis|vega)|gevarieerd gerecht)$/i;
+  return (wensen ?? "")
+    .split(",")
+    .map((d) => d.trim())
+    .filter((d) => vorm.test(d))
+    .join(", ")
+    .slice(0, 200);
+}

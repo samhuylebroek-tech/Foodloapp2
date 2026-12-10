@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { hintVoorAI, voorAI } from "@/lib/ai/privacy";
+import { hintVoorAI, titelsVoorAI, voorAI, wensenVoorAI } from "@/lib/ai/privacy";
+import { AI_MODELLEN, AI_TIJDSLIMIET_MS } from "@/lib/ai/register";
 import { z } from "zod";
 import { begrensdeLijst } from "@/lib/zod-hulp";
 import { belgischeMaat, parseIngredientLine } from "@/lib/ingredienten";
@@ -42,9 +43,11 @@ import {
 
 const GATEWAY = "https://ai.gateway.lovable.dev/v1/chat/completions";
 
-const MODEL = "google/gemini-3.8-flash";
+// M10-D: modellen centraal in src/lib/ai/register.ts (kleinste geschikte model per taak).
+const MODEL: string = AI_MODELLEN.tekst;
 /** Model voor het zoeken naar gerechten en het uitschrijven ervan. */
-const ZOEK_MODEL = "openai/gpt-6-astra";
+const ZOEK_MODEL: string = AI_MODELLEN.zoek;
+const BEELD_MODEL = AI_MODELLEN.beeld;
 
 async function logAi(kind: string, ok: boolean, ms: number, error?: string, model = MODEL) {
   try {
@@ -68,6 +71,8 @@ async function askAI(messages: unknown[], kind = "chat", meter?: AiMeter, model 
   try {
     const res = await fetch(GATEWAY, {
       method: "POST",
+      // M10-D: nooit eindeloos wachten; na de limiet toont de app de weg zonder AI.
+      signal: AbortSignal.timeout(AI_TIJDSLIMIET_MS.gateway),
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
@@ -129,9 +134,17 @@ async function askAI(messages: unknown[], kind = "chat", meter?: AiMeter, model 
     return antwoord;
   } catch (e) {
     const intern = (e as { intern?: unknown } | null)?.intern;
-    const bericht =
-      typeof intern === "string" ? intern : e instanceof Error ? e.message : String(e);
+    const naam = (e as { name?: unknown } | null)?.name;
+    const teLang = naam === "TimeoutError" || naam === "AbortError";
+    const bericht = teLang
+      ? "TIJDSLIMIET"
+      : typeof intern === "string"
+        ? intern
+        : e instanceof Error
+          ? e.message
+          : String(e);
     void logAi(kind, false, Date.now() - start, bericht, model);
+    if (teLang) throw new Error("De slimme hulp antwoordde niet op tijd. Probeer het straks opnieuw.");
     throw e;
   }
 }
@@ -774,7 +787,14 @@ export const ontdekSuggesties = createServerFn({ method: "POST" })
       })
       .parse(data),
   )
-  .handler(async ({ data, context }): Promise<InternetSuggestie[]> => {
+  .handler(async ({ data: invoer, context }): Promise<InternetSuggestie[]> => {
+    // M10-D: titels met een gezondheids-, dieet- of allergiewoord gaan niet naar de AI.
+    const data = {
+      ...invoer,
+      favorieten: titelsVoorAI(invoer.favorieten).titels,
+      bekend: titelsVoorAI(invoer.bekend).titels,
+      sfeer: voorAI(invoer.sfeer).tekst,
+    };
     const maand = new Date().toLocaleDateString("nl-BE", { month: "long" });
     const heeftSmaak = data.favorieten.length > 0;
     const { resultaat } = await metCredits(
@@ -834,7 +854,7 @@ export const gerechtFoto = createServerFn({ method: "POST" })
           userId: context.userId,
           feature: "foto_maken",
           cacheSleutel: data.titel,
-          model: "openai/gpt-image-2.5-sunburst",
+          model: BEELD_MODEL,
           promptVersie: 2,
         },
         async (meter) => {
@@ -843,9 +863,10 @@ export const gerechtFoto = createServerFn({ method: "POST" })
           const aanvraag = async (stream: boolean) =>
             fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
               method: "POST",
+              signal: AbortSignal.timeout(AI_TIJDSLIMIET_MS.beeld),
               headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
               body: JSON.stringify({
-                model: "openai/gpt-image-2.5-sunburst",
+                model: BEELD_MODEL,
                 prompt,
                 size: "1024x1024",
                 quality: "low",
@@ -1274,7 +1295,13 @@ export const weekmenuIdeeen = createServerFn({ method: "POST" })
   .handler(async ({ data: invoer, context }): Promise<WeekmenuIdee[]> => {
     // BUG-142: "liever niet" kan allergieën of gezondheid bevatten. Alleen neutrale smaakwensen gaan
     // naar de AI en in de cachesleutel; de volledige tekst filtert op het toestel (vermijdWoorden).
-    const data = { ...invoer, vermijd: voorAI(invoer.vermijd).tekst };
+    // M10-D: 'wensen' alleen in vaste vorm ("2x vlees, 1x vis"), bekende titels opgeschoond.
+    const data = {
+      ...invoer,
+      vermijd: voorAI(invoer.vermijd).tekst,
+      wensen: wensenVoorAI(invoer.wensen),
+      bekend: titelsVoorAI(invoer.bekend).titels,
+    };
     const maand = new Date().toLocaleDateString("nl-BE", { month: "long" });
     const { resultaat } = await metCredits(
       {

@@ -2,9 +2,10 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { begrensdeLijst } from "@/lib/zod-hulp";
 import { KleineCache, VERTAAL_GRENZEN, Venster } from "@/lib/kostrem";
+import { AI_MODELLEN, AI_TIJDSLIMIET_MS } from "@/lib/ai/register";
 
 const GATEWAY = "https://ai.gateway.lovable.dev/v1/chat/completions";
-const MODEL = "google/gemini-3.8-flash";
+const MODEL = AI_MODELLEN.tekst;
 
 // Kostenrem (zie masterplan §16): dezelfde interfacetekst is voor iedereen gelijk, dus één keer
 // vertalen volstaat; per bezoeker en per uur een plafond, zodat niemand de rekening kan opdrijven.
@@ -56,6 +57,8 @@ export const translateTexts = createServerFn({ method: "POST" })
     const start = Date.now();
     const res = await fetch(GATEWAY, {
       method: "POST",
+      // M10-D: nooit eindeloos wachten (de app toont dan gewoon het Nederlands).
+      signal: AbortSignal.timeout(AI_TIJDSLIMIET_MS.vertalen),
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         model: MODEL,

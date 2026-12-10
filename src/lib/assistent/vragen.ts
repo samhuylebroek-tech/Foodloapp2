@@ -9,6 +9,61 @@ type Antwoord = { woorden: string[][]; antwoord: string };
 
 /** Elke groep woorden moet voorkomen (EN tussen de groepen, OF binnen een groep). */
 const ANTWOORDEN: Antwoord[] = [
+  // M10-D (DEEL 5 "apparatuur"): toestellen. Foodlo stelt alleen voor wat met jouw toestellen lukt.
+  {
+    woorden: [
+      ["geen", "zonder", "alleen", "enkel", "kapot", "stuk"],
+      ["oven", "microgolf", "microgolfoven", "magnetron", "airfryer", "kookplaat", "fornuis", "toestellen", "toestel"],
+    ],
+    antwoord:
+      "Zet bij Mijn keuken welke toestellen je hebt (bv. geen oven, wel een airfryer). Foodlo stelt dan alleen gerechten voor die daarmee lukken, en zegt het als een recept een toestel vraagt dat je niet hebt.",
+  },
+  // M10-D (DEEL 5 "recept uitleggen"): kooktermen in gewone taal.
+  {
+    woorden: [["blancheren", "blancheer", "geblancheerd"]],
+    antwoord:
+      "Blancheren: groenten kort (1 à 3 minuten) in kokend water leggen en meteen in ijskoud water afkoelen. Zo blijven ze knapperig en mooi van kleur.",
+  },
+  {
+    woorden: [["sauteren", "sauteer", "gesauteerd"]],
+    antwoord:
+      "Sauteren: kleine stukjes snel bakken in een hete pan met een beetje vetstof, terwijl je blijft omschudden of roeren.",
+  },
+  {
+    woorden: [["pocheren", "pocheer", "gepocheerd"]],
+    antwoord:
+      "Pocheren: zacht garen in water of bouillon die net niet kookt (er komen alleen kleine belletjes op).",
+  },
+  {
+    woorden: [["stoven", "smoren", "braiseren", "sudderen"]],
+    antwoord:
+      "Stoven of smoren: eerst aanbakken, dan lang en zacht laten garen met het deksel op, in een beetje vocht. Zo wordt vlees of groente mals.",
+  },
+  {
+    woorden: [["al dente"]],
+    antwoord:
+      "Al dente: pasta of rijst die gaar is maar nog een klein beetje stevig aanvoelt als je erin bijt. Proef 1 à 2 minuten vóór de tijd op de verpakking.",
+  },
+  {
+    woorden: [["reduceren", "reduceer", "inkoken", "laten inkoken"]],
+    antwoord:
+      "Reduceren of inkoken: een saus zonder deksel laten koken tot er water verdampt. Ze wordt dikker en krijgt meer smaak.",
+  },
+  {
+    woorden: [["marineren", "marinade", "gemarineerd"]],
+    antwoord:
+      "Marineren: vlees, vis of groenten een tijd in een mengsel van olie, zuur (citroen, azijn) en kruiden laten liggen, in de koelkast. Gooi gebruikte marinade van rauw vlees weg of kook ze eerst.",
+  },
+  {
+    woorden: [["au bain marie", "bain marie", "waterbad"]],
+    antwoord:
+      "Au bain-marie: een kom boven een pan met zacht kokend water zetten, zonder dat de kom het water raakt. Zo smelt of gaart iets heel zacht (bv. chocolade).",
+  },
+  {
+    woorden: [["roux"]],
+    antwoord:
+      "Roux: gelijke delen boter en bloem samen laten garen en dan al roerend warme melk of bouillon toevoegen. Dat is de basis van een witte saus.",
+  },
   {
     woorden: [
       ["ei", "eieren", "eitje"],
