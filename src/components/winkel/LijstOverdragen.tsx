@@ -127,6 +127,15 @@ export function LijstOverdragen({
           </select>
           {winkel?.webwinkel ? (
             <>
+              {winkel.waarschuwing ? (
+                <p
+                  role="note"
+                  data-testid="webwinkel-waarschuwing"
+                  className="rounded-xl border-2 border-amber-300 bg-amber-50 p-3 text-base text-amber-950 dark:border-amber-500/50 dark:bg-amber-950/40 dark:text-amber-100"
+                >
+                  {winkel.waarschuwing}
+                </p>
+              ) : null}
               <Button asChild className="h-14 w-full text-lg">
                 <a
                   href={winkel.webwinkel}

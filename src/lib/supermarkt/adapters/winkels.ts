@@ -94,8 +94,13 @@ export async function partnerVoorstellen(
   const haal = magHalen(info, opties);
   if (!opties.basisUrl) throw new AdapterFout(info.naam, "geen server ingesteld");
   const url = `${opties.basisUrl.replace(/\/$/, "")}/winkels/${info.id}/producten?q=${encodeURIComponent(ingredient.slice(0, 80))}`;
-  const data = await haalJson(info, haal, url);
+  const data = await haalJson(info, haal, url, opties);
   const lijst = (data as { producten?: unknown } | null)?.producten;
   if (!Array.isArray(lijst)) throw new AdapterFout(info.naam, "onverwacht antwoord");
-  return lijst.map(naarVoorstel).filter((p): p is NonNullable<typeof p> => !!p);
+  // Gedeeltelijk antwoord: onvolledige producten vallen weg, de rest blijft (nooit stil leeg
+  // door één slecht product). Maximaal 50: een bron kan de app niet overspoelen.
+  return lijst
+    .slice(0, 50)
+    .map(naarVoorstel)
+    .filter((p): p is NonNullable<typeof p> => !!p);
 }
