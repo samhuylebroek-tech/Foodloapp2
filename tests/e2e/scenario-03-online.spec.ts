@@ -121,6 +121,11 @@ test("overdracht met Extra duidelijk + tekst 200 % en alleen het toetsenbord", a
   await knop.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("mandje-status")).toContainText("Testmandje: niets besteld");
+  // De app zet de focus (na 50 ms) op de bevestiging. Eerst daarop wachten: anders kon die
+  // verplaatsing onder belasting ná onze focus komen en ging Enter naar de bevestiging (BUG-263).
+  await expect(
+    page.getByRole("status").filter({ hasText: "Je testmandje staat klaar" }),
+  ).toBeFocused();
   await page.getByRole("button", { name: "Kopieer mijn lijst" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByText("Je lijst staat op het klembord.")).toBeVisible();
