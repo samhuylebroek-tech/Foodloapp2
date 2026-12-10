@@ -65,9 +65,10 @@ export function leesSponsorTag(tags: readonly string[] | null | undefined): Spon
     const partner = p ? uitCijfers(p) : null;
     // Onleesbaar → toch "Gesponsord": een betaald recept mag nooit ongelabeld worden.
     return {
-      label: label && /^(gesponsord|advertentie|reclame|in samenwerking met)/i.test(label)
-        ? label
-        : "Gesponsord",
+      label:
+        label && /^(gesponsord|advertentie|reclame|in samenwerking met)/i.test(label)
+          ? label
+          : "Gesponsord",
       partner: partner && partner.trim() ? partner : "In samenwerking met een partner",
     };
   }

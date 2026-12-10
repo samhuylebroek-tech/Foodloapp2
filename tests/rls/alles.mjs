@@ -248,6 +248,12 @@ const gevallen = [
     "voorstel 0032 (M10-A): zoek_gebruiker, nodig_gezinslid, accepteer_gezin — contract van de app op de repo-stand én na 0032, vaste lege search_path, NULL geweigerd, max. 20 open uitnodigingen, terug = exact de drizzle-tekst, heen+terug+heen",
   ],
   [
+    "definer-negatief-e03.mjs",
+    null,
+    0,
+    "M10 E-03: elke SECURITY DEFINER-functie (80, repo + 0002a … 0032): vaste search_path, anon dicht, opruim/credits dicht, 263 aanvallen (anoniem, ander gezin, partner, maker) geweigerd of leeg zonder lek, niets veranderd; orakels gemeten (BUG-266)",
+  ],
+  [
     "acceptatie-08.mjs",
     null,
     0,
