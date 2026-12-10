@@ -147,6 +147,22 @@ moet goedkeuren.
 | G-d | AI-sleutel voor staging | taalmodel, foto → recept |
 | G-e | Echte toestellen, schermlezer | DEEL 8 |
 
+## 5a. Stand na M10-E (10 dec 2026, branch `claude/sleepy-euler-eghoc3`)
+Bewijs = tests tegen de nep-Supabase (E2E), PGlite (SQL) en een nagebootste Supabase Management API (staging-script).
+Niets is uitgevoerd op staging of productie. Exitcodes: `scratchpad/m10e/exits.txt` (sessie).
+
+| ID | Status | Wat er nu is | Bewijs | Open |
+|---|---|---|---|---|
+| E-01 | **A** (PGlite) | volledige reeks 0001–0036 heen → terug → heen op lege PGlite; botsing 0001/0029 opgelost (0029 enige eigenaar van `stores`, nieuw voorstel 0036) — BUG-280; `VOLGORDE.md` met risico en terugdraaien per voorstel | `migratie-repetitie.mjs --bundel volledige-reeks` exit 0 | staging-run (H) |
+| E-01b | **A** (nep-API) | staging-script `--bundel volledige-reeks`: standaard droog (plan + SQL), echt alleen met `--uitvoeren --bevestig <ref>`, weigert productienamen/-URL's | `tests/staging/staging-migratie.mjs` (18 gevallen), `veiligheid.test.ts` | — |
+| E-02 | **A** (PGlite) | `scripts/staging/schema-vergelijk.mjs`: `pg_dump --schema-only` (of `supabase db dump`) ↔ repo; tabellen, kolommen, RLS, policies, functies (o.a. zoek_gebruiker, nodig_gezinslid, accepteer_gezin), triggers, indexes; exit 0/1/2 | `tests/staging/schema-vergelijk.mjs` (PGlite-dumps + mini-fixtures) | dump van live (H) |
+| E-03 | **A** | `SECURITY-AUDIT-M10.md` per domein; sleutelscan van de build; logs zonder rij-inhoud (BUG-279); BUG-266 herbeoordeeld → Middel | security-m10e.test (9), e03 (84 definer-functies, 283 aanvallen), sleutelscan exit 0 | BUG-266-mitigatie (H) |
+| E-04 | **A** (demo) | 25 scenario's gemapt (`ACCEPTATIE-M10.md`); nieuw: 6, 21, 23, 24 met volledige gegevensstroom | `m10e-scenario-acceptatie` 4/4 op 5 projecten | echte winkel/AI (G) |
+| E-05 | **A** (emulatie) / **G** (toestellen) | axe-sweep over alle gebruikersroutes 390 px, licht + Extra duidelijk 200 % (BUG-284 opgelost); BUG-272 rondgang op vaste datum; Capacitor-builds gedocumenteerd | `a11y-m10e-hoofdroutes` 12/12; rondgang byte-identiek 48/48 | echte toestellen, iOS-project (G) |
+| E-06 | **A** (document) | `PRODUCTIE-CHECKLIST.md` (P1–P20) en `LANCERINGSPLAN.md`, elk punt met eigenaar, status, actie | — | beslissingen eigenaar (H) |
+| E-07 | **A** (nep-databank) | volledige regressie 5 projecten in shards; BUG-283: mobiel-360/390 vonden sinds M10-B 0 testen in een volledige run — opgelost | exits per shard: `ACCEPTATIE-M10.md` §3 | — |
+| C-09 | **A** (PGlite) | was E: botsing 0001/0029 → opgelost met 0036 | zie E-01 | — |
+
 ## 5b. Stand na M10-D (10 dec 2026, branch `claude/sleepy-euler-eghoc3`)
 Bewijs = de genoemde tests tegen de nep-Supabase (E2E) en PGlite (SQL). Niets hiervan bewijst productie, een echt
 taalmodel, een echte partner of een echte betaalprovider. Exitcodes: `scratchpad/m10d/exits.txt` (sessie).

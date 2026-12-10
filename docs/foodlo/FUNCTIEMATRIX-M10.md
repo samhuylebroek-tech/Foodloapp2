@@ -68,274 +68,299 @@ die als nieuwe rij bij het juiste deel (aanname, niet gecontroleerd).
 > winkel) staat in `SUPERMARKT-INTEGRATIES.md`.
 
 ### 3A Recepten
-| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. |
-|---|---|---|---|---|---|---|
-| Handmatig invoeren, stap voor stap, voorbeeld | A | P1 | — | `RecipeForm.tsx`, `recepten.nieuw.tsx` | receptinvoer.spec, recept-beheer.spec | ja |
-| Tekst plakken (zonder AI) + nakijken | A | P1 | — | `recept-tekst.ts`, `nakijken.ts`, `NakijkHulp.tsx` | recept-tekst.test, receptinvoer.spec, scenario-01 | ja |
-| Link (JSON-LD, microdata, zonder AI) | B | P1 | echte sites op staging | `import.server.ts`, `capture/microdata.ts` | links.test, capture-bronnen.spec (testpagina's); te schrijven: staging-rooktest met 10 echte receptsites | ja |
-| Foto's (meerdere), tekst lezen op het toestel | B | P2 | echte toestellen (G) | `capture/foto.ts` (TextDetector) | foto.test, capture-bronnen.spec | ja (waar de browser het kan) |
-| Foto → recept met AI | G | P2 | AI-staging-sleutel | `ai.functions.ts` | recept-foto-test.test (testmodus) | nee |
-| PDF en Word op het toestel | A | P2 | — | `capture/pdf-tekst.ts`, `docx-tekst.ts` | bestanden.test, capture-bronnen.spec | ja |
-| Gescande PDF (beeld) | C | P3 | — | doorverwijzing naar foto-route | te schrijven: scan-PDF → "maak een foto"-uitleg | ja |
-| YouTube | B | P2 | echte links (G) | `video-link.ts`, `link-zonder-ai.ts` | video-tijden.test, receptimport.test, recepten-alle-bronnen.test | ja |
-| TikTok | B | P2 | idem | `link-zonder-ai.ts` | links.test, capture-bronnen.spec | ja |
-| Instagram | B | P2 | idem | `link-zonder-ai.ts` | links.test, capture-bronnen.spec | ja |
-| Facebook | B | P3 | idem | `link-zonder-ai.ts` (bijschrift opkuisen) | recepten-alle-bronnen.test, receptimport.test (geen E2E) | ja |
-| Pinterest | B | P3 | idem | `link-zonder-ai.ts` | recepten-alle-bronnen.test (geen E2E) | ja |
-| Recept van een maker bewaren | A | P2 | 0008 | `makers*.ts`, `ReceptMakerDeel.tsx` | scenario-06, creator-m9.spec | na 0008 |
-| Nakijken vóór bewaren (niets stil overschreven) | A | P0 | — | `nakijken.ts`, `NakijkHulp.tsx` | receptinvoer.spec, scenario-01 | ja |
-| Eenheden, Belgische maten | A | P2 | — | `ingredient/eenheden.ts`, `ingredienten.ts` | eenheden.test, ingredienten.test | ja |
-| Porties schalen | A | P1 | — | `porties.ts` | porties.test, kringloop-m9.spec | ja |
-| Stappen + hoeveelheden per stap | A | P2 | — | `stap-ingredienten.ts`, `recept-stappen.ts` | stap-ingredienten.test, recept-stappen.spec | ja |
-| Foto en bron (link) bij het recept | A | P2 | — | `photos.ts`, `FotoKiezer.tsx`, `source_url` | recept-beheer.spec, receptinvoer.spec | ja |
-| Duplicaten herkennen | A | P2 | — | `nakijken.ts` (dubbel), `inspiratie.ts` (zelfde titel) | recept-tekst.test, receptinvoer.spec | ja |
-| Versies + dupliceren | A | P2 | — | `recept-versies.ts`, `recepten.$id_.bewerken.tsx` | recept-versies.test, receptversies.spec | ja |
-| Collecties | B | P2 | 0008 | `collecties.ts`, `verzamelingen.$id.tsx` | collecties.test, m7-restpunten.spec | na 0008 |
-| Favorieten, filters, bibliotheek | A | P1 | — | `gerechten.tsx`, `zichtbare-eigenaren.ts` | recepten-bronnen.spec, recepten-zichtbaarheid.spec | ja |
-| Apparatuur/vereisten zelf aanpassen | C | P3 | 0013 | `ReceptApparatuur.tsx` | te schrijven: E2E vereisten bewaren na 0013 | na 0013 |
-| Voedingswaarden | A | P3 | — | `Voedingswaarden.tsx`, `voeding.ts` | voeding.test | ja |
-| Deelmenu → Foodlo (share target) | B | P2 | Android-toestel (G) | `routes/api/delen.ts`, `capture/delen.ts` | delen.test, scenario-09 | ja (Android-PWA) |
-| Inspreken | B | P3 | privacytekst (A-058) | `capture/spraak.ts` | spraak.test, capture-bronnen.spec | ja |
+| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. | Eindstatus (M10-E) |
+|---|---|---|---|---|---|---|---|
+| Handmatig invoeren, stap voor stap, voorbeeld | A | P1 | — | `RecipeForm.tsx`, `recepten.nieuw.tsx` | receptinvoer.spec, recept-beheer.spec | ja | AFGEWERKT EN BEWEZEN |
+| Tekst plakken (zonder AI) + nakijken | A | P1 | — | `recept-tekst.ts`, `nakijken.ts`, `NakijkHulp.tsx` | recept-tekst.test, receptinvoer.spec, scenario-01 | ja | AFGEWERKT EN BEWEZEN |
+| Link (JSON-LD, microdata, zonder AI) | B | P1 | echte sites op staging | `import.server.ts`, `capture/microdata.ts` | links.test, capture-bronnen.spec (testpagina's); te schrijven: staging-rooktest met 10 echte receptsites | ja | ONVOLDOENDE GETEST |
+| Foto's (meerdere), tekst lezen op het toestel | B | P2 | echte toestellen (G) | `capture/foto.ts` (TextDetector) | foto.test, capture-bronnen.spec | ja (waar de browser het kan) | ONVOLDOENDE GETEST |
+| Foto → recept met AI | G | P2 | AI-staging-sleutel | `ai.functions.ts` | recept-foto-test.test (testmodus) | nee | EXTERN GEBLOKKEERD |
+| PDF en Word op het toestel | A | P2 | — | `capture/pdf-tekst.ts`, `docx-tekst.ts` | bestanden.test, capture-bronnen.spec | ja | AFGEWERKT EN BEWEZEN |
+| Gescande PDF (beeld) | C | P3 | — | doorverwijzing naar foto-route | te schrijven: scan-PDF → "maak een foto"-uitleg | ja | NOG TE ONTWIKKELEN |
+| YouTube | B | P2 | echte links (G) | `video-link.ts`, `link-zonder-ai.ts` | video-tijden.test, receptimport.test, recepten-alle-bronnen.test | ja | ONVOLDOENDE GETEST |
+| TikTok | B | P2 | idem | `link-zonder-ai.ts` | links.test, capture-bronnen.spec | ja | ONVOLDOENDE GETEST |
+| Instagram | B | P2 | idem | `link-zonder-ai.ts` | links.test, capture-bronnen.spec | ja | ONVOLDOENDE GETEST |
+| Facebook | B | P3 | idem | `link-zonder-ai.ts` (bijschrift opkuisen) | recepten-alle-bronnen.test, receptimport.test (geen E2E) | ja | ONVOLDOENDE GETEST |
+| Pinterest | B | P3 | idem | `link-zonder-ai.ts` | recepten-alle-bronnen.test (geen E2E) | ja | ONVOLDOENDE GETEST |
+| Recept van een maker bewaren | A | P2 | 0008 | `makers*.ts`, `ReceptMakerDeel.tsx` | scenario-06, creator-m9.spec | na 0008 | WACHT OP TOESTEMMING |
+| Nakijken vóór bewaren (niets stil overschreven) | A | P0 | — | `nakijken.ts`, `NakijkHulp.tsx` | receptinvoer.spec, scenario-01 | ja | AFGEWERKT EN BEWEZEN |
+| Eenheden, Belgische maten | A | P2 | — | `ingredient/eenheden.ts`, `ingredienten.ts` | eenheden.test, ingredienten.test | ja | AFGEWERKT EN BEWEZEN |
+| Porties schalen | A | P1 | — | `porties.ts` | porties.test, kringloop-m9.spec | ja | AFGEWERKT EN BEWEZEN |
+| Stappen + hoeveelheden per stap | A | P2 | — | `stap-ingredienten.ts`, `recept-stappen.ts` | stap-ingredienten.test, recept-stappen.spec | ja | AFGEWERKT EN BEWEZEN |
+| Foto en bron (link) bij het recept | A | P2 | — | `photos.ts`, `FotoKiezer.tsx`, `source_url` | recept-beheer.spec, receptinvoer.spec | ja | AFGEWERKT EN BEWEZEN |
+| Duplicaten herkennen | A | P2 | — | `nakijken.ts` (dubbel), `inspiratie.ts` (zelfde titel) | recept-tekst.test, receptinvoer.spec | ja | AFGEWERKT EN BEWEZEN |
+| Versies + dupliceren | A | P2 | — | `recept-versies.ts`, `recepten.$id_.bewerken.tsx` | recept-versies.test, receptversies.spec | ja | AFGEWERKT EN BEWEZEN |
+| Collecties | B | P2 | 0008 | `collecties.ts`, `verzamelingen.$id.tsx` | collecties.test, m7-restpunten.spec | na 0008 | ONVOLDOENDE GETEST |
+| Favorieten, filters, bibliotheek | A | P1 | — | `gerechten.tsx`, `zichtbare-eigenaren.ts` | recepten-bronnen.spec, recepten-zichtbaarheid.spec | ja | AFGEWERKT EN BEWEZEN |
+| Apparatuur/vereisten zelf aanpassen | C | P3 | 0013 | `ReceptApparatuur.tsx` | te schrijven: E2E vereisten bewaren na 0013 | na 0013 | NOG TE ONTWIKKELEN |
+| Voedingswaarden | A | P3 | — | `Voedingswaarden.tsx`, `voeding.ts` | voeding.test | ja | AFGEWERKT EN BEWEZEN |
+| Deelmenu → Foodlo (share target) | B | P2 | Android-toestel (G) | `routes/api/delen.ts`, `capture/delen.ts` | delen.test, scenario-09 | ja (Android-PWA) | ONVOLDOENDE GETEST |
+| Inspreken | B | P3 | privacytekst (A-058) | `capture/spraak.ts` | spraak.test, capture-bronnen.spec | ja | ONVOLDOENDE GETEST |
 
 ### 3B Ontdek
-| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. |
-|---|---|---|---|---|---|---|
-| Ontdek, thema's, seizoen | A | P2 | — | `inspiratie.*`, `themas.ts`, `seizoen-producten.ts` | themas.test, seizoen-ontdek.spec | ja |
-| Startcatalogus (66 recepten) | A | P1 | beeldrecht foto's (H) | `startcatalogus-data.ts` | startcatalogus.test, veiligheid.spec | ja |
-| Zoeken (tikfouten, echte resultaten) | A | P1 | — | `zoeken.ts` | zoeken.test | ja |
-| Makers ontdekken, Volgend-feed | A | P2 | 0008 | `makers.index.tsx`, `VolgendFeed.tsx` | scenario-06, makers.spec | na 0008 |
-| Gesponsorde plek (gelabeld) | A | P2 | 0011/0022 | `GesponsordPlek.tsx` | m9e-gesponsord.spec, partner-portaal.spec | na 0011/0022 |
-| Allergie/dieet filtert alles hard | A | P0 | — | `veiligheid.ts` | veiligheid.test, veiligheid.spec | ja |
-| "Vind ik leuk" (apart, met moderatie, telling alleen als totaal) | A (demo + PGlite) *(M10-B)* | P2 | voorstel **0033** (niet uitgevoerd, H) | `lib/likes.ts`, `makers/VindIkLeuk.tsx`, `migratie-voorstel/0033_likes.*` | likes.test (3), PGlite likes-0033 (36/36) + definer-negatief-e03, m10b-likes.spec (telefoon/360/390/desktop); zonder tabel: niets, pagina werkt | na 0033 |
-| Snelle gerechten (filter op tijd) *(M10-C)* | B | P2 | — | `ReceptKiezer.tsx`, `inspiratie.ts` | te schrijven: E2E filter "snel" op Ontdek | ja |
-| Vegetarisch en veganistisch *(M10-C)* | B | P1 | — | `dieet.ts`, `kennismaking.ts`, `inspiratie.ts` | dieet.test, veiligheid.test (geen eigen Ontdek-E2E vegan) | ja |
-| Budgetgerechten op Ontdek *(M10-C)* | B | P2 | — | `routes/budget.tsx` (Goedkope recepten), themas | scenario-02 | ja |
-| Persoonlijke aanbevelingen *(M10-C)* | B | P2 | — | `planner/engine.ts`, `VanavondVoorstellen.tsx` | planner.test | ja |
-| Nieuwe en populaire recepten *(M10-C)* | A | P3 | 0033 + 0035 | **M10-D:** "Populair" op Ontdek (`populair.ts`, `PopulairRij.tsx`): rpc `populaire_recepten` (≥ 5 likes, nooit wie), harde filter allergie/dieet (veiligheid.ts) met uitleg; zonder functie geen rij. "Nieuw" = Volgend-feed | populair.test, m10d-populair.spec (telefoon/360/390/desktop), likes-populair-0035.mjs | na 0033/0035 |
+| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. | Eindstatus (M10-E) |
+|---|---|---|---|---|---|---|---|
+| Ontdek, thema's, seizoen | A | P2 | — | `inspiratie.*`, `themas.ts`, `seizoen-producten.ts` | themas.test, seizoen-ontdek.spec | ja | AFGEWERKT EN BEWEZEN |
+| Startcatalogus (66 recepten) | A | P1 | beeldrecht foto's (H) | `startcatalogus-data.ts` | startcatalogus.test, veiligheid.spec | ja | AFGEWERKT EN BEWEZEN |
+| Zoeken (tikfouten, echte resultaten) | A | P1 | — | `zoeken.ts` | zoeken.test | ja | AFGEWERKT EN BEWEZEN |
+| Makers ontdekken, Volgend-feed | A | P2 | 0008 | `makers.index.tsx`, `VolgendFeed.tsx` | scenario-06, makers.spec | na 0008 | WACHT OP TOESTEMMING |
+| Gesponsorde plek (gelabeld) | A | P2 | 0011/0022 | `GesponsordPlek.tsx` | m9e-gesponsord.spec, partner-portaal.spec | na 0011/0022 | WACHT OP TOESTEMMING |
+| Allergie/dieet filtert alles hard | A | P0 | — | `veiligheid.ts` | veiligheid.test, veiligheid.spec | ja | AFGEWERKT EN BEWEZEN |
+| "Vind ik leuk" (apart, met moderatie, telling alleen als totaal) | A (demo + PGlite) *(M10-B)* | P2 | voorstel **0033** (niet uitgevoerd, H) | `lib/likes.ts`, `makers/VindIkLeuk.tsx`, `migratie-voorstel/0033_likes.*` | likes.test (3), PGlite likes-0033 (36/36) + definer-negatief-e03, m10b-likes.spec (telefoon/360/390/desktop); zonder tabel: niets, pagina werkt | na 0033 | WACHT OP TOESTEMMING |
+| Snelle gerechten (filter op tijd) *(M10-C)* | B | P2 | — | `ReceptKiezer.tsx`, `inspiratie.ts` | te schrijven: E2E filter "snel" op Ontdek | ja | ONVOLDOENDE GETEST |
+| Vegetarisch en veganistisch *(M10-C)* | B | P1 | — | `dieet.ts`, `kennismaking.ts`, `inspiratie.ts` | dieet.test, veiligheid.test (geen eigen Ontdek-E2E vegan) | ja | ONVOLDOENDE GETEST |
+| Budgetgerechten op Ontdek *(M10-C)* | B | P2 | — | `routes/budget.tsx` (Goedkope recepten), themas | scenario-02 | ja | ONVOLDOENDE GETEST |
+| Persoonlijke aanbevelingen *(M10-C)* | B | P2 | — | `planner/engine.ts`, `VanavondVoorstellen.tsx` | planner.test | ja | ONVOLDOENDE GETEST |
+| Nieuwe en populaire recepten *(M10-C)* | A | P3 | 0033 + 0035 | **M10-D:** "Populair" op Ontdek (`populair.ts`, `PopulairRij.tsx`): rpc `populaire_recepten` (≥ 5 likes, nooit wie), harde filter allergie/dieet (veiligheid.ts) met uitleg; zonder functie geen rij. "Nieuw" = Volgend-feed | populair.test, m10d-populair.spec (telefoon/360/390/desktop), likes-populair-0035.mjs | na 0033/0035 | WACHT OP TOESTEMMING |
 
 ### 3C Planner
-| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. |
-|---|---|---|---|---|---|---|
-| Week plannen uit 3 bronnen | A | P1 | makers na 0008 | `planner/engine.ts`, `bronnen.ts` | planner.test, bronnen.test, nieuwe-gebruiker-volledig.spec | ja |
-| Je eerste week (allergieveilig) | A | P1 | — | `eerste-week.ts` | eerste-week.test, scenario-01 | ja |
-| Variatie, seizoen, weer (testadapter) | A / D | P2 | weerlicentie (G) | `variatie-weken`, `weer-seizoen.ts`, `weer-bron.ts` | variatie-weken.test, weer-bron.test | ja (weer: nee) |
-| Meerdere weken ("plan ook de week erna") | A | P2 | — | `week-samenstellen.tsx` | m9c-meer-weken.spec | ja |
-| Mee-eters per maaltijd (allergie per lid) | A | P0 | 0010 | `maaltijd-eters.ts` | maaltijd-eters.test, mee-eters-veilig.spec | na 0010 |
-| Planprofiel op het account | B | P2 | 0013 | `planner/profiel.ts` | planprofiel.mjs | na 0013 |
-| Laat Foodlo kiezen / Vul aan | A | P2 | — | `laat-kiezen.ts`, `VulAan.tsx` | laat-kiezen.test, week-vul-aan.spec | ja |
-| Restjes inplannen | B | P2 | 0019 | `intelligentie/restjes*.ts` | restjes.test, restjes.spec, scenario-07 | na 0019 |
-| Ontbijt, lunch, avondeten *(M10-C)* | A *(M10-B)* | P2 | — | `meal_type`, `week-samenstellen.tsx` (+ Ontbijt/+ Middageten), `budget-overzicht.ts` | budget-overzicht.test, m10b-planner.spec "ontbijt naast het avondeten" (meal_type = ontbijt in de databank) | ja |
-| Tijd en kookervaring, apparatuur *(M10-C)* | B | P2 | 0013 | `KeukenProfiel.tsx`, `planner/engine.ts` | planner.test | na 0013 |
-| Restjesdagen *(M10-C)* | B | P2 | 0019 | `SlimmePlanner.tsx`, `intelligentie/restjes.ts` | restjes.test | na 0019 |
-| Budget en voorraad als signaal *(M10-C)* | A | P2 | — | `planner/engine.ts` (M10-B: `houdBinnenBudget` = harde grens in de planner, eerlijk "lukt niet"), `budgetmenu.ts` | planner.test (+4 M10-B), budgetmenu.test, scenario-11, m10b-planner.spec (onhaalbaar + krap budget) | ja |
-| Gerechten vervangen + ongedaan maken *(M10-C)* | A *(M10-B)* | P1 | — | `kringloop-db.ts` (`herstel`), `WeekmenuVoorstel.tsx`, `SlimmePlanner.tsx` ("Zet terug" per wissel, budgetstap terugzetten) | kringloop-m9.spec, m10b-planner.spec ("Zet terug", "Zet terug zoals het was"), m10b-budget-plannen.spec (Ongedaan maken) | ja |
+| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. | Eindstatus (M10-E) |
+|---|---|---|---|---|---|---|---|
+| Week plannen uit 3 bronnen | A | P1 | makers na 0008 | `planner/engine.ts`, `bronnen.ts` | planner.test, bronnen.test, nieuwe-gebruiker-volledig.spec | ja | AFGEWERKT EN BEWEZEN |
+| Je eerste week (allergieveilig) | A | P1 | — | `eerste-week.ts` | eerste-week.test, scenario-01 | ja | AFGEWERKT EN BEWEZEN |
+| Variatie, seizoen, weer (testadapter) | A / D | P2 | weerlicentie (G) | `variatie-weken`, `weer-seizoen.ts`, `weer-bron.ts` | variatie-weken.test, weer-bron.test | ja (weer: nee) | EXTERN GEBLOKKEERD |
+| Meerdere weken ("plan ook de week erna") | A | P2 | — | `week-samenstellen.tsx` | m9c-meer-weken.spec | ja | AFGEWERKT EN BEWEZEN |
+| Mee-eters per maaltijd (allergie per lid) | A | P0 | 0010 | `maaltijd-eters.ts` | maaltijd-eters.test, mee-eters-veilig.spec | na 0010 | WACHT OP TOESTEMMING |
+| Planprofiel op het account | B | P2 | 0013 | `planner/profiel.ts` | planprofiel.mjs | na 0013 | ONVOLDOENDE GETEST |
+| Laat Foodlo kiezen / Vul aan | A | P2 | — | `laat-kiezen.ts`, `VulAan.tsx` | laat-kiezen.test, week-vul-aan.spec | ja | AFGEWERKT EN BEWEZEN |
+| Restjes inplannen | B | P2 | 0019 | `intelligentie/restjes*.ts` | restjes.test, restjes.spec, scenario-07 | na 0019 | ONVOLDOENDE GETEST |
+| Ontbijt, lunch, avondeten *(M10-C)* | A *(M10-B)* | P2 | — | `meal_type`, `week-samenstellen.tsx` (+ Ontbijt/+ Middageten), `budget-overzicht.ts` | budget-overzicht.test, m10b-planner.spec "ontbijt naast het avondeten" (meal_type = ontbijt in de databank) | ja | AFGEWERKT EN BEWEZEN |
+| Tijd en kookervaring, apparatuur *(M10-C)* | B | P2 | 0013 | `KeukenProfiel.tsx`, `planner/engine.ts` | planner.test | na 0013 | ONVOLDOENDE GETEST |
+| Restjesdagen *(M10-C)* | B | P2 | 0019 | `SlimmePlanner.tsx`, `intelligentie/restjes.ts` | restjes.test | na 0019 | ONVOLDOENDE GETEST |
+| Budget en voorraad als signaal *(M10-C)* | A | P2 | — | `planner/engine.ts` (M10-B: `houdBinnenBudget` = harde grens in de planner, eerlijk "lukt niet"), `budgetmenu.ts` | planner.test (+4 M10-B), budgetmenu.test, scenario-11, m10b-planner.spec (onhaalbaar + krap budget) | ja | AFGEWERKT EN BEWEZEN |
+| Gerechten vervangen + ongedaan maken *(M10-C)* | A *(M10-B)* | P1 | — | `kringloop-db.ts` (`herstel`), `WeekmenuVoorstel.tsx`, `SlimmePlanner.tsx` ("Zet terug" per wissel, budgetstap terugzetten) | kringloop-m9.spec, m10b-planner.spec ("Zet terug", "Zet terug zoals het was"), m10b-budget-plannen.spec (Ongedaan maken) | ja | AFGEWERKT EN BEWEZEN |
 
 ### 3D Voorraad
-| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. |
-|---|---|---|---|---|---|---|
-| Voorraad (3 niveaus, zoeken) | A | P1 | — | `voorraad.tsx`, `voorraad-match.ts` | voorraad-match.test, voorraad.spec | ja |
-| Plek (koelkast/diepvries/kast) | B | P3 | 0020 | `voorraad-plek.ts` | voorraad-plek.test, PGlite voorraad-plek.mjs | na 0020 |
-| Houdbaarheid / Gebruik eerst | A (demo) *(M10-B)* | P2 | 0007 | `gebruik-eerst.ts` | gebruik-eerst.test, houdbaarheid.spec, m10b-eerst-op.spec ("Al 5 dagen in huis" = richtwaarde, "Gebruik eerst") | na 0007 |
-| Niet opnieuw kopen wat je hebt | A | P1 | — | `ingredient/behoefte.ts` | kringloop-m9.spec, scenario-07 | ja |
-| Klaar met winkelen → voorraad | A | P1 | — | `intelligentie/na-winkelen.ts` | na-winkelen.test, scenario-07 | ja |
-| Aftrekken na koken | A | P2 | — | `koken/voorraad-aftrek.ts` | kwaliteit-20.spec nr. 10 | ja |
-| Toevoegen via streepjescode / kasticket | F | P3 | OFF-akkoord (G) voor productinfo | (scanner bestaat voor klantenkaarten) | te schrijven: barcode → product (testadapter) | — |
-| Hoeveelheden en eenheden in de voorraad *(M10-C)* | B | P2 | — | `voorraad.tsx`, `ingredient/eenheden.ts` | voorraad.spec | ja |
-| Bijna-op-signalen *(M10-C)* | A (demo) *(M10-B)* | P2 | 0020 | `voorraad-plek.ts`, `useAppMeldingen.ts`, `voorraad.tsx` | voorraad-plek.test, m10b-eerst-op.spec ("Bijna op" → één tik op de lijst, niet dubbel, ongedaan maken) | na 0020 |
-| Verbruik en voedselverspilling *(M10-C)* | C | P3 | — | `RestjesLijst.tsx`, `intelligentie/voorstel.ts` (geen verspillingsmeting) | te schrijven: verspilling-unit + E2E | ja |
-| Automatisch "eerst op" voorstellen *(M10-C)* | A (demo) *(M10-B)* | P2 | 0007 | `gebruik-eerst.ts`, `GebruikEerstKaart.tsx` | gebruik-eerst.test, m10b-eerst-op.spec (aan + uit met "slimme voorstellen") | na 0007 |
+| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. | Eindstatus (M10-E) |
+|---|---|---|---|---|---|---|---|
+| Voorraad (3 niveaus, zoeken) | A | P1 | — | `voorraad.tsx`, `voorraad-match.ts` | voorraad-match.test, voorraad.spec | ja | AFGEWERKT EN BEWEZEN |
+| Plek (koelkast/diepvries/kast) | B | P3 | 0020 | `voorraad-plek.ts` | voorraad-plek.test, PGlite voorraad-plek.mjs | na 0020 | ONVOLDOENDE GETEST |
+| Houdbaarheid / Gebruik eerst | A (demo) *(M10-B)* | P2 | 0007 | `gebruik-eerst.ts` | gebruik-eerst.test, houdbaarheid.spec, m10b-eerst-op.spec ("Al 5 dagen in huis" = richtwaarde, "Gebruik eerst") | na 0007 | WACHT OP TOESTEMMING |
+| Niet opnieuw kopen wat je hebt | A | P1 | — | `ingredient/behoefte.ts` | kringloop-m9.spec, scenario-07 | ja | AFGEWERKT EN BEWEZEN |
+| Klaar met winkelen → voorraad | A | P1 | — | `intelligentie/na-winkelen.ts` | na-winkelen.test, scenario-07 | ja | AFGEWERKT EN BEWEZEN |
+| Aftrekken na koken | A | P2 | — | `koken/voorraad-aftrek.ts` | kwaliteit-20.spec nr. 10 | ja | AFGEWERKT EN BEWEZEN |
+| Toevoegen via streepjescode / kasticket | F | P3 | OFF-akkoord (G) voor productinfo | (scanner bestaat voor klantenkaarten) | te schrijven: barcode → product (testadapter) | — | NOG TE ONTWIKKELEN |
+| Hoeveelheden en eenheden in de voorraad *(M10-C)* | B | P2 | — | `voorraad.tsx`, `ingredient/eenheden.ts` | voorraad.spec | ja | ONVOLDOENDE GETEST |
+| Bijna-op-signalen *(M10-C)* | A (demo) *(M10-B)* | P2 | 0020 | `voorraad-plek.ts`, `useAppMeldingen.ts`, `voorraad.tsx` | voorraad-plek.test, m10b-eerst-op.spec ("Bijna op" → één tik op de lijst, niet dubbel, ongedaan maken) | na 0020 | WACHT OP TOESTEMMING |
+| Verbruik en voedselverspilling *(M10-C)* | C | P3 | — | `RestjesLijst.tsx`, `intelligentie/voorstel.ts` (geen verspillingsmeting) | te schrijven: verspilling-unit + E2E | ja | NOG TE ONTWIKKELEN |
+| Automatisch "eerst op" voorstellen *(M10-C)* | A (demo) *(M10-B)* | P2 | 0007 | `gebruik-eerst.ts`, `GebruikEerstKaart.tsx` | gebruik-eerst.test, m10b-eerst-op.spec (aan + uit met "slimme voorstellen") | na 0007 | WACHT OP TOESTEMMING |
 
 ### 3E Kookstand
-| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. |
-|---|---|---|---|---|---|---|
-| Stappen, ingrediënten per stap, terug | A | P1 | — | `kookstand.ts`, `recepten.$id.tsx` | kookstand.test, kookstand.spec | ja |
-| Timers | A | P2 | — | `KookTimers.tsx` | kookstand.spec | ja |
-| Scherm blijft aan | B *(M10-B: getest, nog geen echt toestel)* | P3 | echte toestellen (G) | `native-scherm.ts` `houdSchermAan`/`laatSchermWeerSlapen` | native-scherm.test (5, nagebootste wakeLock + KeepAwake), m10b-koken-scherm.spec (met Wake Lock: aangevraagd + vrijgegeven; zonder: tip) | ja |
-| Stem (voorlezen/bedienen) | B *(M10-B: terugval bewezen)* | P3 | echte microfoon (G) | `capture/spraak.ts`, `SpraakBediening` | spraak.test, m10b-koken-scherm.spec (knop alleen met spraakherkenning; zonder: knoppen werken) | ja |
-| Waarschuwing mee-eter met allergie/dieet | A | P0 | 0010 | `veiligheid.ts`, `maaltijd-eters.ts` | scenario-05, mee-eters-veilig.spec | na 0010 |
-| Na het koken: sterren, notitie, "niet nu" | A / B | P2 | kookmomenten 0015 | `koken/kookmomenten.ts` | koken.test, na-het-koken.spec, kookmomenten.mjs | sterren ja; rest na 0015 |
-| Voortgang en hervatten *(M10-C)* | A *(M10-B)* | P2 | — | `NuKaart.tsx`, `KookTimers.tsx`, kookstand | kookstand.spec ("Verder koken bij stap 3" na herladen; bestond al, in M10-B opnieuw gedraaid) | ja |
-| Porties in de kookstand *(M10-C)* | A | P2 | — | `porties.ts` | porties.test, kookstand.spec | ja |
-| Restjes registreren, voorraad bijwerken mét bevestiging *(M10-C)* | B | P2 | 0019 | `koken/voorraad-aftrek.ts`, `RestjesVoorstel.tsx` | kwaliteit-20.spec nr. 10 | na 0019 |
+| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. | Eindstatus (M10-E) |
+|---|---|---|---|---|---|---|---|
+| Stappen, ingrediënten per stap, terug | A | P1 | — | `kookstand.ts`, `recepten.$id.tsx` | kookstand.test, kookstand.spec | ja | AFGEWERKT EN BEWEZEN |
+| Timers | A | P2 | — | `KookTimers.tsx` | kookstand.spec | ja | AFGEWERKT EN BEWEZEN |
+| Scherm blijft aan | B *(M10-B: getest, nog geen echt toestel)* | P3 | echte toestellen (G) | `native-scherm.ts` `houdSchermAan`/`laatSchermWeerSlapen` | native-scherm.test (5, nagebootste wakeLock + KeepAwake), m10b-koken-scherm.spec (met Wake Lock: aangevraagd + vrijgegeven; zonder: tip) | ja | ONVOLDOENDE GETEST |
+| Stem (voorlezen/bedienen) | B *(M10-B: terugval bewezen)* | P3 | echte microfoon (G) | `capture/spraak.ts`, `SpraakBediening` | spraak.test, m10b-koken-scherm.spec (knop alleen met spraakherkenning; zonder: knoppen werken) | ja | ONVOLDOENDE GETEST |
+| Waarschuwing mee-eter met allergie/dieet | A | P0 | 0010 | `veiligheid.ts`, `maaltijd-eters.ts` | scenario-05, mee-eters-veilig.spec | na 0010 | WACHT OP TOESTEMMING |
+| Na het koken: sterren, notitie, "niet nu" | A / B | P2 | kookmomenten 0015 | `koken/kookmomenten.ts` | koken.test, na-het-koken.spec, kookmomenten.mjs | sterren ja; rest na 0015 | ONVOLDOENDE GETEST |
+| Voortgang en hervatten *(M10-C)* | A *(M10-B)* | P2 | — | `NuKaart.tsx`, `KookTimers.tsx`, kookstand | kookstand.spec ("Verder koken bij stap 3" na herladen; bestond al, in M10-B opnieuw gedraaid) | ja | AFGEWERKT EN BEWEZEN |
+| Porties in de kookstand *(M10-C)* | A | P2 | — | `porties.ts` | porties.test, kookstand.spec | ja | AFGEWERKT EN BEWEZEN |
+| Restjes registreren, voorraad bijwerken mét bevestiging *(M10-C)* | B | P2 | 0019 | `koken/voorraad-aftrek.ts`, `RestjesVoorstel.tsx` | kwaliteit-20.spec nr. 10 | na 0019 | ONVOLDOENDE GETEST |
 
 ### 3F Gezin
-| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. |
-|---|---|---|---|---|---|---|
-| Gezin maken, link/QR, overdragen | A | P1 | — | `gezin.tsx`, `gezin.functions.ts` | rls-gezin.mjs, gezin-leden.spec | ja |
-| Bestaande gebruiker zoeken en uitnodigen, aanvaarden/weigeren | A (demo + PGlite) | P1 | live definitie vergelijken (H) | `gezin.tsx`, `vrienden.index.tsx`, `gezin.functions.ts`; SQL: drizzle 0012/0024 + voorstel **0032** | scenario-05, PGlite `gezin-uitnodigen-0032.mjs` | ja (huidige versie); strengere versie na 0032 |
-| Gedeeld weekmenu en gezinslijst | A | P1 | — | drizzle 0024, `lijst-sync.ts` | scenario-05, samenwerking.spec | ja |
-| Lid met alleen-kijken (lijst) | C | P0 | 0018 + 0025 (BUG-163/164) | 0018/0025 | gezinslijst-kijker.mjs, privacy-0025.mjs | na 0018/0025 |
-| Leden zonder account, allergie per lid | B | P0 | 0010 | `maaltijd-eters.ts`, `voeding-db.ts` | huishouden-voeding.mjs, mee-eters-veilig.spec | na 0010 |
-| Lid koppelen aan account | B | P2 | 0027 | `gezin-dubbel.ts` | gezin-dubbel.test, lid-koppelen-0027.mjs | na 0027 |
-| Taken ("wie haalt wat"), conflicten, activiteit, meldingen | B | P2 | 0017 | `samenwerking/*` | conflict.test, verdelen.test, scenario-05 | na 0017 |
-| Realtime zonder herladen | C | P3 | — | Supabase realtime (gezinslijst) | te schrijven: twee-toestellen-spec met realtime op staging | ja (deels) |
-| Rechten per lid *(M10-C)* | C | P0 | 0018/0025 | `gezin.tsx`, rollen | rls-gezin.mjs | na 0018/0025 |
-| Wie kookt / wie winkelt *(M10-C)* | A | P2 | 0017 + 0034 | "wie haalt wat" per lijstitem (samenwerking.spec); **M10-D:** "wie kookt" per maaltijd (`wie-kookt.ts`, `useWieKookt`, `KokKeuze` in "Wie eet mee?", "Kookt: X" op de weekkaart), met "Ongedaan maken"; zonder kolom op dit toestel | wie-kookt.test, m10d-wie-kookt.spec (4 projecten), wie-kookt-0034.mjs (rechten via trigger) | ja (toestel) · na 0034 (account) |
-| Conflictafhandeling *(M10-C)* | A (demo) *(M10-B)* | P2 | 0017 | `samenwerking/conflict.ts` | conflict.test, samenwerking.spec "tegelijk dezelfde dag veranderen" (keuze, Zet de mijne + ongedaan, Houd die van Jan; nooit stil overschreven) | na 0017 |
+| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. | Eindstatus (M10-E) |
+|---|---|---|---|---|---|---|---|
+| Gezin maken, link/QR, overdragen | A | P1 | — | `gezin.tsx`, `gezin.functions.ts` | rls-gezin.mjs, gezin-leden.spec | ja | AFGEWERKT EN BEWEZEN |
+| Bestaande gebruiker zoeken en uitnodigen, aanvaarden/weigeren | A (demo + PGlite) | P1 | live definitie vergelijken (H) | `gezin.tsx`, `vrienden.index.tsx`, `gezin.functions.ts`; SQL: drizzle 0012/0024 + voorstel **0032** | scenario-05, PGlite `gezin-uitnodigen-0032.mjs` | ja (huidige versie); strengere versie na 0032 | AFGEWERKT EN BEWEZEN |
+| Gedeeld weekmenu en gezinslijst | A | P1 | — | drizzle 0024, `lijst-sync.ts` | scenario-05, samenwerking.spec | ja | AFGEWERKT EN BEWEZEN |
+| Lid met alleen-kijken (lijst) | C | P0 | 0018 + 0025 (BUG-163/164) | 0018/0025 | gezinslijst-kijker.mjs, privacy-0025.mjs | na 0018/0025 | NOG TE ONTWIKKELEN |
+| Leden zonder account, allergie per lid | B | P0 | 0010 | `maaltijd-eters.ts`, `voeding-db.ts` | huishouden-voeding.mjs, mee-eters-veilig.spec | na 0010 | ONVOLDOENDE GETEST |
+| Lid koppelen aan account | B | P2 | 0027 | `gezin-dubbel.ts` | gezin-dubbel.test, lid-koppelen-0027.mjs | na 0027 | ONVOLDOENDE GETEST |
+| Taken ("wie haalt wat"), conflicten, activiteit, meldingen | B | P2 | 0017 | `samenwerking/*` | conflict.test, verdelen.test, scenario-05 | na 0017 | ONVOLDOENDE GETEST |
+| Realtime zonder herladen | C | P3 | — | Supabase realtime (gezinslijst) | te schrijven: twee-toestellen-spec met realtime op staging | ja (deels) | NOG TE ONTWIKKELEN |
+| Rechten per lid *(M10-C)* | C | P0 | 0018/0025 | `gezin.tsx`, rollen | rls-gezin.mjs | na 0018/0025 | NOG TE ONTWIKKELEN |
+| Wie kookt / wie winkelt *(M10-C)* | A | P2 | 0017 + 0034 | "wie haalt wat" per lijstitem (samenwerking.spec); **M10-D:** "wie kookt" per maaltijd (`wie-kookt.ts`, `useWieKookt`, `KokKeuze` in "Wie eet mee?", "Kookt: X" op de weekkaart), met "Ongedaan maken"; zonder kolom op dit toestel | wie-kookt.test, m10d-wie-kookt.spec (4 projecten), wie-kookt-0034.mjs (rechten via trigger) | ja (toestel) · na 0034 (account) | AFGEWERKT EN BEWEZEN |
+| Conflictafhandeling *(M10-C)* | A (demo) *(M10-B)* | P2 | 0017 | `samenwerking/conflict.ts` | conflict.test, samenwerking.spec "tegelijk dezelfde dag veranderen" (keuze, Zet de mijne + ongedaan, Houd die van Jan; nooit stil overschreven) | na 0017 | WACHT OP TOESTEMMING |
 
 ### 3G Account en privacy
-| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. |
-|---|---|---|---|---|---|---|
-| Registreren, aanmelden, wachtwoord herstellen | A | P1 | — | `aanmelden.tsx`, `wachtwoord-herstellen.tsx` | aanmelden.spec, wachtwoord-herstellen.spec, scenario-01 | ja |
-| Sociale login | B | P3 | echte provider (G) | `integrations/lovable`, `aanmelden.tsx` | (niet getest) | ja |
-| Tweestapsverificatie beheer (aal2) | C | P0 | servervariabele `FOODLO_MFA_AFDWINGEN` (H) | `mfa-beleid.ts`, `admin.functions.ts` | admin-mfa-server.test, eigenaar-beveiliging.spec | ja (afdwingen uit) |
-| Export (AVG) | A | P1 | — | `avg-export.server.ts` (M10-B: + eigen likes, na 0033) | avg-export.test (+ alleen eigen like), avg-export.spec | ja |
-| Account verwijderen | A | P0 | — | `account-opruimen.server.ts` | account-verwijderen.spec, account-verwijderen.mjs | ja |
-| Toestemmingen, sessies | B | P1 | 0025 | `privacy/*` | toestemmingen.test, sessies.test, privacy-0025.mjs | na 0025 |
-| Gegevensregister (welke tabel, waarom) | A | P1 | — | `privacy/gegevens-register.ts` | gegevens-register.test, account-verwijderen.mjs | ja |
-| Bewaartermijnen | E / B | P1 | 0003/0003b | voorstellen | bewaartermijnen*.mjs | na 0003/0003b |
-| E-mail (welkom, meldingen) | C | P2 | aanbieder kiezen (H) | `mail.server.ts`, `email-templates` | (geen) | ja (Lovable) |
-| Web push | B | P3 | — | `webpush.server.ts` | webpush.server.test | ja |
-| Vertalingen | C | P3 | professioneel nalezen (H) | `vertaal.functions.ts` (machinevertaling) | (geen) | ja |
-| Profiel en instellingen, voedingsvoorkeuren, allergieën *(M10-C)* | A | P0 | — | `instellingen*.tsx`, `kennismaking.ts`, `veiligheid.ts` | veiligheid.test, scenario-01 | ja |
-| Privacy-instellingen *(M10-C)* | B | P1 | 0025 | `privacy/*` | toestemmingen.test | na 0025 |
-| Synchronisatie tussen toestellen *(M10-C)* | C | P2 | 0013/0030 | account waar de tabel bestaat, anders op het toestel (`useWeekbudget`, `useEigenPrijzen`) | budget-bron.test | na 0013/0030 |
+| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. | Eindstatus (M10-E) |
+|---|---|---|---|---|---|---|---|
+| Registreren, aanmelden, wachtwoord herstellen | A | P1 | — | `aanmelden.tsx`, `wachtwoord-herstellen.tsx` | aanmelden.spec, wachtwoord-herstellen.spec, scenario-01 | ja | AFGEWERKT EN BEWEZEN |
+| Sociale login | B | P3 | echte provider (G) | `integrations/lovable`, `aanmelden.tsx` | (niet getest) | ja | ONVOLDOENDE GETEST |
+| Tweestapsverificatie beheer (aal2) | C | P0 | servervariabele `FOODLO_MFA_AFDWINGEN` (H) | `mfa-beleid.ts`, `admin.functions.ts` | admin-mfa-server.test, eigenaar-beveiliging.spec | ja (afdwingen uit) | NOG TE ONTWIKKELEN |
+| Export (AVG) | A | P1 | — | `avg-export.server.ts` (M10-B: + eigen likes, na 0033) | avg-export.test (+ alleen eigen like), avg-export.spec | ja | AFGEWERKT EN BEWEZEN |
+| Account verwijderen | A | P0 | — | `account-opruimen.server.ts` | account-verwijderen.spec, account-verwijderen.mjs | ja | AFGEWERKT EN BEWEZEN |
+| Toestemmingen, sessies | B | P1 | 0025 | `privacy/*` | toestemmingen.test, sessies.test, privacy-0025.mjs | na 0025 | ONVOLDOENDE GETEST |
+| Gegevensregister (welke tabel, waarom) | A | P1 | — | `privacy/gegevens-register.ts` | gegevens-register.test, account-verwijderen.mjs | ja | AFGEWERKT EN BEWEZEN |
+| Bewaartermijnen | E / B | P1 | 0003/0003b | voorstellen | bewaartermijnen*.mjs | na 0003/0003b | NOG TE ONTWIKKELEN |
+| E-mail (welkom, meldingen) | C | P2 | aanbieder kiezen (H) | `mail.server.ts`, `email-templates` | (geen) | ja (Lovable) | NOG TE ONTWIKKELEN |
+| Web push | B | P3 | — | `webpush.server.ts` | webpush.server.test | ja | ONVOLDOENDE GETEST |
+| Vertalingen | C | P3 | professioneel nalezen (H) | `vertaal.functions.ts` (machinevertaling) | (geen) | ja | NOG TE ONTWIKKELEN |
+| Profiel en instellingen, voedingsvoorkeuren, allergieën *(M10-C)* | A | P0 | — | `instellingen*.tsx`, `kennismaking.ts`, `veiligheid.ts` | veiligheid.test, scenario-01 | ja | AFGEWERKT EN BEWEZEN |
+| Privacy-instellingen *(M10-C)* | B | P1 | 0025 | `privacy/*` | toestemmingen.test | na 0025 | ONVOLDOENDE GETEST |
+| Synchronisatie tussen toestellen *(M10-C)* | C | P2 | 0013/0030 | account waar de tabel bestaat, anders op het toestel (`useWeekbudget`, `useEigenPrijzen`) | budget-bron.test | na 0013/0030 | NOG TE ONTWIKKELEN |
 
 ---
 
 ## 3. DEEL 4 — Supermarkt (fase M10-C)
 
 ### 4A Productcatalogus
-| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. |
-|---|---|---|---|---|---|---|
-| Eigen ingrediëntenlijst (catalogus voor de lijst) | A | P2 | — | `catalogus.ts`, `CatalogusSheet.tsx` | catalogus.test, lijst.spec | ja |
-| Productcatalogus met echte winkelproducten | D | P1 | winkelpartner (G) | `TestSupermarktProvider` (12 verzonnen producten) | matching.test, scenario-03 | nee |
-| Productinfo via Open Food Facts | G | P3 | akkoord + jurist (ODbL) | `adapters/open-food-facts.ts` (uit) | adapters.test (fixtures) | nee |
-| Catalogusmodel (merk, huismerk, verpakking, prijs per eenheid, promotie, allergenen, bron, laatste controle; actueel/oud/richt/eigen/schatting) *(M10-C)* | B | P1 | echte productbron (G) | `supermarkt/catalogus-model.ts` | catalogus-model.test (6) | nee (geen echte bron) |
-| Eigen producten/merken/sjablonen (0001) | E | P3 | 0001 zonder `stores` | voorstel 0001 | te schrijven: PGlite 0001-sjablonen | — |
+| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. | Eindstatus (M10-E) |
+|---|---|---|---|---|---|---|---|
+| Eigen ingrediëntenlijst (catalogus voor de lijst) | A | P2 | — | `catalogus.ts`, `CatalogusSheet.tsx` | catalogus.test, lijst.spec | ja | AFGEWERKT EN BEWEZEN |
+| Productcatalogus met echte winkelproducten | D | P1 | winkelpartner (G) | `TestSupermarktProvider` (12 verzonnen producten) | matching.test, scenario-03 | nee | EXTERN GEBLOKKEERD |
+| Productinfo via Open Food Facts | G | P3 | akkoord + jurist (ODbL) | `adapters/open-food-facts.ts` (uit) | adapters.test (fixtures) | nee | EXTERN GEBLOKKEERD |
+| Catalogusmodel (merk, huismerk, verpakking, prijs per eenheid, promotie, allergenen, bron, laatste controle; actueel/oud/richt/eigen/schatting) *(M10-C)* | B | P1 | echte productbron (G) | `supermarkt/catalogus-model.ts` | catalogus-model.test (6) | nee (geen echte bron) | ONVOLDOENDE GETEST |
+| Eigen producten/merken/sjablonen (0001) | E | P3 | 0001 zonder `stores` | voorstel 0001 | te schrijven: PGlite 0001-sjablonen | — | NOG TE ONTWIKKELEN |
 
 ### 4B Matching met verpakkingen
-| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. |
-|---|---|---|---|---|---|---|
-| Juiste verpakking, aantallen, overschot, prijs per verpakking en per gebruikte hoeveelheid, totaal; alternatieven (300 g tomaten, 1 l melk, 250 g kip, 2 uien) *(M10-C)* | B | P1 | echte verpakkingen (G) | `matching.ts` `kiesVerpakking`/`alternatievenVoor`/`matchTotaal` | matching-m10.test (13), BUG-268 | nee (testassortiment) |
-| Lijstregel → product (synoniemen, voorkeur, per kilo) | D | P1 | productbron (G) | `supermarkt/matching.ts`, `mandje.ts` | matching.test, scenario-03 | nee |
-| Verpakkingen rekenen ("2 × 500 g"), overschot | B | P2 | echte verpakkingen per product | `ingredient/verpakking.ts`, `mandje.ts` `aantalVoor` | mandje.test, ingredient.test | ja (gangbare verpakkingen) |
-| Niet gevonden apart tonen | D | P1 | — | `mandje.tsx` | scenario-10 | nee |
+| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. | Eindstatus (M10-E) |
+|---|---|---|---|---|---|---|---|
+| Juiste verpakking, aantallen, overschot, prijs per verpakking en per gebruikte hoeveelheid, totaal; alternatieven (300 g tomaten, 1 l melk, 250 g kip, 2 uien) *(M10-C)* | B | P1 | echte verpakkingen (G) | `matching.ts` `kiesVerpakking`/`alternatievenVoor`/`matchTotaal` | matching-m10.test (13), BUG-268 | nee (testassortiment) | ONVOLDOENDE GETEST |
+| Lijstregel → product (synoniemen, voorkeur, per kilo) | D | P1 | productbron (G) | `supermarkt/matching.ts`, `mandje.ts` | matching.test, scenario-03, m10e-scenario-acceptatie (scenario 6: lijst → keuze → mandjeregels in de databank) | nee | EXTERN GEBLOKKEERD |
+| Verpakkingen rekenen ("2 × 500 g"), overschot | B | P2 | echte verpakkingen per product | `ingredient/verpakking.ts`, `mandje.ts` `aantalVoor` | mandje.test, ingredient.test, m10e-scenario-acceptatie (scenario 6) | ja (gangbare verpakkingen) | ONVOLDOENDE GETEST |
+| Niet gevonden apart tonen | D | P1 | — | `mandje.tsx` | scenario-10 | nee | EXTERN GEBLOKKEERD |
 
 ### 4C Budget per winkel
-| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. |
-|---|---|---|---|---|---|---|
-| Prijslabels met bron en tijdstip | A | P0 | — | `prijzen/herkomst.ts`, `PrijsLabel.tsx` | herkomst.test, scenario-02/03/04 | ja |
-| Eigen prijs per winkel ("Wat kostte dit?") | B | P1 | 0030 | `prijzen/eigen.ts`, `useEigenPrijzen` | eigen.test, scenario-04/10 | na 0030 |
-| Weekbudget (één bron, keuze bij verschil) | A | P1 | account na 0013 | `budget-bron.ts`, `BudgetKeuze` | budget-bron.test, scenario-10 | ja (toestel) |
-| Budgetoverzicht, echt uitgegeven, vorige weken | B | P2 | 0014/0030 | `routes/budget.tsx`, `budget-overzicht.ts` | budget-overzicht.test, scenario-02, m9c-budgetgeschiedenis.spec | ja (richtprijzen) |
-| Budget **per winkel** (zelfde menu, elke winkel apart) | B | P2 | eigen/gemelde prijzen | `budgetmenu.ts`, `vergelijk.ts` | budgetmenu.test, scenario-11 | na 0030 |
+| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. | Eindstatus (M10-E) |
+|---|---|---|---|---|---|---|---|
+| Prijslabels met bron en tijdstip | A | P0 | — | `prijzen/herkomst.ts`, `PrijsLabel.tsx` | herkomst.test, scenario-02/03/04, m10e-scenario-acceptatie (scenario 21: na 100 dagen "Oudere prijs") | ja | AFGEWERKT EN BEWEZEN |
+| Eigen prijs per winkel ("Wat kostte dit?") | B | P1 | 0030 | `prijzen/eigen.ts`, `useEigenPrijzen` | eigen.test, scenario-04/10 | na 0030 | ONVOLDOENDE GETEST |
+| Weekbudget (één bron, keuze bij verschil) | A | P1 | account na 0013 | `budget-bron.ts`, `BudgetKeuze` | budget-bron.test, scenario-10 | ja (toestel) | AFGEWERKT EN BEWEZEN |
+| Budgetoverzicht, echt uitgegeven, vorige weken | B | P2 | 0014/0030 | `routes/budget.tsx`, `budget-overzicht.ts` | budget-overzicht.test, scenario-02, m9c-budgetgeschiedenis.spec | ja (richtprijzen) | ONVOLDOENDE GETEST |
+| Budget **per winkel** (zelfde menu, elke winkel apart) | B | P2 | eigen/gemelde prijzen | `budgetmenu.ts`, `vergelijk.ts` | budgetmenu.test, scenario-11 | na 0030 | ONVOLDOENDE GETEST |
 
 ### 4D Budgetmenu
-| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. |
-|---|---|---|---|---|---|---|
-| "Maak mijn week goedkoper" (richtprijzen, allergie hard) | A | P1 | — | `planner/engine.ts`, assistent `acties.ts` | planner.test, week-assistent.spec, scenario-02 | ja |
-| Menu binnen een opgegeven budget samenstellen (week/dag/maaltijd/persoon, harde grens, "lukt niet" eerlijk) | A | P1 | — | `prijzen/budgetmenu.ts`, `BudgetMenuGenerator.tsx` op /budget | budgetmenu.test (13), scenario-11 (telefoon/desktop/mobiel-390) | ja (richt/eigen/test, gelabeld) |
+| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. | Eindstatus (M10-E) |
+|---|---|---|---|---|---|---|---|
+| "Maak mijn week goedkoper" (richtprijzen, allergie hard) | A | P1 | — | `planner/engine.ts`, assistent `acties.ts` | planner.test, week-assistent.spec, scenario-02 | ja | AFGEWERKT EN BEWEZEN |
+| Menu binnen een opgegeven budget samenstellen (week/dag/maaltijd/persoon, harde grens, "lukt niet" eerlijk) | A | P1 | — | `prijzen/budgetmenu.ts`, `BudgetMenuGenerator.tsx` op /budget | budgetmenu.test (13), scenario-11 (telefoon/desktop/mobiel-390) | ja (richt/eigen/test, gelabeld) | AFGEWERKT EN BEWEZEN |
 
 ### 4E Goedkoopste menu's
-| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. |
-|---|---|---|---|---|---|---|
-| Goedkope recepten met filters | B | P2 | — | `routes/budget.tsx` | scenario-02 | ja (richtprijzen) |
-| Goedkoopste week per winkel (eigen prijzen, ≥ 70 % per winkel, nooit test naast echt) | B | P2 | eigen prijzen 0030; echte winkelprijzen (G) | `budgetmenu.ts` `goedkoopsteMenuPerWinkel`, /budget | budgetmenu.test, scenario-11 (sectie getoond; winnaar hangt af van dekking) | na 0030 |
+| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. | Eindstatus (M10-E) |
+|---|---|---|---|---|---|---|---|
+| Goedkope recepten met filters | B | P2 | — | `routes/budget.tsx` | scenario-02 | ja (richtprijzen) | ONVOLDOENDE GETEST |
+| Goedkoopste week per winkel (eigen prijzen, ≥ 70 % per winkel, nooit test naast echt) | B | P2 | eigen prijzen 0030; echte winkelprijzen (G) | `budgetmenu.ts` `goedkoopsteMenuPerWinkel`, /budget | budgetmenu.test, scenario-11 (sectie getoond; winnaar hangt af van dekking) | na 0030 | ONVOLDOENDE GETEST |
 
 ### 4F Meerdere winkels, levering, minimum
-| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. |
-|---|---|---|---|---|---|---|
-| Voorkeurswinkel, levering, minimum (zelf ingevuld) | B | P2 | 0029 | `useMijnWinkels`, `mijn-winkels.ts` | scenario-04, winkels-prijzen.mjs | na 0029 |
-| Winkels vergelijken (eerlijk, ≥ 70 %) | B | P1 | 0029/0030 | `prijzen/vergelijk.ts`, `vergelijken.tsx` | vergelijk.test, scenario-04 | na 0030 |
-| Aanpakken naast elkaar: alles bij één, voorkeur, goedkoopste, per product, per afdeling, met levering/minimum *(M10-C)* | A | P2 | 0029 voor levering op het account | `prijzen/winkel-strategie.ts`, `WinkelStrategieen.tsx` op /vergelijken | winkel-strategie.test (4), scenario-12 (3 projecten) | na 0029 |
-| Lijst verdelen over winkels (met ongedaan maken) | B | P2 | 0017 | `samenwerking/verdelen.ts`, `vergelijken.tsx` | verdelen.test, scenario-04 | na 0017 |
-| Afdelingsvolgorde gedeeld in het gezin | B | P2 | 0029 | `useGedeeldeVolgorde` | winkels-prijzen.mjs | na 0029 |
-| Echte leveringskosten/tijdsloten van de winkel | G | P3 | winkelpartner | — | — | nee |
+| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. | Eindstatus (M10-E) |
+|---|---|---|---|---|---|---|---|
+| Voorkeurswinkel, levering, minimum (zelf ingevuld) | B | P2 | 0029 | `useMijnWinkels`, `mijn-winkels.ts` | scenario-04, winkels-prijzen.mjs | na 0029 | ONVOLDOENDE GETEST |
+| Winkels vergelijken (eerlijk, ≥ 70 %) | B | P1 | 0029/0030 | `prijzen/vergelijk.ts`, `vergelijken.tsx` | vergelijk.test, scenario-04 | na 0030 | ONVOLDOENDE GETEST |
+| Aanpakken naast elkaar: alles bij één, voorkeur, goedkoopste, per product, per afdeling, met levering/minimum *(M10-C)* | A | P2 | 0029 voor levering op het account | `prijzen/winkel-strategie.ts`, `WinkelStrategieen.tsx` op /vergelijken | winkel-strategie.test (4), scenario-12 (3 projecten) | na 0029 | WACHT OP TOESTEMMING |
+| Lijst verdelen over winkels (met ongedaan maken) | B | P2 | 0017 | `samenwerking/verdelen.ts`, `vergelijken.tsx` | verdelen.test, scenario-04 | na 0017 | ONVOLDOENDE GETEST |
+| Afdelingsvolgorde gedeeld in het gezin | B | P2 | 0029 | `useGedeeldeVolgorde` | winkels-prijzen.mjs | na 0029 | ONVOLDOENDE GETEST |
+| Echte leveringskosten/tijdsloten van de winkel | G | P3 | winkelpartner | — | — | nee | EXTERN GEBLOKKEERD |
 
 ### 4G Providerarchitectuur + contracttests
-| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. |
-|---|---|---|---|---|---|---|
-| `SupermarktProvider` (lokaal + test), schermen via `kiesSupermarkt()` | A | P1 | — | `supermarkt/provider.ts` | provider.test, lijst-specs | ja |
-| Adaptercontract (OFF, Open Prices, winkels) | B | P2 | — | `adapters/contract.ts`, `adapters/*.ts` (uit) | adapters.test (fixtures) | nee |
-| Contracttests tegen een nagebootste partner-API (fouten, time-out, 429, gedeeltelijk, logging zonder persoonsgegevens) | A | P1 | — | `adapters/contract.ts` `haalJson` | contract-server.test (echte lokale HTTP-server) | — |
-| Echte partner server-side | G | P1 | contract | — | — | nee |
+| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. | Eindstatus (M10-E) |
+|---|---|---|---|---|---|---|---|
+| `SupermarktProvider` (lokaal + test), schermen via `kiesSupermarkt()` | A | P1 | — | `supermarkt/provider.ts` | provider.test, lijst-specs | ja | AFGEWERKT EN BEWEZEN |
+| Adaptercontract (OFF, Open Prices, winkels) | B | P2 | — | `adapters/contract.ts`, `adapters/*.ts` (uit) | adapters.test (fixtures) | nee | ONVOLDOENDE GETEST |
+| Contracttests tegen een nagebootste partner-API (fouten, time-out, 429, gedeeltelijk, logging zonder persoonsgegevens) | A | P1 | — | `adapters/contract.ts` `haalJson` | contract-server.test (echte lokale HTTP-server) | — | AFGEWERKT EN BEWEZEN |
+| Echte partner server-side | G | P1 | contract | — | — | nee | EXTERN GEBLOKKEERD |
 
 ### 4H Overdrachtflow
-| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. |
-|---|---|---|---|---|---|---|
-| Kopiëren, delen, afdrukken, "Open de webwinkel" | A | P1 | — | `LijstOverdragen.tsx`, `overdracht.ts`, `MeenemenSheet.tsx` | overdracht.test, scenario-03, scenario-09 | ja |
-| Zoeklinks per product | C | P3 | zoek-URL's nakijken (`zoekNagekeken: false`) | `supermarkt/winkels.ts` | te schrijven: per winkel gecontroleerd met datum | ja (gemarkeerd) |
-| Jumbo-link waarschuwt "Nederlandse webshop" | A | P3 | — | `supermarkt/winkels.ts`, `LijstOverdragen.tsx` | winkels.test, scenario-12 | ja |
-| Testmandje (nooit "besteld") + geschiedenis | D | P1 | 0024 | `routes/mandje.tsx`, `mandje-geschiedenis.ts` | scenario-03/10, fase7-agenten.spec | nee |
-| Bestelstatus: "bevestigd" onmogelijk in deze build (`BEVESTIGING_MOGELIJK = false`) *(M10-C)* | A | P0 | — | `supermarkt/bestelstatus.ts` | bestelstatus.test, scenario-12 | ja |
-| Officiële checkout + bevestiging "geplaatst" | G | P1 | winkelpartner | — | — | nee |
+| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. | Eindstatus (M10-E) |
+|---|---|---|---|---|---|---|---|
+| Kopiëren, delen, afdrukken, "Open de webwinkel" | A | P1 | — | `LijstOverdragen.tsx`, `overdracht.ts`, `MeenemenSheet.tsx` | overdracht.test, scenario-03, scenario-09 | ja | AFGEWERKT EN BEWEZEN |
+| Zoeklinks per product | C | P3 | zoek-URL's nakijken (`zoekNagekeken: false`) | `supermarkt/winkels.ts` | te schrijven: per winkel gecontroleerd met datum | ja (gemarkeerd) | NOG TE ONTWIKKELEN |
+| Jumbo-link waarschuwt "Nederlandse webshop" | A | P3 | — | `supermarkt/winkels.ts`, `LijstOverdragen.tsx` | winkels.test, scenario-12 | ja | AFGEWERKT EN BEWEZEN |
+| Testmandje (nooit "besteld") + geschiedenis | D | P1 | 0024 | `routes/mandje.tsx`, `mandje-geschiedenis.ts` | scenario-03/10, fase7-agenten.spec | nee | EXTERN GEBLOKKEERD |
+| Bestelstatus: "bevestigd" onmogelijk in deze build (`BEVESTIGING_MOGELIJK = false`) *(M10-C)* | A | P0 | — | `supermarkt/bestelstatus.ts` | bestelstatus.test, scenario-12, m10e-scenario-acceptatie (scenario 23, ook met vervalste status) | ja | AFGEWERKT EN BEWEZEN |
+| Officiële checkout + bevestiging "geplaatst" | G | P1 | winkelpartner | — | — | nee | EXTERN GEBLOKKEERD |
 
 ---
 
 ## 4. DEEL 5–8
 
 ### DEEL 5 — AI (fase M10-D)
-| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. |
-|---|---|---|---|---|---|---|
-| Vraag Foodlo, intentlaag zonder AI (terugval) | A | P1 | — | `assistent/intentie.ts`, `acties.ts` | intentie.test, vraag-foodlo.spec | ja |
-| Taalmodel-adapter + kostrem + dagbudget | D | P2 | AI-staging-sleutel (G) | `assistent/taalmodel.ts`, `kostrem.ts` | vraag-foodlo.test (nagebootst), kostrem.test | nee |
-| Privacylaag (geen gezondheid/allergie naar externe AI) | A | P0 | — | `ai/privacy.ts` (`voorAI`) | privacy.test, weer-privacy.test | ja |
-| Cache / hergebruik | B | P2 | — | `ai/vraag-cache.ts`, credit-engine (drizzle 0002) | credits.server.test | ja |
-| Credits, gratis limiet | A | P1 | — | `credits.*` | credits.server.test | ja |
-| Gebruik meten per gebruiker/dag | B | P2 | 0024 | `ai/gebruik-log.ts`, `instellingen_.ai-gebruik.tsx` | gebruik-log.test, ai-gebruik-mandjes.mjs | na 0024 |
-| Toestemming voor AI | B | P1 | 0025 | `privacy/ai-toestemming.ts` | toestemmingen.test | na 0025 |
-| Beheer: AI-kosten en -acties zien | A | P2 | — | `beheer.ai*.tsx`, `beheer.kosten.tsx` | beheer-rechten.spec | ja |
-| AI-architectuurdocument up-to-date | A | P2 | — | `docs/foodlo/AI_ARCHITECTURE.md` (sectie "M10-D — Echte stand"), `ai/register.ts` (15 taken) | register.test (bron ↔ register), uitgaand-privacy.test | — |
-| Elke AI-uitvoer door veiligheid.ts vóór tonen *(M10-D, BUG-274)* | A | P0 | — | `filterAntwoordVoorEters`, `ideeTitelToegelaten`, `toetsVervangers` | register.test (bronscan + gedrag), uitgaand-privacy.test (payload zonder gezondheid/namen, time-out) | ja |
-| Allergie nooit door AI beslist | A | P0 | — | `veiligheid.ts` (deterministisch) | veiligheid.test, dode-code.test | ja |
-| Ingrediënt vervangen, porties aanpassen, kookvragen, recept uitleggen *(M10-C)* | B | P2 | — | `assistent/intentie.ts`, `acties.ts` | intentie.test | ja |
-| Budget optimaliseren via de assistent *(M10-C)* | A | P1 | — | `acties.ts` ("maak goedkoper"), `budgetmenu.ts` | planner.test, budgetmenu.test | ja |
-| Rate limiting, maandlimieten, foutafhandeling *(M10-C)* | B | P1 | — | `kostrem.ts`, credits | credits.server.test | ja |
+| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. | Eindstatus (M10-E) |
+|---|---|---|---|---|---|---|---|
+| Vraag Foodlo, intentlaag zonder AI (terugval) | A | P1 | — | `assistent/intentie.ts`, `acties.ts` | intentie.test, vraag-foodlo.spec | ja | AFGEWERKT EN BEWEZEN |
+| Taalmodel-adapter + kostrem + dagbudget | D | P2 | AI-staging-sleutel (G) | `assistent/taalmodel.ts`, `kostrem.ts` | vraag-foodlo.test (nagebootst), kostrem.test | nee | EXTERN GEBLOKKEERD |
+| Privacylaag (geen gezondheid/allergie naar externe AI) | A | P0 | — | `ai/privacy.ts` (`voorAI`) | privacy.test, weer-privacy.test | ja | AFGEWERKT EN BEWEZEN |
+| Cache / hergebruik | B | P2 | — | `ai/vraag-cache.ts`, credit-engine (drizzle 0002) | credits.server.test | ja | ONVOLDOENDE GETEST |
+| Credits, gratis limiet | A | P1 | — | `credits.*` | credits.server.test | ja | AFGEWERKT EN BEWEZEN |
+| Gebruik meten per gebruiker/dag | B | P2 | 0024 | `ai/gebruik-log.ts`, `instellingen_.ai-gebruik.tsx` | gebruik-log.test, ai-gebruik-mandjes.mjs | na 0024 | ONVOLDOENDE GETEST |
+| Toestemming voor AI | B | P1 | 0025 | `privacy/ai-toestemming.ts` | toestemmingen.test | na 0025 | ONVOLDOENDE GETEST |
+| Beheer: AI-kosten en -acties zien | A | P2 | — | `beheer.ai*.tsx`, `beheer.kosten.tsx` | beheer-rechten.spec | ja | AFGEWERKT EN BEWEZEN |
+| AI-architectuurdocument up-to-date | A | P2 | — | `docs/foodlo/AI_ARCHITECTURE.md` (sectie "M10-D — Echte stand"), `ai/register.ts` (15 taken) | register.test (bron ↔ register), uitgaand-privacy.test | — | AFGEWERKT EN BEWEZEN |
+| Elke AI-uitvoer door veiligheid.ts vóór tonen *(M10-D, BUG-274)* | A | P0 | — | `filterAntwoordVoorEters`, `ideeTitelToegelaten`, `toetsVervangers` | register.test (bronscan + gedrag), uitgaand-privacy.test (payload zonder gezondheid/namen, time-out) | ja | AFGEWERKT EN BEWEZEN |
+| Allergie nooit door AI beslist | A | P0 | — | `veiligheid.ts` (deterministisch) | veiligheid.test, dode-code.test | ja | AFGEWERKT EN BEWEZEN |
+| Ingrediënt vervangen, porties aanpassen, kookvragen, recept uitleggen *(M10-C)* | B | P2 | — | `assistent/intentie.ts`, `acties.ts` | intentie.test | ja | ONVOLDOENDE GETEST |
+| Budget optimaliseren via de assistent *(M10-C)* | A | P1 | — | `acties.ts` ("maak goedkoper"), `budgetmenu.ts` | planner.test, budgetmenu.test | ja | AFGEWERKT EN BEWEZEN |
+| Rate limiting, maandlimieten, foutafhandeling *(M10-C)* | B | P1 | — | `kostrem.ts`, credits | credits.server.test | ja | ONVOLDOENDE GETEST |
 
 ### DEEL 6 — Creators en community (fase M10-D)
-| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. |
-|---|---|---|---|---|---|---|
-| Makerprofiel, foto, omslag, sociale links | A | P2 | 0008/0031 | `maker.tsx`, `makers-links.ts`, `maker-foto.ts` | makers-m9.test, creator-m9.spec | na 0008/0031 |
-| Publiceren + moderatie (goedkeuren/afwijzen met reden) | A | P1 | 0008/0021 | `moderatie.functions.ts` | scenario-06, moderatie.spec | na 0008/0021 |
-| Volgen + Volgend-feed | A | P2 | 0008 | `makers-feed.ts` | makers-feed.test, scenario-06 | na 0008 |
-| Statistiek voor de maker (< 5 = "minder dan 5") | A | P2 | 0031 | `makers-statistiek.ts` | makers-m9.test, maker-statistiek-0031.mjs | na 0031 |
-| Video met tijdcodes (link) | B | P3 | eigen video-opslag (E) | `video-tijden.ts` | video-tijden.test | na 0008 |
-| Community: "gemaakt"-foto, reacties, melden, blokkeren | B | P2 | 0021, opslagbucket | `ReceptCommunity.tsx` | community.spec, moderatie.spec | na 0021 |
-| Likes ("vind ik leuk") | A | P2 | voorstel 0033 | `likes.ts`, `VindIkLeuk.tsx` | likes.test, m10b-likes.spec, likes-0033.mjs | na 0033 |
-| Makerabonnement (testmodus) | D | P2 | betaalprovider + jurist (G) | `betalen/maker-abonnement*` | maker-abonnement.test, makers-abonnement.mjs | nee |
-| Uitbetalingen, platformfee, omzetdeling | D | P2 | provider/KYC (G) | `betalen/fee.ts`, `beheer.uitbetalingen.tsx` | bcc.test, fase5-bcc.spec | na 0022 (testmodus) |
-| Affiliate voor makers | D | P3 | beslissing (H) + jurist + netwerk (G) | `betalen/promoties.ts` (https, `rel=sponsored`, label "(test)", geen persoonsgegevens in de URL, commissieverdeling) — geen scherm | promoties.test; ontwerp in BETAALPROVIDER-EISEN.md | nee |
-| Kortingscodes | D | P3 | beslissing (H) + provider (G) | `betalen/promoties.ts` (`pasKortingToe`: geldigheid, maximum, nooit < € 0, verdeling na korting) — geen scherm, geen opslag | promoties.test; ontwerp in BETAALPROVIDER-EISEN.md | nee |
-| Specialisaties en bio *(M10-C)* | B | P3 | 0008 | `makers.ts`, `MakersRij.tsx` | makers-m9.test | na 0008 |
-| Reacties, delen *(M10-C)* | B | P2 | 0021 | `ReceptCommunity.tsx`, `ReceptDelen.tsx` | community.spec | na 0021 |
-| Bereik, weergaven, engagement *(M10-C)* | C | P3 | 0031 | `makers-statistiek.ts` (alleen totalen, < 5 verborgen) | maker-statistiek-0031.mjs | na 0031 |
-| Merksamenwerkingen / gesponsorde recepten (label blijft bij kopie en delen) *(M10-C)* | A | P0 | 0011/0022 | `sponsor-herkomst.ts`, `GesponsordPlek.tsx` | sponsor-herkomst.test, m10-gesponsord-kopie.spec | na 0011/0022 |
-| Exclusieve recepten *(M10-C)* | D | P2 | betaalprovider (G) | `MakerAbonneren.tsx`, `MakerOnderdelen.tsx` | maker-abonnement.test | nee |
-| Verificatie van makers *(M10-C)* | C | P2 | beslissing (H): criteria | badge (`MakerOnderdelen.tsx`), databank laat alleen beheer verifiëren (`bewaak_creator`, 0008) — **geen beheerscherm om te verifiëren** | makers.spec (badge), makers-community.mjs ("X maakt zichzelf niet geverifieerd") | na 0008 |
+| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. | Eindstatus (M10-E) |
+|---|---|---|---|---|---|---|---|
+| Makerprofiel, foto, omslag, sociale links | A | P2 | 0008/0031 | `maker.tsx`, `makers-links.ts`, `maker-foto.ts` | makers-m9.test, creator-m9.spec | na 0008/0031 | WACHT OP TOESTEMMING |
+| Publiceren + moderatie (goedkeuren/afwijzen met reden) | A | P1 | 0008/0021 | `moderatie.functions.ts` | scenario-06, moderatie.spec | na 0008/0021 | WACHT OP TOESTEMMING |
+| Volgen + Volgend-feed | A | P2 | 0008 | `makers-feed.ts` | makers-feed.test, scenario-06 | na 0008 | WACHT OP TOESTEMMING |
+| Statistiek voor de maker (< 5 = "minder dan 5") | A | P2 | 0031 | `makers-statistiek.ts` | makers-m9.test, maker-statistiek-0031.mjs | na 0031 | WACHT OP TOESTEMMING |
+| Video met tijdcodes (link) | B | P3 | eigen video-opslag (E) | `video-tijden.ts` | video-tijden.test | na 0008 | ONVOLDOENDE GETEST |
+| Community: "gemaakt"-foto, reacties, melden, blokkeren | B | P2 | 0021, opslagbucket | `ReceptCommunity.tsx` | community.spec, moderatie.spec | na 0021 | ONVOLDOENDE GETEST |
+| Likes ("vind ik leuk") | A | P2 | voorstel 0033 | `likes.ts`, `VindIkLeuk.tsx` | likes.test, m10b-likes.spec, likes-0033.mjs | na 0033 | WACHT OP TOESTEMMING |
+| Makerabonnement (testmodus) | D | P2 | betaalprovider + jurist (G) | `betalen/maker-abonnement*` | maker-abonnement.test, makers-abonnement.mjs | nee | EXTERN GEBLOKKEERD |
+| Uitbetalingen, platformfee, omzetdeling | D | P2 | provider/KYC (G) | `betalen/fee.ts`, `beheer.uitbetalingen.tsx` | bcc.test, fase5-bcc.spec | na 0022 (testmodus) | EXTERN GEBLOKKEERD |
+| Affiliate voor makers | D | P3 | beslissing (H) + jurist + netwerk (G) | `betalen/promoties.ts` (https, `rel=sponsored`, label "(test)", geen persoonsgegevens in de URL, commissieverdeling) — geen scherm | promoties.test; ontwerp in BETAALPROVIDER-EISEN.md | nee | EXTERN GEBLOKKEERD |
+| Kortingscodes | D | P3 | beslissing (H) + provider (G) | `betalen/promoties.ts` (`pasKortingToe`: geldigheid, maximum, nooit < € 0, verdeling na korting) — geen scherm, geen opslag | promoties.test; ontwerp in BETAALPROVIDER-EISEN.md | nee | EXTERN GEBLOKKEERD |
+| Specialisaties en bio *(M10-C)* | B | P3 | 0008 | `makers.ts`, `MakersRij.tsx` | makers-m9.test | na 0008 | ONVOLDOENDE GETEST |
+| Reacties, delen *(M10-C)* | B | P2 | 0021 | `ReceptCommunity.tsx`, `ReceptDelen.tsx` | community.spec | na 0021 | ONVOLDOENDE GETEST |
+| Bereik, weergaven, engagement *(M10-C)* | C | P3 | 0031 | `makers-statistiek.ts` (alleen totalen, < 5 verborgen) | maker-statistiek-0031.mjs | na 0031 | NOG TE ONTWIKKELEN |
+| Merksamenwerkingen / gesponsorde recepten (label blijft bij kopie en delen) *(M10-C)* | A | P0 | 0011/0022 | `sponsor-herkomst.ts`, `GesponsordPlek.tsx` | sponsor-herkomst.test, m10-gesponsord-kopie.spec | na 0011/0022 | WACHT OP TOESTEMMING |
+| Exclusieve recepten *(M10-C)* | D | P2 | betaalprovider (G) | `MakerAbonneren.tsx`, `MakerOnderdelen.tsx` | maker-abonnement.test | nee | EXTERN GEBLOKKEERD |
+| Verificatie van makers *(M10-C)* | C | P2 | beslissing (H): criteria | badge (`MakerOnderdelen.tsx`), databank laat alleen beheer verifiëren (`bewaak_creator`, 0008) — **geen beheerscherm om te verifiëren** | makers.spec (badge), makers-community.mjs ("X maakt zichzelf niet geverifieerd") | na 0008 | NOG TE ONTWIKKELEN |
 
 ### DEEL 7 — Partners (fase M10-D)
-| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. |
-|---|---|---|---|---|---|---|
-| Partnerportaal (profiel, team, producten, campagnes, rapportage) | D | P2 | 0011/0022 | `routes/partner.*` | partner-portaal.spec, partners.test | na 0011 (testmodus) |
-| Gesponsord-label overal (Ontdek, recept, planner, lijst, winkelmodus) | A | P0 | 0011/0022 | `GesponsordPlek.tsx` | m9e-gesponsord.spec | na 0011/0022 |
-| Gesponsord-label blijft bij **kopiëren en delen** | A | P0 | — | `sponsor-herkomst.ts` (systeemtag op de kopie) | sponsor-herkomst.test, m10-gesponsord-kopie.spec | ja |
-| **Consumentenscherm** voor toegestane partnerproducten | A | P2 | 0011 | **M10-D:** `/partners/<id>` (`partners.$id.tsx`): alleen geverifieerde partner + lopende campagne, label "Gesponsord · In samenwerking met …", allergie → geen producten (uitleg), dieet hard, "Zet op mijn lijst" pas na bevestiging, geen tracking; link "Meer van …" in de gesponsorde plek | partners-pagina.test, veiligheid-samenstelling.test (BUG-276), m10d-partners.spec (4 projecten) | na 0011 |
-| Sponsoring beïnvloedt veiligheid/rangschikking niet | A | P0 | — | `partners.ts`, `veiligheid.ts` | partners.test | ja |
-| Merken en producten (partnerkant) *(M10-C)* | D | P2 | 0011 | `partners-db.ts` | partner-portaal.spec | na 0011 |
-| Teamleden en rechten *(M10-C)* | D | P2 | 0011/0022 | `partners.ts`, `TeamUitnodigingen.tsx` | partners.test | na 0011/0022 |
-| Facturatie en abonnementen *(M10-C)* | E | P3 | betaalprovider + jurist (G/H) | alleen ontwerp | — | — |
-| Partners nooit toegang tot privégegevens *(M10-C)* | A | P0 | — | RLS, `partners-db.ts` | definer-negatief-e03.mjs, partners.test, **partner-sweep-m10d.mjs** (elke tabel, 20 met klantrijen, + negatieve controle), **m10d-partners.spec** (partner@foodlo.be, strikte leesregels: portaal + rechtstreekse REST leeg) | ja |
+| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. | Eindstatus (M10-E) |
+|---|---|---|---|---|---|---|---|
+| Partnerportaal (profiel, team, producten, campagnes, rapportage) | D | P2 | 0011/0022 | `routes/partner.*` | partner-portaal.spec, partners.test | na 0011 (testmodus) | EXTERN GEBLOKKEERD |
+| Gesponsord-label overal (Ontdek, recept, planner, lijst, winkelmodus) | A | P0 | 0011/0022 | `GesponsordPlek.tsx` | m9e-gesponsord.spec | na 0011/0022 | WACHT OP TOESTEMMING |
+| Gesponsord-label blijft bij **kopiëren en delen** | A | P0 | — | `sponsor-herkomst.ts` (systeemtag op de kopie) | sponsor-herkomst.test, m10-gesponsord-kopie.spec | ja | AFGEWERKT EN BEWEZEN |
+| **Consumentenscherm** voor toegestane partnerproducten | A | P2 | 0011 | **M10-D:** `/partners/<id>` (`partners.$id.tsx`): alleen geverifieerde partner + lopende campagne, label "Gesponsord · In samenwerking met …", allergie → geen producten (uitleg), dieet hard, "Zet op mijn lijst" pas na bevestiging, geen tracking; link "Meer van …" in de gesponsorde plek | partners-pagina.test, veiligheid-samenstelling.test (BUG-276), m10d-partners.spec (4 projecten) | na 0011 | WACHT OP TOESTEMMING |
+| Sponsoring beïnvloedt veiligheid/rangschikking niet | A | P0 | — | `partners.ts`, `veiligheid.ts` | partners.test | ja | AFGEWERKT EN BEWEZEN |
+| Merken en producten (partnerkant) *(M10-C)* | D | P2 | 0011 | `partners-db.ts` | partner-portaal.spec | na 0011 | EXTERN GEBLOKKEERD |
+| Teamleden en rechten *(M10-C)* | D | P2 | 0011/0022 | `partners.ts`, `TeamUitnodigingen.tsx` | partners.test | na 0011/0022 | EXTERN GEBLOKKEERD |
+| Facturatie en abonnementen *(M10-C)* | E | P3 | betaalprovider + jurist (G/H) | alleen ontwerp | — | — | NOG TE ONTWIKKELEN |
+| Partners nooit toegang tot privégegevens *(M10-C)* | A | P0 | — | RLS, `partners-db.ts` | definer-negatief-e03.mjs, partners.test, **partner-sweep-m10d.mjs** (elke tabel, 20 met klantrijen, + negatieve controle), **m10d-partners.spec** (partner@foodlo.be, strikte leesregels: portaal + rechtstreekse REST leeg) | ja | AFGEWERKT EN BEWEZEN |
 
 ### DEEL 8 — Mobiel en toegankelijkheid (fase M10-E, doorlopend)
-| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. |
-|---|---|---|---|---|---|---|
-| PWA, installeren, offline lijst, herstel | A | P1 | — | `installeren.tsx`, `offline-cache.ts` | scenario-09, m7-offline.spec, offline.spec | ja |
-| WCAG 2.2 AA (axe), 200 %, Extra duidelijk, 44 px, geen horizontale scroll | A | P0 | — | designsysteem | a11y-m9.spec, a11y-m7-wcag22.spec, mobiel-breedtes.spec | ja |
-| Echte schermlezer (VoiceOver/TalkBack) | G | P1 | toestellen (BUG-086) | — | handmatig protocol | — |
-| Android (Capacitor) | C | P3 | toesteltest (G) | `android/` | — | — |
-| iOS | F | P3 | beslissing app-shell (H) | geen `ios/` | — | — |
-| Bundelgrootte | A | P2 | — | `scripts/bundelmeting.mjs` | bundelmeting (236,9 kB gzip in M9) | ja |
-| Camera en foto's *(M10-C)* | B | P2 | echte toestellen (G) | `capture/foto.ts`, `KaartScanner.tsx` | foto.test | ja |
-| Delen naar Foodlo *(M10-C)* | B | P2 | Android (G) | `routes/api/delen.ts` | delen.test, scenario-09 | ja |
-| Push *(M10-C)* | B | P3 | — | `webpush.server.ts` | webpush.server.test | ja |
-| Wat nodig is voor echte iOS/Android-builds *(M10-C)* | E | P3 | beslissing (H) | `android/`; iOS ontbreekt | — | — |
-| Focus, foutmeldingen, formulieren *(M10-C)* | A | P0 | — | designsysteem | a11y-m9.spec, scenario-02/11 (foute invoer → melding) | ja |
-| Prestaties en schermformaten *(M10-C)* | A | P2 | — | bundelmeting, projecten 360/390/768 | playwright-projecten | ja |
+| Functie | St. | Prio | Afh. | Module | Acceptatietest | Prod. | Eindstatus (M10-E) |
+|---|---|---|---|---|---|---|---|
+| PWA, installeren, offline lijst, herstel | A | P1 | — | `installeren.tsx`, `offline-cache.ts` | scenario-09, m7-offline.spec, offline.spec | ja | AFGEWERKT EN BEWEZEN |
+| WCAG 2.2 AA (axe), 200 %, Extra duidelijk, 44 px, geen horizontale scroll | A | P0 | — | designsysteem | a11y-m9.spec, a11y-m7-wcag22.spec, mobiel-breedtes.spec, a11y-m10e-hoofdroutes.spec (alle gebruikersroutes, M10-E) | ja | AFGEWERKT EN BEWEZEN |
+| Echte schermlezer (VoiceOver/TalkBack) | G | P1 | toestellen (BUG-086) | — | handmatig protocol | — | EXTERN GEBLOKKEERD |
+| Android (Capacitor) | C | P3 | toesteltest (G) | `android/` | — | — | NOG TE ONTWIKKELEN |
+| iOS | F | P3 | beslissing app-shell (H) | geen `ios/` | — | — | NOG TE ONTWIKKELEN |
+| Bundelgrootte | A | P2 | — | `scripts/bundelmeting.mjs` | bundelmeting (236,9 kB gzip in M9) | ja | AFGEWERKT EN BEWEZEN |
+| Camera en foto's *(M10-C)* | B | P2 | echte toestellen (G) | `capture/foto.ts`, `KaartScanner.tsx` | foto.test | ja | ONVOLDOENDE GETEST |
+| Delen naar Foodlo *(M10-C)* | B | P2 | Android (G) | `routes/api/delen.ts` | delen.test, scenario-09 | ja | ONVOLDOENDE GETEST |
+| Push *(M10-C)* | B | P3 | — | `webpush.server.ts` | webpush.server.test | ja | ONVOLDOENDE GETEST |
+| Wat nodig is voor echte iOS/Android-builds *(M10-C)* | E | P3 | beslissing (H) | `android/`; iOS ontbreekt | — · MOBILE_ARCHITECTURE.md §5 (M10-E) | — | EXTERN GEBLOKKEERD |
+| Focus, foutmeldingen, formulieren *(M10-C)* | A | P0 | — | designsysteem | a11y-m9.spec, scenario-02/11 (foute invoer → melding) | ja | AFGEWERKT EN BEWEZEN |
+| Prestaties en schermformaten *(M10-C)* | A | P2 | — | bundelmeting, projecten 360/390/768 | playwright-projecten | ja | AFGEWERKT EN BEWEZEN |
 
 ---
 
+### Eindstatus na M10-E (10 dec 2026)
+De kolom **Eindstatus (M10-E)** zet elke rij om naar de 6 statussen van het masterplan, met een vaste regel (script,
+geen gevoel): zwakste letter telt · **A** + Prod. *ja* of *—* → AFGEWERKT EN BEWEZEN (demo/PGlite, niet productie) ·
+**A** + Prod. *na 00xx* → WACHT OP TOESTEMMING (code klaar, tabel pas na een niet-uitgevoerd voorstel) · **A** + Prod.
+*nee* → EXTERN GEBLOKKEERD · **B** → ONVOLDOENDE GETEST · **C/E/F** → NOG TE ONTWIKKELEN · **D/G** → EXTERN
+GEBLOKKEERD · **H** → WACHT OP TOESTEMMING. Eén uitzondering met de hand: "Wat nodig is voor echte
+iOS/Android-builds" is nu gedocumenteerd (MOBILE_ARCHITECTURE §5) maar vraagt een Android SDK, een Mac en
+accounts → EXTERN GEBLOKKEERD. **AFGEWERKT EN OP STAGING GEVALIDEERD komt nergens voor**: er is nog geen staging-run.
+
+| Eindstatus | Rijen |
+|---|---|
+| AFGEWERKT EN BEWEZEN | 66 |
+| AFGEWERKT EN OP STAGING GEVALIDEERD | 0 |
+| ONVOLDOENDE GETEST | 56 |
+| EXTERN GEBLOKKEERD | 21 |
+| WACHT OP TOESTEMMING | 20 |
+| NOG TE ONTWIKKELEN | 19 |
+| **Totaal** | **182** |
+
+M10-E voegde bewijs toe zonder letters te veranderen: scenario's 6, 21, 23, 24 (`m10e-scenario-acceptatie`), de
+axe-sweep over alle gebruikersroutes (`a11y-m10e-hoofdroutes`), en de volledige reeks voorstellen heen-terug-heen op
+PGlite (0001–0036, BUG-280). Mapping van de 25 scenario's: `ACCEPTATIE-M10.md`.
+
 ## 5. Migratievoorstellen 0001–0032 (niets uitgevoerd)
+> **M10-E:** er is nu ook **0036** (winkelkoppelingen, afgesplitst uit 0001 zodat 0029 de enige eigenaar van `stores`
+> is; BUG-280). Volgorde, risico's en terugdraaien per voorstel: `docs/foodloapp-v2/migratie-voorstel/VOLGORDE.md`.
 Map: `docs/foodloapp-v2/migratie-voorstel/`. **0005 ontbreekt bewust** (gereserveerd; 0004b werd 0009).
 Repo-migraties: `supabase/migrations` (13 bestanden, Lovable-tijdstempels) **en** `drizzle/migrations` (0000–0049,
 Lovable-geschiedenis met o.a. gezin, gezinslijst, `in_groep`, zoeken). PGlite laadt eerst supabase, dan drizzle;
