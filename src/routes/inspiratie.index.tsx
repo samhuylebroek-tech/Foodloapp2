@@ -30,6 +30,7 @@ import { ThemaRij } from "@/components/ontdek/ThemaRij";
 import { MakersRij } from "@/components/makers/MakersRij";
 import { VolgendFeed } from "@/components/makers/VolgendFeed";
 import { GesponsordPlek } from "@/components/ontdek/GesponsordPlek";
+import { PopulairRij } from "@/components/ontdek/PopulairRij";
 import { OntdekLeeg } from "@/components/ontdek/OntdekLeeg";
 import { soortLabel } from "@/lib/recept-keuzes";
 import { filterSeizoen, seizoenIn, seizoenUitleg } from "@/lib/lokaal";
@@ -300,6 +301,8 @@ function InspiratiePage() {
         {!thema && !actieveFilters && !filters.zoek ? <VolgendFeed plaats="onder" /> : null}
         {/* Makers (module B): alleen zonder zoekopdracht of filter, en pas na de migratie. */}
         {!thema && !actieveFilters && !filters.zoek ? <MakersRij /> : null}
+        {/* M10-D: populair op basis van likes (voorstel 0035); zonder die functie: niets. */}
+        {!thema && !actieveFilters && !filters.zoek ? <PopulairRij /> : null}
         {/* Partners (voorstel 0011): één vaste, gelabelde plek; nooit tussen de ideeën. */}
         {!thema && !actieveFilters && !filters.zoek ? <GesponsordPlek /> : null}
 

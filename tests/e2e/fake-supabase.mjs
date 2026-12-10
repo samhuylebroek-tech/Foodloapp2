@@ -325,6 +325,12 @@ const server = http.createServer((req, res) => {
       if (s.soort === "netwerk") return req.socket.destroy();
       if (s.soort === "fout")
         return stuur(res, s.status ?? 500, { code: "XX000", message: "nep-fout" });
+      // M10-D: databankfunctie bestaat (nog) niet (PostgREST PGRST202).
+      if (s.soort === "functie-ontbreekt")
+        return stuur(res, 404, {
+          code: "PGRST202",
+          message: `Could not find the function public.${pad.split("/").pop()} in the schema cache`,
+        });
       // Tabel bestaat (nog) niet, zoals in productie vóór een migratie (PostgREST PGRST205).
       if (s.soort === "ontbreekt")
         return stuur(res, 404, {
@@ -726,6 +732,38 @@ const server = http.createServer((req, res) => {
         if (!pub || gemeld) return stuur(res, 200, null);
         const n = db.t("recept_likes").filter((l) => l.recipe_id === id).length;
         return stuur(res, 200, n === 0 ? "0" : n < 5 ? "minder dan 5" : String(n));
+      }
+      // M10-D voorstel 0035: "Populair" — alleen openbare, goedgekeurde recepten zonder open
+      // melding met minstens 5 likes; recept-id en totaal, nooit wie. Hoogstens 24 rijen.
+      if (naam === "populaire_recepten") {
+        if (!claims(auth)?.sub)
+          return stuur(res, 401, { code: "42501", message: "niet aangemeld" });
+        const limiet = Math.max(1, Math.min(Number(body?.p_limiet ?? 12) || 12, 24));
+        const tel = new Map();
+        for (const l of db.t("recept_likes")) tel.set(l.recipe_id, (tel.get(l.recipe_id) ?? 0) + 1);
+        const rijen = [...tel]
+          .filter(([id, n]) => {
+            if (n < 5) return false;
+            const pub = db
+              .t("recipe_publicaties")
+              .some(
+                (p) =>
+                  p.recipe_id === id &&
+                  p.zichtbaarheid === "openbaar" &&
+                  p.status === "gepubliceerd" &&
+                  p.moderatie === "goedgekeurd",
+              );
+            const gemeld = db
+              .t("content_meldingen")
+              .some(
+                (m) => m.soort === "recept" && m.doel_id === id && (m.status ?? "open") === "open",
+              );
+            return pub && !gemeld;
+          })
+          .sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])))
+          .slice(0, limiet)
+          .map(([recipe_id, n]) => ({ recipe_id, telling: String(n) }));
+        return stuur(res, 200, rijen);
       }
       if (naam === "tel_receptweergave") {
         const pub = db

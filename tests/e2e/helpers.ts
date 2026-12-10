@@ -123,7 +123,7 @@ export async function nepDb(): Promise<Record<string, Record<string, unknown>[]>
 
 export async function storing(s: {
   pad: string;
-  soort: "fout" | "traag" | "netwerk" | "ontbreekt" | "kolom-ontbreekt";
+  soort: "fout" | "traag" | "netwerk" | "ontbreekt" | "kolom-ontbreekt" | "functie-ontbreekt";
   /** Bij "kolom-ontbreekt": alleen oproepen die deze kolom noemen (M10-D). */
   kolom?: string;
   methode?: string;

@@ -1344,7 +1344,9 @@ function PlannerPage() {
                                     data-testid="kookt-tekst"
                                   >
                                     <ChefHat className="size-4 shrink-0" aria-hidden />
-                                    <span className="min-w-0 break-words">{kokTekst(kok.kokVan(p.id)!.naam)}</span>
+                                    <span className="min-w-0 break-words">
+                                      {kokTekst(kok.kokVan(p.id)!.naam)}
+                                    </span>
                                   </p>
                                 ) : null}
                                 {p.recipe_id && gesloten.has(p.recipe_id) ? (
