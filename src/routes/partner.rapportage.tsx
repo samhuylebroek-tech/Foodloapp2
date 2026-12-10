@@ -53,7 +53,12 @@ function Rapportage() {
           Nog geen cijfers: er liep nog geen campagne.
         </p>
       ) : (
-        <section aria-labelledby="rap-dag" className="paneel overflow-x-auto p-4">
+        <section
+          aria-labelledby="rap-dag"
+          // BUG-284: de tabel kan opzij schuiven; met tabIndex kan dat ook met het toetsenbord.
+          tabIndex={0}
+          className="paneel overflow-x-auto p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
           <h2 id="rap-dag" className="text-sectietitel mb-2">
             Per dag
           </h2>
