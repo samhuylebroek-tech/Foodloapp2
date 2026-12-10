@@ -254,6 +254,18 @@ const gevallen = [
     "voorstel 0033 (M10-B): likes alleen eigen zetten/wissen, alleen op openbaar en niet eigen recept, niemand ziet wie, telling alleen als totaal (< 5 = 'minder dan 5'), geen telling bij open melding/afgewezen/verwijderd, account weg = like weg, heen+terug+heen",
   ],
   [
+    "likes-populair-0035.mjs",
+    null,
+    0,
+    "voorstel 0035 (M10-D): Populair alleen openbaar + goedgekeurd + zonder open melding, pas vanaf 5 likes, alleen id en totaal (nooit wie), anoniem dicht, begrensd, heen+terug+heen",
+  ],
+  [
+    "wie-kookt-0034.mjs",
+    null,
+    0,
+    "voorstel 0034 (M10-D): wie kookt per maaltijd — alleen een lid van hetzelfde gezin, kiezen én wissen volgt de gezinsrol (planner_edit), kijker en buitenstaander tegengehouden, ook bij aanmaken en verhuizen, lid weg = kok leeg, heen+terug+heen",
+  ],
+  [
     "definer-negatief-e03.mjs",
     null,
     0,
