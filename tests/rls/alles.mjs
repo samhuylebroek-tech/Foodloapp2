@@ -299,19 +299,25 @@ const gevallen = [
     "migratie-repetitie.mjs",
     null,
     0,
-    "M5: bundels staging-go, staging-aanbevolen, volledig, alle — up, controles, down = beginstand, opnieuw up, RLS-tests",
+    "M5 + M10-E: bundels staging-go, staging-aanbevolen, volledig, alle, volledige-reeks (0001 … 0036, botsing stores opgelost) — up, controles, down = beginstand, opnieuw up, RLS-tests",
   ],
   [
     "../staging/staging-migratie.mjs",
     null,
     0,
-    "M7: staging-script 0009/0010/0027 tegen een nep-Management API (weigeringen, droog, heen-terug-heen)",
+    "M7 + M10-E: staging-script 0009/0010/0027 en --bundel volledige-reeks tegen een nep-Management API (weigeringen, bevestiging, productie-adres, droog, heen-terug-heen)",
   ],
   [
     "../staging/staging-opbouwen.mjs",
     null,
     0,
     "M8: --opbouwen op een leeg nep-Supabase-project (volgorde, basiscontroles, bundel, weigering bij niet leeg, stop bij fout)",
+  ],
+  [
+    "../staging/schema-vergelijk.mjs",
+    null,
+    0,
+    "M10-E: schemavergelijking dump ↔ repo (echte pg_dump- en supabase-opmaak, PGlite-dumps, 9 soorten afwijkingen gevonden, --met 0032, geen bodies/gegevens getoond)",
   ],
   ["verwijder-gezinseigenaar.mjs", null, 0, "verslag BUG-110/025 (rapporteert, faalt niet)"],
 ];

@@ -304,3 +304,137 @@ export function basisControles(verwachteTabellen) {
     },
   ];
 }
+
+// ---------------------------------------------------------------------------------------------
+// M10-E — De volledige reeks voorstellen (0001 … laatste) als tweede bundel. Standaard droog;
+// echt uitvoeren vraagt --uitvoeren én --bevestig <project-ref> (zelfde ref nog eens typen).
+// ---------------------------------------------------------------------------------------------
+
+export const BUNDELS = ["staging-go", "volledige-reeks"];
+
+/**
+ * Bestandsnamen (zonder .up.sql/.down.sql) van een bundel, in volgorde van uitvoeren.
+ * volledige-reeks = elk voorstel in docs/foodloapp-v2/migratie-voorstel, op nummer (0003 vóór 0003b),
+ * behalve de basislijn 0002a (die hoort bij het opbouwen van een leeg project).
+ */
+export function bundelBestanden(naam, repo) {
+  if (naam === "staging-go") return [...BUNDEL_STAGING_GO];
+  if (naam !== "volledige-reeks") throw new Error(`Onbekende bundel: ${naam}`);
+  const map = path.join(repo, "docs/foodloapp-v2/migratie-voorstel");
+  const namen = readdirSync(map)
+    .map((f) => /^((\d{4}[a-z]?)_[a-z0-9_]+)\.up\.sql$/.exec(f))
+    .filter((m) => m && m[2] !== "0002a")
+    .map((m) => m[1])
+    .sort();
+  for (const n of namen)
+    if (!existsSync(path.join(map, `${n}.down.sql`)))
+      throw new Error(`Voorstel ${n} heeft geen .down.sql (geen terugdraaiplan)`);
+  return namen;
+}
+
+/** Vereisten vóór de volledige reeks: basisschema aanwezig, geen enkel voorstel al uitgevoerd. */
+export const VEREIST_VOLLEDIG_SQL = `SELECT
+  to_regclass('public.groups') IS NOT NULL AS groups,
+  to_regclass('public.meal_plan') IS NOT NULL AS meal_plan,
+  to_regclass('public.recipes') IS NOT NULL AS recipes,
+  to_regclass('public.shopping_items') IS NOT NULL AS shopping_items,
+  to_regclass('public.loyalty_stores') IS NOT NULL AS loyalty_stores,
+  EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public'
+    AND table_name = 'group_members' AND column_name = 'status') AS group_members_status,
+  to_regclass('public.shopping_templates') IS NULL AND to_regclass('public.stores') IS NULL
+    AND to_regclass('public.creators') IS NULL AND to_regclass('public.persoonlijke_voeding') IS NULL
+    AND to_regclass('public.recept_likes') IS NULL AS nog_niet_uitgevoerd`;
+
+/** Generieke controles na de volledige reeks (geen tabellen hard gecodeerd behalve de kern). */
+export const CONTROLES_VOLLEDIG = [
+  {
+    naam: "RLS staat aan op elke tabel in public",
+    sql: `SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = 'public' AND c.relkind IN ('r','p') AND NOT c.relrowsecurity`,
+    ok: (rijen) => rijen.length === 0,
+  },
+  {
+    naam: "Elke SECURITY DEFINER-functie in public heeft een vaste search_path",
+    sql: `SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE n.nspname = 'public' AND p.prosecdef
+        AND NOT coalesce(array_to_string(p.proconfig, ','), '') ~ 'search_path='`,
+    ok: (rijen) => rijen.length === 0,
+  },
+  {
+    naam: "Geen schrijf-policy voor anon/public op een tabel uit de voorstellen",
+    sql: `SELECT tablename, policyname FROM pg_policies WHERE schemaname = 'public'
+      AND tablename IN ('stores','shopping_templates','shopping_template_items','product_voorkeuren',
+        'creators','persoonlijke_voeding','huishouden_leden','lid_voeding','partners','recept_likes',
+        'prijs_waarnemingen','restjes','toestemmingen')
+      AND ('anon' = ANY(roles) OR 'public' = ANY(roles)) AND cmd <> 'SELECT'`,
+    ok: (rijen) => rijen.length === 0,
+  },
+  {
+    naam: "stores komt alleen uit 0029 (gezin weg = winkel blijft; één updated_at-trigger)",
+    sql: `SELECT
+      (SELECT confdeltype FROM pg_constraint WHERE conrelid = 'public.stores'::regclass
+        AND contype = 'f' AND conname LIKE '%group_id%') AS gezin_weg,
+      (SELECT count(*)::int FROM pg_trigger WHERE tgrelid = 'public.stores'::regclass
+        AND NOT tgisinternal) AS triggers`,
+    ok: (rijen) => rijen.length === 1 && rijen[0].gezin_weg === "n" && rijen[0].triggers === 1,
+  },
+  {
+    naam: "Gezinsfuncties van de app bestaan (zoek_gebruiker, nodig_gezinslid, accepteer_gezin)",
+    sql: `SELECT DISTINCT proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE n.nspname = 'public' AND proname IN ('zoek_gebruiker','nodig_gezinslid','accepteer_gezin')`,
+    ok: (rijen) => rijen.length === 3,
+  },
+];
+
+/**
+ * Bewuste resten na de downs van de volledige reeks (staan in de .down-bestanden zelf uitgelegd).
+ * Alles wat niet onder deze regels valt, moet exact terug naar de beginstand.
+ */
+export const BEWUSTE_RESTEN = {
+  "staging-go": [],
+  "volledige-reeks": [
+    {
+      regel: /^enum \| public\.admin_role \| finance$/,
+      reden: "0002.down: PostgreSQL kan een enumwaarde niet weghalen",
+    },
+    {
+      regel: /^rel \| public \| admin_audit_log \|/,
+      reden: "0022.down laat de ingetrokken schrijfrechten op het auditlog ingetrokken (veiliger)",
+    },
+  ],
+};
+
+/** Projectnamen die op productie wijzen, ook als er "staging" in staat. */
+export function controleerGeenProductieNaam(naam) {
+  if (typeof naam === "string" && /(prod|productie|production|live)/i.test(naam))
+    return `Geweigerd: de projectnaam lijkt op productie ("prod", "live" …). Gebruik een apart project met alleen "staging" in de naam.`;
+  return null;
+}
+
+/**
+ * Weigert een ref die in een databank- of Supabase-adres uit de omgeving staat (die adressen wijzen
+ * naar de app zelf, dus naar productie). De waarden worden alleen vergeleken, nooit getoond.
+ */
+export function controleerGeenProductieUrl(ref, env) {
+  const namen = [
+    "SUPABASE_URL",
+    "VITE_SUPABASE_URL",
+    "SUPABASE_DB_URL",
+    "DATABASE_URL",
+    "SUPABASE_PROJECT_ID",
+    "VITE_SUPABASE_PROJECT_ID",
+  ];
+  for (const n of namen) {
+    const w = String(env?.[n] ?? "");
+    if (ref && w.includes(ref))
+      return `Geweigerd: deze ref staat in ${n} van je omgeving (het adres van de app zelf = productie).`;
+  }
+  return null;
+}
+
+/** De bevestiging: dezelfde ref nog eens, met --bevestig. */
+export function controleerBevestiging(ref, bevestig) {
+  if (bevestig !== ref)
+    return `Geweigerd: de volledige reeks echt uitvoeren vraagt --bevestig <project-ref> (dezelfde ref nog eens). Zonder bevestiging gebeurt niets.`;
+  return null;
+}
