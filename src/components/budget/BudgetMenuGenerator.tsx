@@ -8,11 +8,14 @@
  * - Per winkel: alleen een "goedkoopste" als elke winkel genoeg eigen prijzen heeft.
  */
 import { useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Check, Minus, Plus, Sparkles } from "lucide-react";
+import { CalendarPlus, Check, Loader2, Minus, Plus, Sparkles } from "lucide-react";
+import { toast } from "sonner";
 import { PrijsLabelPil } from "@/components/prijzen/PrijsLabel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useAuth } from "@/hooks/useAuth";
 import { useBudgetKandidaten } from "@/hooks/useBudgetKandidaten";
 import { euro, leesBedrag, SCHATTING, type PrijsBron } from "@/lib/budget";
 import { samengesteldeBron } from "@/lib/prijzen/bronnen";
@@ -25,7 +28,9 @@ import {
   type BudgetPer,
   type WinkelBron,
 } from "@/lib/prijzen/budgetmenu";
+import { plusDag, zetBudgetmenuInWeek } from "@/lib/prijzen/budgetmenu-plannen";
 import { besteEigenPrijs, eigenBron, type EigenPrijs } from "@/lib/prijzen/eigen";
+import { lokaleDatum } from "@/lib/tijd";
 import { winkelsMetPrijzen } from "@/lib/prijzen/vergelijk";
 
 const DAGEN_KEUZE = [3, 5, 7] as const;
@@ -52,6 +57,10 @@ export function BudgetMenuGenerator({
   const [personen, setPersonen] = useState(2);
   const [fout, setFout] = useState<string | null>(null);
   const [vraag, setVraag] = useState<Vraag | null>(null);
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  /** M10-B: "Zet dit menu in mijn weekmenu" — bezig, en de uitkomst (met terugzetten). */
+  const [plannen, setPlannen] = useState<"vraag" | "bezig" | { tekst: string } | null>(null);
 
   function maak(e: React.FormEvent) {
     e.preventDefault();
@@ -61,6 +70,7 @@ export function BudgetMenuGenerator({
       return;
     }
     setFout(null);
+    setPlannen(null);
     setVraag({ weekEur: naarWeekbudget(bedrag, per, { dagen, personen }), dagen, personen });
   }
 
@@ -98,6 +108,50 @@ export function BudgetMenuGenerator({
   }, [k.kandidaten, eigenPrijzen, winkels.join("|"), bronNaam, JSON.stringify(opties)]);
 
   const uitsplitsing = vraag ? budgetUitsplitsing(vraag.weekEur, vraag) : null;
+
+  async function zetInWeek() {
+    if (!user || !menu || !vraag) return;
+    setPlannen("bezig");
+    try {
+      const r = await zetBudgetmenuInWeek({
+        userId: user.id,
+        recepten: menu.keuzes.map((c) => ({
+          id: c.recept.id,
+          title: c.recept.title,
+          bron: c.recept.bron === "catalogus" ? "catalogus" : "eigen",
+        })),
+        vanaf: plusDag(lokaleDatum(), 1),
+        personen: vraag.personen,
+      });
+      void qc.invalidateQueries({ queryKey: ["meal_plan"] });
+      void qc.invalidateQueries({ queryKey: ["shopping"] });
+      if (r.nieuw) {
+        void qc.invalidateQueries({ queryKey: ["planner-recepten"] });
+        void qc.invalidateQueries({ queryKey: ["recipes"] });
+      }
+      setPlannen({ tekst: r.tekst });
+      if (!r.gepland.length) return;
+      toast.success(r.tekst, {
+        duration: 15_000,
+        action: {
+          label: "Ongedaan maken",
+          onClick: () =>
+            void r
+              .herstel()
+              .then(() => {
+                void qc.invalidateQueries();
+                setPlannen({
+                  tekst: "Teruggezet: je weekmenu en je lijst staan weer zoals ervoor.",
+                });
+              })
+              .catch(() => toast.error("Terugzetten lukte niet helemaal. Kijk je weekmenu na.")),
+        },
+      });
+    } catch {
+      setPlannen(null);
+      toast.error("Inplannen lukte niet. Er is niets veranderd. Probeer opnieuw.");
+    }
+  }
 
   return (
     <section aria-labelledby="budgetmenu" className="paneel space-y-4 p-4">
@@ -325,6 +379,43 @@ export function BudgetMenuGenerator({
                   Minder overschot: {menu.hergebruik.join(", ")} gebruik je in meer dan één gerecht.
                 </p>
               ) : null}
+              <section
+                aria-labelledby="budgetmenu-plannen"
+                className="paneel space-y-2 p-4"
+                data-testid="budgetmenu-plannen"
+              >
+                <h3 id="budgetmenu-plannen" className="text-lg font-semibold">
+                  Zet dit menu in je weekmenu
+                </h3>
+                {plannen && typeof plannen === "object" ? (
+                  <p role="status" className="text-base" data-testid="budgetmenu-gepland">
+                    {plannen.tekst}
+                  </p>
+                ) : (
+                  <>
+                    <p className="text-base">
+                      Vanaf morgen, elke avond één gerecht. Staat er op een avond al iets, dan slaat
+                      Foodlo die avond over. Recepten uit de Foodlo-keuken komen eerst in je
+                      kookboek (bron: Foodlo-keuken).
+                    </p>
+                    <Button
+                      type="button"
+                      className="h-auto min-h-12 w-full whitespace-normal py-2 text-base sm:w-auto"
+                      disabled={!user || plannen === "bezig"}
+                      onClick={() => void zetInWeek()}
+                    >
+                      {plannen === "bezig" ? (
+                        <Loader2 className="size-5 animate-spin" aria-hidden />
+                      ) : (
+                        <CalendarPlus className="size-5" aria-hidden />
+                      )}
+                      {plannen === "bezig"
+                        ? "Bezig met inplannen…"
+                        : "Zet dit menu in mijn weekmenu"}
+                    </Button>
+                  </>
+                )}
+              </section>
             </>
           ) : null}
 
