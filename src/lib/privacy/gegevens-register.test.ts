@@ -6,10 +6,10 @@ import { bestaatNiet, ruimCommunityFotosOp, ruimRegisterOp } from "@/lib/account
 
 const MAP = path.resolve(import.meta.dirname, "../../../docs/foodloapp-v2/migratie-voorstel");
 const voorstellen = readdirSync(MAP)
-  .filter((b) => /^00(0[89]|[123]\d)_.*\.up\.sql$/.test(b))
+  .filter((b) => /^00(0[189]|[123]\d)_.*\.up\.sql$/.test(b))
   .map((b) => readFileSync(path.join(MAP, b), "utf8"));
 
-describe("gegevensregister: volledig voor de migratievoorstellen 0008–0030", () => {
+describe("gegevensregister: volledig voor de migratievoorstellen 0001 en 0008–0039", () => {
   it("elke nieuwe tabel staat in het register of is bewust niet persoonlijk", () => {
     const tabellen = new Set<string>();
     for (const sql of voorstellen)

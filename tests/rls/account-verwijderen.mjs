@@ -28,6 +28,9 @@ const HIER = path.dirname(fileURLToPath(import.meta.url));
 const MAP = path.resolve(HIER, "../../docs/foodloapp-v2/migratie-voorstel");
 const VOORSTELLEN = [
   "0002a_",
+  // M10-E: 0001 (sjablonen, productvoorkeuren) hoort er ook bij, want 0036 (hieronder, vanaf 0008)
+  // koppelt die aan de winkels van 0029.
+  "0001_",
   "0002_",
   "0004_",
   "0006_",

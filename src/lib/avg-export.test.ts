@@ -185,6 +185,8 @@ describe("AVG-export (BUG-026/103)", () => {
             // M1 (0027): koppelingen aan jou of door jou voorgesteld.
             "account_id",
             "voorgesteld_door",
+            // M10-E (0001): wat jij afvinkte op een lijst.
+            "checked_by",
           ].includes(k) &&
             v === IK) ||
           // Rijen die horen bij eigen rijen (eigen gezinsleden, makerprofiel, verzamelingen).

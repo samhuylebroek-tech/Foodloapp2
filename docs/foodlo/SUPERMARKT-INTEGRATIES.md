@@ -301,8 +301,11 @@ Hieronder wat **Foodlo** per winkel doet, en wat wacht.
   het contract, **niet** dat een echte winkel zo antwoordt.
 - Catalogusmodel: `supermarkt/catalogus-model.ts` (zie FUNCTIEMATRIX 4A).
 
-### 8.4 Botsing voorstel 0001 en 0029 op `stores` (gedocumenteerd, niet opgelost)
-Beide voorstellen maken `public.stores` aan. 0029 (winkels) vervangt het `stores`-deel van 0001, en de app gebruikt
-0029. **Voer nooit beide uit.** 0001 is alleen nog nuttig voor sjablonen en productvoorkeuren, en moet daarvoor eerst
-opgesplitst worden (een nieuw voorstel zonder `stores`, verwijzend naar de 0029-tabel), met een PGlite-test. In M10-C
-is dat **niet** gedaan; er is geen voorstel 0034 gemaakt (werkregister C-09).
+### 8.4 Botsing voorstel 0001 en 0029 op `stores` — OPGELOST in M10-E (alleen voorstel, niet uitgevoerd)
+Vroeger maakten 0001 en 0029 allebei `public.stores` aan. In volgorde uitgevoerd gaf dat een mengvorm (gezin weg =
+winkels weg via 0001, twee updated_at-triggers) en `0029.down` liep vast op de verwijzingen van 0001.
+Nu: **0029 is de enige eigenaar van `stores`**; 0001 bevat alleen sjablonen, productvoorkeuren en extra velden op een
+boodschap; het nieuwe voorstel **0036_boodschappen_winkelkoppeling** legt na 0029 de `store_id`-verwijzingen en
+`kleur`/`loyalty_store_slug`. 0001.down wist `stores` niet meer. Bewijs: `tests/rls/migratie-repetitie.mjs --bundel
+volledige-reeks` (0001 … 0036 heen, terug, opnieuw heen op PGlite; exit 0). Volgorde en risico's:
+`docs/foodloapp-v2/migratie-voorstel/VOLGORDE.md`.

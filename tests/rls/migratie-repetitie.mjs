@@ -17,6 +17,7 @@
  *   staging-aanbevolen 0009, 0010, 0026, 0027, 0028    (0026/0028: nog geen akkoord)
  *   volledig          0008 … laatste                   (alles wat sinds de marathon voorgesteld is)
  *   alle-voorstellen  0002, 0004, 0006, 0007, 0008 … laatste (ook de oudere voorstellen)
+ *   volledige-reeks   0001, 0002, 0003, 0003b, 0004, 0006 … laatste (M10-E: alles in volgorde, incl. 0036)
  *
  *   PGLITE_DIR=<map> node tests/rls/migratie-repetitie.mjs [--bundel staging-go] [--snel]
  * --snel slaat stap 5 over. Exitcode 0 = alles zoals verwacht; 1 = afwijking; 2 = opbouw mislukt.
@@ -37,8 +38,14 @@ const bestand = (nr, soort) => {
   if (!b) throw new Error(`Voorstel ${nr} (${soort}) ontbreekt`);
   return b;
 };
+// 0036 legt de winkelkoppelingen tussen 0001 en 0029 en vereist 0001: alleen in de volledige reeks.
+const VEREIST_0001 = new Set(["0036"]);
 const vanaf0008 = BESTANDEN.map((b) => /^(\d{4})_.*\.up\.sql$/.exec(b)?.[1])
-  .filter((n) => n && Number(n) >= 8)
+  .filter((n) => n && Number(n) >= 8 && !VEREIST_0001.has(n))
+  .sort();
+/** M10-E: elk voorstel, in volgorde (0001 … laatste, met 0003b), behalve de basislijn 0002a. */
+const volledigeReeks = BESTANDEN.map((b) => /^(\d{4}[a-z]?)_.*\.up\.sql$/.exec(b)?.[1])
+  .filter((n) => n && n !== "0002a")
   .sort();
 
 /**
@@ -53,6 +60,10 @@ const REST_0021 = {
 const REST_0022 = {
   schema: /^rel \| public \| admin_audit_log \|/,
   reden: "0022.down laat de ingetrokken schrijfrechten op het auditlog ingetrokken (veiliger)",
+};
+const REST_0001 = {
+  rij: "storage.buckets",
+  reden: "0001.down laat de bucket product-fotos staan (eerst leegmaken via de Storage-API)",
 };
 const REST_0002 = {
   schema: /^enum \| public\.admin_role \| finance$/,
@@ -100,6 +111,18 @@ const BUNDELS = {
       "rls-gezin-privacy.mjs": 0,
     },
     rest: [REST_0021, REST_0022, REST_0002],
+  },
+  // M10-E (DEEL 9): de volledige reeks 0001 … laatste (incl. 0003, 0003b en 0036) in volgorde,
+  // alle downs omgekeerd, opnieuw up. Vroeger liep 0029.down hier vast op `stores` (C-09).
+  "volledige-reeks": {
+    nummers: volledigeReeks,
+    rls: {
+      "rls-recepten.mjs": 0,
+      "rls-gezin.mjs": 0,
+      "rls-beheer.mjs": 0,
+      "rls-gezin-privacy.mjs": 0,
+    },
+    rest: [REST_0001, REST_0021, REST_0022, REST_0002],
   },
 };
 // rls-beheer = 1 en rls-gezin-privacy = 1 zonder 0002/0004: dat zijn bestaande, gekende lekken

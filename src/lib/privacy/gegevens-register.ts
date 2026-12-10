@@ -94,6 +94,15 @@ export const GEGEVENS_REGISTER: readonly RegisterRegel[] = [
     reden: "Toewijzing op de lijst van een ander gezinslid: het product blijft, jouw naam niet.",
   }),
   r("shopping_items", "list_id", "bestaand", { via: viaLijst }),
+  r("shopping_items", "checked_by", "0001", {
+    actie: "anonimiseren",
+    reden: "Afgevinkt op de lijst van een ander gezinslid: het product blijft, jouw naam niet.",
+  }),
+  r("shopping_template_items", "template_id", "0001", {
+    via: { ouder: "shopping_templates", ouderKolom: "user_id" },
+  }),
+  r("shopping_templates", "user_id", "0001"),
+  r("product_voorkeuren", "user_id", "0001"),
   r("shopping_items", "user_id", "bestaand"),
   r("winkel_mandjes", "user_id", "0024"),
   r("shopping_lists", "user_id", "bestaand"),

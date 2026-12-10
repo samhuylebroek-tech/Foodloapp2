@@ -4,22 +4,11 @@
 
 BEGIN;
 
--- 1. Eigen winkels (per persoon of per huishouden), met eigen afdelingsvolgorde.
-CREATE TABLE public.stores (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  group_id uuid REFERENCES public.groups(id) ON DELETE CASCADE,
-  naam text NOT NULL CHECK (char_length(btrim(naam)) BETWEEN 1 AND 60),
-  loyalty_store_slug text REFERENCES public.loyalty_stores(slug) ON DELETE SET NULL,
-  kleur text CHECK (kleur IS NULL OR kleur ~ '^#[0-9a-fA-F]{6}$'),
-  categorie_volgorde text[] NOT NULL DEFAULT '{}'
-    CHECK (cardinality(categorie_volgorde) <= 30),
-  positie integer NOT NULL DEFAULT 0,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
-);
-CREATE INDEX stores_user_idx ON public.stores (user_id);
-CREATE INDEX stores_group_idx ON public.stores (group_id) WHERE group_id IS NOT NULL;
+-- 1. Eigen winkels: VERHUISD (M10-E, C-09). De tabel `stores` hoort bij voorstel 0029 (winkels);
+--    de koppelingen naar een winkel (store_id op boodschappen, sjabloonregels, productvoorkeuren,
+--    geschiedenis) plus `kleur` en `loyalty_store_slug` op stores staan in voorstel 0036, dat na 0029
+--    loopt. Zo maakt geen enkel voorstel `stores` twee keer aan en draait de reeks 0001 … 0036 in
+--    volgorde heen en terug (tests/rls/migratie-repetitie.mjs, bundel volledige-reeks).
 
 -- 2. Boodschappen-sjablonen ("Weekend", "Barbecue", "Basis") met regels.
 CREATE TABLE public.shopping_templates (
@@ -42,7 +31,6 @@ CREATE TABLE public.shopping_template_items (
   unit text NOT NULL DEFAULT '' CHECK (char_length(unit) <= 20),
   merk text CHECK (merk IS NULL OR char_length(merk) <= 80),
   variant text CHECK (variant IS NULL OR char_length(variant) <= 80),
-  store_id uuid REFERENCES public.stores(id) ON DELETE SET NULL,
   positie integer NOT NULL DEFAULT 0
 );
 CREATE INDEX shopping_template_items_template_idx ON public.shopping_template_items (template_id);
@@ -52,14 +40,11 @@ ALTER TABLE public.shopping_items
   ADD COLUMN merk text CHECK (merk IS NULL OR char_length(merk) <= 80),
   ADD COLUMN variant text CHECK (variant IS NULL OR char_length(variant) <= 80),
   ADD COLUMN photo_path text CHECK (photo_path IS NULL OR char_length(photo_path) <= 300),
-  ADD COLUMN store_id uuid REFERENCES public.stores(id) ON DELETE SET NULL,
   ADD COLUMN checked_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   ADD COLUMN checked_at timestamptz;
-CREATE INDEX shopping_items_store_idx ON public.shopping_items (store_id) WHERE store_id IS NOT NULL;
 
 ALTER TABLE public.shopping_history
-  ADD COLUMN merk text CHECK (merk IS NULL OR char_length(merk) <= 80),
-  ADD COLUMN store_id uuid REFERENCES public.stores(id) ON DELETE SET NULL;
+  ADD COLUMN merk text CHECK (merk IS NULL OR char_length(merk) <= 80);
 
 -- 4. Onthouden voorkeur per product ("onze melk = halfvolle van merk X, bij winkel Y").
 CREATE TABLE public.product_voorkeuren (
@@ -68,31 +53,21 @@ CREATE TABLE public.product_voorkeuren (
   merk text CHECK (merk IS NULL OR char_length(merk) <= 80),
   variant text CHECK (variant IS NULL OR char_length(variant) <= 80),
   photo_path text CHECK (photo_path IS NULL OR char_length(photo_path) <= 300),
-  store_id uuid REFERENCES public.stores(id) ON DELETE SET NULL,
   updated_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, product_sleutel)
 );
 
 -- 5. Rechten: zelfde model als shopping_lists (eigenaar, of lid van het huishouden).
-ALTER TABLE public.stores ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.shopping_templates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.shopping_template_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.product_voorkeuren ENABLE ROW LEVEL SECURITY;
 
-REVOKE ALL ON public.stores, public.shopping_templates, public.shopping_template_items,
+REVOKE ALL ON public.shopping_templates, public.shopping_template_items,
   public.product_voorkeuren FROM anon;
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.stores, public.shopping_templates,
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.shopping_templates,
   public.shopping_template_items, public.product_voorkeuren TO authenticated;
-GRANT ALL ON public.stores, public.shopping_templates, public.shopping_template_items,
+GRANT ALL ON public.shopping_templates, public.shopping_template_items,
   public.product_voorkeuren TO service_role;
-
-CREATE POLICY stores_eigen ON public.stores FOR ALL TO authenticated
-  USING (user_id = (SELECT auth.uid()))
-  WITH CHECK (user_id = (SELECT auth.uid())
-    AND (group_id IS NULL OR public.in_groep((SELECT auth.uid()), group_id)));
-CREATE POLICY stores_gezin ON public.stores FOR ALL TO authenticated
-  USING (group_id IS NOT NULL AND public.in_groep((SELECT auth.uid()), group_id))
-  WITH CHECK (group_id IS NOT NULL AND public.in_groep((SELECT auth.uid()), group_id));
 
 CREATE POLICY templates_eigen ON public.shopping_templates FOR ALL TO authenticated
   USING (user_id = (SELECT auth.uid()))
@@ -113,8 +88,6 @@ CREATE POLICY voorkeuren_eigen ON public.product_voorkeuren FOR ALL TO authentic
   WITH CHECK (user_id = (SELECT auth.uid()));
 
 -- updated_at bijhouden (functie bestaat al voor shopping_lists).
-CREATE TRIGGER stores_updated_at BEFORE UPDATE ON public.stores
-  FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
 CREATE TRIGGER shopping_templates_updated_at BEFORE UPDATE ON public.shopping_templates
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
 
