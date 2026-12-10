@@ -17,6 +17,7 @@ import {
   test,
   zetKlok,
 } from "./helpers";
+import { m10bBeeld, m10bThema } from "./m10b-beeld";
 
 test.describe.configure({ timeout: 120_000 });
 
@@ -39,6 +40,7 @@ async function eigenPlannen() {
 
 test.beforeEach(async ({ page }) => {
   await resetDemo();
+  await m10bThema(page);
   await meldAan(page);
   await zetKlok(page, 14);
 });
@@ -89,6 +91,7 @@ test("budgetmenu → weekmenu: kopie in je kookboek, bezette avond overgeslagen,
   const status = plan.getByTestId("budgetmenu-gepland");
   await expect(status).toContainText("3 gerechten staan in je weekmenu");
   await expect(status).toContainText("1 avond was al gepland en bleef zoals ze was");
+  await m10bBeeld(page, "m10b-budgetmenu-gepland", plan);
 
   await expect.poll(async () => (await eigenPlannen()).length).toBe(voorPlannen.length + 3);
   const na = await eigenPlannen();

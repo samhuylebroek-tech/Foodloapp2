@@ -7,12 +7,14 @@
  * Bewijst het gedrag in Chromium met nagebootste API's; geen echt toestel, geen echte microfoon.
  */
 import { axeErnstig, expect, meldAan, resetDemo, test } from "./helpers";
+import { m10bBeeld, m10bThema } from "./m10b-beeld";
 
 const STOOFVLEES = "/recepten/aaaaaaaa-0000-4000-8000-000000000001";
 const TIP = "Tip: zet de automatische schermvergrendeling even uit tijdens het koken.";
 
 test.beforeEach(async ({ page }) => {
   await resetDemo();
+  await m10bThema(page);
   await meldAan(page);
 });
 
@@ -87,6 +89,7 @@ test("zonder Wake Lock en zonder spraak: nette tip, koken met knoppen werkt", as
   });
   await begin(page, async () => {
     await expect(page.getByText(TIP)).toBeVisible();
+    await m10bBeeld(page, "m10b-kookstand-tip", page.getByText(TIP).locator(".."));
   });
   // Geen spraakknop zonder spraakherkenning; de knoppen blijven.
   await expect(page.getByTestId("kookstand-spraak")).toHaveCount(0);

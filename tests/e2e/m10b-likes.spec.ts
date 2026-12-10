@@ -19,6 +19,7 @@ import {
   storing,
   test,
 } from "./helpers";
+import { m10bBeeld, m10bThema } from "./m10b-beeld";
 
 test.describe.configure({ timeout: 120_000 });
 
@@ -29,6 +30,7 @@ const likes = async () =>
 
 test.beforeEach(async ({ page }) => {
   await resetDemo();
+  await m10bThema(page);
   await meldAan(page);
 });
 
@@ -95,6 +97,7 @@ test("vanaf 5 likes het getal; open melding → geen knop en geen telling", asyn
   await expect(blok).toContainText("6 mensen vinden dit leuk", { timeout: 30_000 });
   await blok.getByRole("button", { name: "Vind ik leuk" }).click();
   await expect(blok).toContainText("7 mensen vinden dit leuk");
+  await m10bBeeld(page, "m10b-vind-ik-leuk", blok.locator(".."));
 
   await seedDb({
     content_meldingen: [

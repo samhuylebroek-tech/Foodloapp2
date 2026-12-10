@@ -27,6 +27,7 @@ import {
   ZONDAG,
   type R,
 } from "./planner-scenario";
+import { m10bBeeld, m10bThema } from "./m10b-beeld";
 
 test.describe.configure({ timeout: 180_000 });
 
@@ -63,6 +64,7 @@ test.beforeEach(async ({ page }) => {
   await resetDemo();
   await alleenDeze(RECEPTEN);
   await page.clock.setFixedTime(ZONDAG);
+  await m10bThema(page);
   await meldAan(page);
 });
 
@@ -83,6 +85,7 @@ test("onhaalbaar budget: Foodlo zegt eerlijk dat het niet lukt, met het goedkoop
   await expect(grens).toContainText("lukt het niet");
   await expect(grens).toContainText(/nog ≈ €\s[\d,]+ te veel/);
   await expect(grens).toContainText("Allergieën en dieet versoepelt Foodlo nooit");
+  await m10bBeeld(page, "m10b-budgetgrens", grens);
   const na = await weekkost(page);
   expect(na).toBeLessThanOrEqual(voor);
   // Even veel dagen gevuld: de grens maakt geen gaten.
@@ -168,6 +171,7 @@ test("één wissel ongedaan maken: 'Zet terug' brengt het vorige gerecht terug",
       gewisseld = true;
       const na = await titel(kaart);
       expect(na).not.toBe(voor);
+      await m10bBeeld(page, "m10b-zet-terug", kaart);
       await kaart.getByRole("button", { name: /^Zet de wissel terug voor/ }).click();
       await expect(kaart.locator("[data-titel]")).toHaveText(voor);
       await expect(kaart.getByRole("status").first()).toContainText("Teruggezet");
