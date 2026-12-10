@@ -146,3 +146,23 @@ moet goedkeuren.
 | G-c | Betaalprovider, btw, KYC | makerabonnement, premium, uitbetalingen |
 | G-d | AI-sleutel voor staging | taalmodel, foto → recept |
 | G-e | Echte toestellen, schermlezer | DEEL 8 |
+
+## 6. Stand na M10-C (10 dec 2026, branch `claude/sleepy-euler-eghoc3`)
+Bewijs = de genoemde tests tegen de nep-Supabase/PGlite. Niets hiervan bewijst een echte winkel of productie.
+
+| ID | Nieuwe status | Wat er nu is | Bewijs | Wat nog open is |
+|---|---|---|---|---|
+| D-01 (P0) | **A** | Systeemlabel `foodlo.gesponsord.v1.*` in de tags van de kopie; label + partner in de deeltekst en het deelvenster; nooit van invloed op allergie/dieet/soort | sponsor-herkomst.test (10), m10-gesponsord-kopie.spec (telefoon + desktop; mobiel-390 neemt die spec niet mee) | Productie pas na 0011/0022 (H) |
+| E-03 (P0) | **B** | 80 SECURITY DEFINER-functies geïnventariseerd; 263 aanvallen als anon/vreemde/lid; vingerafdruk van 23 tabellen ongewijzigd | `tests/rls/definer-negatief-e03.mjs` (16/16), alles.mjs 50/50 | BUG-266: enkele "orakel"-functies zeggen ja/nee over andermans gegevens (laag, aanvaard tot beslissing) |
+| C-01 | **B** | `catalogus-model.ts`: merk, huismerk, verpakking, prijs per eenheid, promotie, allergenen, voeding, alternatieven, winkel/regio, bron, laatste controle; actueel/oud/richt/eigen/schatting/onbekend | catalogus-model.test (6) | Geen echte productbron (G) |
+| C-02 | **B** | `kiesVerpakking`, `alternatievenVoor`, `matchTotaal`; 300 g tomaten, 1 l melk, 250 g kip, 2 uien | matching-m10.test (13); BUG-268 opgelost | Echte verpakkingen per winkel (G) |
+| C-03 | **B** | Zelfde menu per winkel met eigen prijzen | budgetmenu.test, scenario-11 | Prijzen op het account pas na 0030 |
+| C-04 | **A** | Budget per week/dag/maaltijd/persoon; menu binnen een harde grens; "lukt niet" met het bedrag te veel; allergie/dieet eerst; hergebruik van ingrediënten; voorraad telt | budgetmenu.test (13), scenario-11 op telefoon/desktop/mobiel-390 (6/6) | De planner-engine zelf kent de grens nog niet (alleen /budget) |
+| C-05 | **B** | `goedkoopsteMenuPerWinkel`: winnaar alleen bij ≥ 70 % eigen prijzen per winkel, volledige menu's, nooit test naast echt | budgetmenu.test | Echte winkelprijzen (G) |
+| C-06 | **A** | `/vergelijken`: alles bij één, voorkeur, goedkoopste, per product, per afdeling; levering "onbekend" i.p.v. € 0; "minimum niet gehaald" | winkel-strategie.test (4), scenario-12 (9/9 over 3 projecten) | Levering op het account na 0029 |
+| C-07 | **A** | `haalJson`: time-out, 429 + Retry-After, fouten, max. 50 producten, logboek zonder persoonsgegevens | contract-server.test (echte lokale HTTP-server) | Echte partner (G) |
+| C-08 | **A / C** | Jumbo-waarschuwing "Nederlandse webshop" | winkels.test, scenario-12 | Zoek-URL's per winkel nog niet nagekeken (`zoekNagekeken: false`) |
+| C-09 | **E** | Botsing 0001/0029 op `stores` beschreven in SUPERMARKT-INTEGRATIES §8.4; geen nieuw voorstel 0034 gemaakt | — | Opsplitsen in een volgende sessie |
+| C-10 | **B** (ongewijzigd) | — | — | Niet aangepakt in M10-C |
+| C-11 | **B** (ongewijzigd) | — | — | Niet aangepakt in M10-C |
+| C-12 | **A** (klaar, uit) / G | `bestelstatus.ts`: overgangen, `BEVESTIGING_MOGELIJK = false`; "bevestigd" kan niet in deze build | bestelstatus.test, scenario-12 | Echte bevestiging van een winkel (G) |

@@ -258,3 +258,51 @@ levering/afhalen · mandje · checkout · bevestiging naar derden.
 - https://www.retaildetail.be/nl/?p=38630 (Jumbo BE online via NL-webshop) ; https://edicomgroup.com/nl/connectors/jumbo
 - https://www.retaildetail.eu/en/news/food/picnic-approaching-antwerp ; https://www.retaildetail.eu/en/news/food/picnic-closing-belgium-expansion-zeeland-and-pas-de-calais
 - https://openfoodfacts.github.io/open-prices/guides/API/ ; https://data.gouv.fr/en/datasets/open-prices ; https://openvan.camp/en/tools/vanbasket/belgium (secundair) ; https://nlnet.nl/project/OpenPrices/
+
+## 8. Stand in de app na M10-C (10 december 2026)
+Geen nieuw winkelonderzoek in M10-C (geen scraping, geen accounts): §7 blijft de bron voor wat elke winkel aanbiedt.
+Hieronder wat **Foodlo** per winkel doet, en wat wacht.
+
+### 8.1 Status per winkel in Foodlo
+| Winkel | Wat werkt nu in Foodlo | Wacht op |
+|---|---|---|
+| Colruyt / Collect&Go | Lijst kopiëren/delen/afdrukken, webwinkel openen (nieuw tabblad), eigen prijzen, vergelijken, budgetmenu per winkel | Officiële partner (productdata, prijzen, mandje, checkout) — G |
+| Delhaize | Idem | Idem — G |
+| Carrefour | Idem | Idem — G |
+| Albert Heijn | Idem | Idem — G (geen onofficiële app-API's) |
+| Jumbo | Idem, **met waarschuwing**: jumbo.com is de Nederlandse webshop (prijzen/aanbod/levering kunnen anders zijn) | Idem — G |
+| Lidl, Aldi | Eigen prijzen en vergelijken; geen webwinkel-link (geen online boodschappen gevonden) | — |
+| Testwinkel (verzonnen) | Volledige mandjeflow in testmodus, overal "Testprijs (verzonnen)" en kenmerk `TEST-…` | Blijft test |
+
+### 8.2 Mandjeflow (masterplan DEEL 4F) stap voor stap
+| Stap | Stand | Waar | Bewijs |
+|---|---|---|---|
+| 1 weekmenu | Werkt | planner | scenario-01 |
+| 2 lijst | Werkt (automatisch) | `kringloop-db.ts` | scenario-01, kringloop-m9.spec |
+| 3 dubbels samenvoegen | Werkt | `ingredient/behoefte.ts` | behoefte-tests, kringloop-m9.spec |
+| 4 voorraad aftrekken | Werkt (als je je voorraad bijhoudt) | `behoefte.ts`, `voorraad-match.ts` | scenario-07 |
+| 5 winkel kiezen | Werkt | `/mandje`, `LijstOverdragen.tsx` | scenario-03, scenario-12 |
+| 6 producten matchen | Testmodus (verzonnen assortiment) | `matching.ts` | matching.test, matching-m10.test |
+| 7 alternatieven kiezen | Testmodus; logica `alternatievenVoor` klaar | `matching.ts` | matching-m10.test |
+| 8 verpakkingen/aantallen | Testmodus; `kiesVerpakking`, overschot in pakmaat (BUG-268) | `matching.ts`, `mandje.ts` | matching-m10.test |
+| 9 prijzen controleren | Elke prijs met label (test/richt/eigen/oud) | `herkomst.ts`, `PrijsLabel.tsx` | scenario-03 |
+| 10 totaal | Testtotaal, gelabeld | `mandje.tsx` | scenario-03 |
+| 11 mandje controleren | Werkt (testmandje) | `mandje.tsx` | scenario-03 |
+| 12 overdragen via officiële integratie | **G** — geen enkele winkel biedt dit; nu: kopiëren/delen/afdrukken/webwinkel openen | `LijstOverdragen.tsx` | scenario-03, scenario-12 |
+| 13 officiële checkout openen | **G** — alleen de startpagina van de webwinkel | `winkels.ts` | scenario-03 |
+| 14 gebruiker bevestigt zelf | Altijd bij de winkel zelf; Foodlo bestelt en betaalt nooit | — | scenario-03/10 ("nooit besteld") |
+| 15 "bevestigd" pas na echte bevestiging | Onmogelijk in deze build: `BEVESTIGING_MOGELIJK = false` | `bestelstatus.ts` | bestelstatus.test, scenario-12 |
+
+### 8.3 Providerarchitectuur
+- `SupermarktProvider` (lokaal + test) via `kiesSupermarkt()`; adapters via `adapters/contract.ts`.
+- `haalJson` heeft een time-out (8 s standaard), volgt 429 + Retry-After, geeft hooguit 50 producten door en logt
+  alleen `{adapter, uitkomst, status, ms}`: geen zoekterm, geen gebruikers-id, geen persoonsgegevens.
+- Bewijs: `adapters/contract-server.test.ts` tegen een echte lokale HTTP-server (nagebootste partner). Dat bewijst
+  het contract, **niet** dat een echte winkel zo antwoordt.
+- Catalogusmodel: `supermarkt/catalogus-model.ts` (zie FUNCTIEMATRIX 4A).
+
+### 8.4 Botsing voorstel 0001 en 0029 op `stores` (gedocumenteerd, niet opgelost)
+Beide voorstellen maken `public.stores` aan. 0029 (winkels) vervangt het `stores`-deel van 0001, en de app gebruikt
+0029. **Voer nooit beide uit.** 0001 is alleen nog nuttig voor sjablonen en productvoorkeuren, en moet daarvoor eerst
+opgesplitst worden (een nieuw voorstel zonder `stores`, verwijzend naar de 0029-tabel), met een PGlite-test. In M10-C
+is dat **niet** gedaan; er is geen voorstel 0034 gemaakt (werkregister C-09).
