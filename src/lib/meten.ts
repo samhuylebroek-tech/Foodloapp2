@@ -1,5 +1,6 @@
 import { analyseToegestaan } from "@/lib/privacy/toestemmingen";
 import { supabase } from "@/integrations/supabase/client";
+import { schoonFouttekst } from "@/lib/log-schoon";
 
 /**
  * Eén centrale meetlaag voor het Control Center.
@@ -395,9 +396,10 @@ export async function meldFout(opts: {
       user_id: userId,
       soort: opts.soort ?? "runtime",
       feature: opts.feature ?? "",
-      bericht: opts.bericht.slice(0, 500),
-      detail: (opts.detail ?? "").slice(0, 4000),
-      path: pad(opts.path),
+      // M10-E: nooit tokens, sleutels of e-mailadressen in de foutlog (schoonFouttekst).
+      bericht: schoonFouttekst(opts.bericht).slice(0, 500),
+      detail: schoonFouttekst(opts.detail ?? "").slice(0, 4000),
+      path: schoonFouttekst(pad(opts.path)) || null,
       session_id: sessionId,
       ...t,
     });
