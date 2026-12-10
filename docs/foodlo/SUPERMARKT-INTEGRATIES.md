@@ -1,4 +1,4 @@
-# Supermarktintegraties — onderzoek M9 fase A
+# Supermarktintegraties — onderzoek M9 fase A, geactualiseerd in M10-A (§7)
 
 **Datum onderzoek:** 8 december 2026
 **Door:** Claude Code (M9-A), branch `claude/sleepy-euler-eghoc3`
@@ -213,3 +213,48 @@ daar al op voorbereid; een echte partner draait **server-side** met de sleutel o
 
 **Opnieuw controleren vóór bouwen:** elke "onzeker"-regel, de exacte Open Food Facts-limieten, en per winkel of een
 zoeklink publiek en stabiel is. Prijzen, levervoorwaarden en programma's veranderen; dit overzicht veroudert.
+
+## 7. Actualisatie M10-A (10 december 2026)
+**Methode:** opnieuw alleen openbare bronnen via een zoekmachine (samenvattingen van de zoekresultaten; officiële
+pagina's niet allemaal zelf geopend). Geen account, geen sleutel, geen contact met een winkel. Waar niets nieuws
+gevonden werd, blijft §1–§5 gelden. **"Onbekend"** = niet gevonden in openbare bronnen, niet "bestaat niet".
+
+### 7.1 Per winkel — stand 10 december 2026
+Kolommen: officiële API · partnerprogramma · productdata · prijzen · promoties · voorraad · vestigingen ·
+levering/afhalen · mandje · checkout · bevestiging naar derden.
+
+| Winkel | API | Partner­programma | Product­data | Prijzen | Promo's | Voorraad | Vestigingen | Levering / afhalen | Mandje van buitenaf | Checkout | Bevestiging | Wat nieuw is (bron, datum) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Colruyt / Collect&Go | Geen publieke | Onbekend (geen gevonden) | Alleen leverancier → Colruyt via GS1 My Product Manager | Niet voor derden | Niet voor derden | Onbekend | Publiek op de website (geen API gevonden) | Ja: 250+ afhaalpunten (feb. 2026), thuislevering +78 gemeenten (apr. 2026), lockers, onbemand voertuig Leuven (mrt. 2026) | Nee | Alleen eigen webwinkel/app | Nee | RetailDetail 2026-berichten (Collect&Go Wallonië, levering, robots okt. 2026); commerciële scrapers bestaan → **niet toegestaan** |
+| Delhaize (BE) | Geen publieke | Onbekend | EDI voor leveranciers (B2B) | Niet voor derden | SuperPlus-kaart (eigen app) | Onbekend | Publiek op de website | Ja: afhalen (Collect-punten), levering | Nee | Eigen webwinkel | Nee | Online bestellen lag in okt. 2026 tijdelijk stil, sinds 17 okt. 2026 via een alternatief systeem hersteld (tech-insider.org); Click2Cart (SmartCommerce) bij Ahold Delhaize **USA** (apr. 2026) — **niet** voor België bevestigd |
+| Carrefour BE | Geen publieke voor klantmandjes; marketplace (Mirakl) voor verkopers | Onbekend | Onbekend | Niet voor derden | Onbekend | Onbekend | Publiek | Ja: eigen levering, plus Uber Eats/Deliveroo (oudere bronnen) | Nee | Eigen webwinkel | Nee | Zondagsopening alle winkels (RTBF, jan. 2026); niets nieuws over API |
+| Albert Heijn (BE/NL) | Geen publieke (onofficiële app-API's: **niet toegestaan**) | Affiliate: **onzeker** (alleen tussenpersonen) | Onbekend | Niet voor derden | Bonus (eigen app) | Onbekend | Publiek ("winkel zoeken") | Ja: ophalen, bezorgen | **Onzeker**: op ah.nl bestaat een URL-vorm `mijnlijst/add-multiple?p=<product>:<aantal>` (zichtbaar in zoekresultaten). Niet gedocumenteerd voor derden, productnummers zijn AH-intern → **niet bouwen** zonder schriftelijke bevestiging van AH | Eigen webwinkel | Nee | Bestellingen in okt. 2026 ±7 dagen plat na een cyberincident (VRT, tech-insider.org) |
+| Jumbo | Geen publieke; Retail Media (adverteren) | Onbekend | EDI voor leveranciers | Niet voor derden | Eigen app | Onbekend | ±40 winkels in BE | BE-klanten bestellen via de **Nederlandse** webshop (aanbod/prijzen kunnen afwijken); Belgische webshop aangekondigd, datum onbekend | Nee | Eigen webwinkel (NL) | Nee | RetailDetail BE (datum artikel onbekend) |
+| Lidl (BE) | Geen | Onbekend | Onbekend | Niet voor derden | Lidl Plus (eigen app) | Onbekend | Publiek | **Geen online boodschappen gevonden** (alleen non-food webshop, zelfscannen met de app) | Nee | — | — | Zelfscan-app in BE (RetailDetail) |
+| Aldi (BE) | Geen | Onbekend | Onbekend | Niet voor derden | Folder | Onbekend | Publiek; 3 nieuwe winkels op ex-Cora-sites (zomer 2026) | **Geen online boodschappen gevonden** | Nee | — | — | RetailDetail 2026 |
+| Picnic | Geen officiële (onofficiële wrapper: **niet toegestaan**) | Onbekend | — | — | — | — | — | NL/DE/FR; **geen Belgische lancering gevonden** (alleen uitbreiding tot Roosendaal/Bergen op Zoom) | Nee | — | — | RetailDetail |
+| Spar / Okay / Intermarché / Cora | Niets gevonden | Onbekend | — | — | — | — | — | Okay: soms Collect&Go-afhaalpunt; Cora: winkels gesloten/overgenomen (Aldi op 3 sites) | Nee | — | — | — |
+| Open Prices (OFF) | **Ja**, open API (`prices.openfoodfacts.org/api/docs`, testomgeving `prices.openfoodfacts.net`) | — | — | Door gebruikers gemeld, met datum/plaats/bewijs | — | — | — | — | — | — | — | Dekking BE **dun en onbekend** (een externe site toont Belgische prijzen uit één bron, jan. 2026); ODbL 1.0, bewijsfoto's CC-BY-SA 4.0 |
+
+### 7.2 Wat dit verandert voor Foodlo
+- **Niets aan de conclusie:** nog steeds geen enkele BE-winkel met een openbare manier om van buitenaf een mandje te
+  vullen, prijzen op te halen of een bestelling te bevestigen. Echte koppeling = partnercontract (**extern
+  geblokkeerd**). `adapters/winkels.ts` blijft een uitgeschakeld skelet.
+- **Betrouwbaarheid is een productrisico:** zowel AH als Delhaize lagen in oktober 2026 dagen plat. De overdracht
+  (kopiëren/delen/afdrukken/link) moet dus altijd blijven werken zonder de winkel; een toekomstige koppeling moet
+  een "winkel niet bereikbaar"-pad hebben (scenario-10 dekt dat al met de testwinkel).
+- **Jumbo BE:** een link "Open de webwinkel" voor Jumbo leidt naar de Nederlandse webshop; de app moet dat zeggen
+  ("prijzen en aanbod kunnen afwijken van je Belgische winkel") — te controleren in `supermarkt/winkels.ts` (M10-C).
+- **Lidl/Aldi:** alleen lijst en volgorde in de winkel; geen "Open de webwinkel"-knop voor boodschappen.
+- **Open Prices:** eerst de Belgische dekking meten (één leesopdracht op de testomgeving, na akkoord eigenaar);
+  pas bouwen als er genoeg recente BE-prijzen zijn.
+
+### 7.3 Bronnen (geraadpleegd 10 december 2026)
+- https://www.colruytgroup.com/en/suppliers ; https://www.retaildetail.eu/news/food/colruyt-group-wants-to-receive-product-data-exclusively-via-gs1-platform/
+- https://www.retaildetail.eu/news/food/collectgo-expands-delivery-service-in-wallonia/ ; https://www.retaildetail.eu/news/food/colruyt-group-expands-home-delivery-in-belgium/ ; https://www.retaildetail.eu/news/food/colruyt-is-rolling-out-a-driverless-delivery-vehicle-in-leuven/ ; https://www.retaildetail.eu/news/food/in-focus-robots-boost-e-commerce-capacity-at-colruyt-group/
+- https://tech-insider.org/nl/delhaize-weer-online-albert-heijn-7-dagen-plat-2026/ ; https://www.retaildetail.eu/en/news/food/delhaizes-e-commerce-push-features-bolcom-and-franchisers ; https://www.retail-insight-network.com/newsletters/ahold-delhaize-usa-smartcommerce-click2cart ; https://edicomgroup.com/nl/connectors/delhaize
+- https://www.rtbf.be/mot-cle/carrefour ; https://www.lsa-conso.fr/e-commerce-le-groupe-carrefour-signe-un-nouveau-partenariat-tech-avec-food-x-technologie,358193
+- https://www.ah.nl/mijnlijst/add-multiple?p=437260:1 (alleen als bewijs dat de URL-vorm bestaat; niet gedocumenteerd) ; https://www.ah.nl/mediaservices
+- https://www.retaildetail.be/nl/?p=38630 (Jumbo BE online via NL-webshop) ; https://edicomgroup.com/nl/connectors/jumbo
+- https://www.retaildetail.eu/en/news/food/picnic-approaching-antwerp ; https://www.retaildetail.eu/en/news/food/picnic-closing-belgium-expansion-zeeland-and-pas-de-calais
+- https://openfoodfacts.github.io/open-prices/guides/API/ ; https://data.gouv.fr/en/datasets/open-prices ; https://openvan.camp/en/tools/vanbasket/belgium (secundair) ; https://nlnet.nl/project/OpenPrices/

@@ -585,9 +585,10 @@ const server = http.createServer((req, res) => {
     // ---- Data ----
     if (url.pathname.startsWith("/rest/v1/rpc/")) {
       const naam = url.pathname.slice("/rest/v1/rpc/".length);
-      // M9-G scenario 5: gezin uitnodigen en aannemen. Deze functies staan niet in de
-      // repo-migraties (alleen in src/integrations/supabase/types.ts); dit is een eenvoudige
-      // nabootsing van hun bedoeling, zodat de schermen en servercode getest kunnen worden.
+      // M9-G scenario 5: gezin uitnodigen en aannemen. De definities staan in drizzle/migrations
+      // (zoek_gebruiker 0012, nodig_gezinslid/accepteer_gezin 0024) en, strenger, in voorstel 0032
+      // (M10-A, BUG-264); niet in supabase/migrations. Dit is een eenvoudige nabootsing van dat
+      // contract (zelfde foutteksten en terugkeerwaarde), zodat schermen en servercode testbaar zijn.
       if (naam === "zoek_gebruiker") {
         const term = String(body?._term ?? "")
           .trim()
@@ -606,7 +607,9 @@ const server = http.createServer((req, res) => {
                 (String(pr.display_name ?? "")
                   .toLowerCase()
                   .includes(term) ||
-                  String(pr.handle ?? "").toLowerCase() === term),
+                  String(pr.handle ?? "")
+                    .toLowerCase()
+                    .includes(term)),
             )
             .slice(0, 10)
             .map((pr) => ({ id: pr.id, display_name: pr.display_name, handle: pr.handle ?? null })),
@@ -636,7 +639,7 @@ const server = http.createServer((req, res) => {
           shopping_view: true,
           shopping_edit: true,
         });
-        return stuur(res, 200, id);
+        return stuur(res, 200, body._group);
       }
       if (naam === "accepteer_gezin") {
         const ik = claims(auth)?.sub ?? TEST_USER.id;
@@ -645,7 +648,7 @@ const server = http.createServer((req, res) => {
           .find(
             (m) => m.group_id === body?._group && m.user_id === ik && m.status === "uitgenodigd",
           );
-        if (!rij) return stuur(res, 400, { message: "geen uitnodiging" });
+        if (!rij) return stuur(res, 400, { message: "uitnodiging niet gevonden" });
         rij.status = "actief";
         return stuur(res, 200, rij.group_id);
       }

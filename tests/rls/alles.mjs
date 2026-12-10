@@ -242,6 +242,12 @@ const gevallen = [
     "voorstel 0031 (M9 E-01): sociale links alleen https, foto's alleen eigen map, weergaven zonder gebruikerskolom, statistiek alleen eigen en < 5 als 'minder dan 5', heen+terug",
   ],
   [
+    "gezin-uitnodigen-0032.mjs",
+    null,
+    0,
+    "voorstel 0032 (M10-A): zoek_gebruiker, nodig_gezinslid, accepteer_gezin — contract van de app op de repo-stand én na 0032, vaste lege search_path, NULL geweigerd, max. 20 open uitnodigingen, terug = exact de drizzle-tekst, heen+terug+heen",
+  ],
+  [
     "acceptatie-08.mjs",
     null,
     0,
