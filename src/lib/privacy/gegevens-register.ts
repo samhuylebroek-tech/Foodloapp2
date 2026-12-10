@@ -148,6 +148,7 @@ export const GEGEVENS_REGISTER: readonly RegisterRegel[] = [
   r("follows", "creator_id", "0008", { via: viaMaker }),
   r("recipe_publicaties", "creator_id", "0008", { via: viaMaker }),
   r("follows", "follower_id", "0008"),
+  r("recept_likes", "user_id", "0033"),
   r("collection_recipes", "collection_id", "0008", {
     via: { ouder: "collections", ouderKolom: "user_id" },
   }),

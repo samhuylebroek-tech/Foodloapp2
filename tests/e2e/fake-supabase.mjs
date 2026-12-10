@@ -692,6 +692,26 @@ const server = http.createServer((req, res) => {
       }
       // Voorstel 0031: één weergave tellen (dagtotaal per recept, nooit wie; niet de maker zelf;
       // alleen openbaar en goedgekeurd).
+      // M10-B voorstel 0033: telling "vind ik leuk" — alleen een totaal (nooit wie), < 5 als tekst;
+      // niets (null) voor een recept dat niet openbaar/goedgekeurd is of een open melding heeft.
+      if (naam === "recept_likes_telling") {
+        const id = body?.p_recipe;
+        const pub = db
+          .t("recipe_publicaties")
+          .find(
+            (p) =>
+              p.recipe_id === id &&
+              p.zichtbaarheid === "openbaar" &&
+              p.status === "gepubliceerd" &&
+              p.moderatie === "goedgekeurd",
+          );
+        const gemeld = db
+          .t("content_meldingen")
+          .some((m) => m.soort === "recept" && m.doel_id === id && (m.status ?? "open") === "open");
+        if (!pub || gemeld) return stuur(res, 200, null);
+        const n = db.t("recept_likes").filter((l) => l.recipe_id === id).length;
+        return stuur(res, 200, n === 0 ? "0" : n < 5 ? "minder dan 5" : String(n));
+      }
       if (naam === "tel_receptweergave") {
         const pub = db
           .t("recipe_publicaties")

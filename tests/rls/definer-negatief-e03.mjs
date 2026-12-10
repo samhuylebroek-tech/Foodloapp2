@@ -1,6 +1,6 @@
 /**
  * M10 E-03 (P0) — negatieve tests voor ELKE SECURITY DEFINER-functie (drizzle + supabase-migraties
- * + alle voorstellen 0002a … 0032, zonder 0001: die botst met 0029 op `stores`, BUG-265).
+ * + alle voorstellen 0002a … 0033, zonder 0001: die botst met 0029 op `stores`, BUG-265).
  *
  * Wat dit script bewijst (op PGlite, niet op productie of staging):
  * 1. Inventaris: de lijst van definer-functies is exact de lijst hieronder. Een nieuwe definer-functie
@@ -63,6 +63,7 @@ export const VOORSTELLEN = [
   "0030_prijs_waarnemingen",
   "0031_maker_profiel_statistiek",
   "0032_gezin_uitnodigen",
+  "0033_likes",
 ];
 
 // ---------- rollen en objecten ----------
@@ -154,6 +155,7 @@ const INVENTARIS = {
   "is_actieve_gebruiker(uuid)": "orakel",
   "is_admin(uuid)": "orakel",
   "is_gezinslijst(uuid)": "orakel",
+  "is_eigen_recept(uuid)": "test",
   "is_openbaar_recept(uuid)": "test",
   "join_group(text)": "test",
   "lid_in_mijn_gezin(uuid)": "test",
@@ -168,6 +170,7 @@ const INVENTARIS = {
   "partner_mag(uuid,text)": "test",
   "partner_rol(uuid)": "test",
   "prijzen_gezin_lid(uuid)": "test",
+  "recept_likes_telling(uuid)": "test",
   "restjes_is_lid(uuid)": "test",
   "ruim_aanbeveling_feedback_op()": "dicht",
   "ruim_ai_op()": "dicht",
@@ -325,6 +328,14 @@ const GEVALLEN = [
     mag: [],
     naam: "privérecept telt niet",
   },
+  // M10-B voorstel 0033 (likes): geen telling voor een privérecept; "eigen recept?" alleen voor A.
+  {
+    f: "recept_likes_telling(uuid)",
+    sql: `SELECT public.recept_likes_telling('${PRIVE}') r`,
+    mag: [],
+    naam: "geen telling voor een privérecept",
+  },
+  { f: "is_eigen_recept(uuid)", sql: `SELECT public.is_eigen_recept('${PRIVE}') r`, mag: [A] },
   // exclusieve aankondigingen zijn bewust een teaser (titel + foto) voor aangemelde gebruikers;
   // anoniem: niets. Getest: geen privé- of niet-goedgekeurd recept.
   {

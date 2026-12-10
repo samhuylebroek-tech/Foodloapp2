@@ -134,6 +134,10 @@ function wereld() {
       { id: "cr2", collection_id: "co2", recipe_id: "x1" },
     ],
     community_bijdragen: [{ id: "b1", user_id: IK, tekst: "Lekker!" }],
+    recept_likes: [
+      { id: "lk1", user_id: IK, recipe_id: "x1", created_at: "2026-12-10T10:00:00Z" },
+      { id: "lk2", user_id: ANDER, recipe_id: "r0", created_at: "2026-12-10T11:00:00Z" },
+    ],
     content_meldingen: [
       { id: "m1", melder_id: IK, soort: "recept", doel_id: "x1", reden: "anders" },
     ],
@@ -232,6 +236,8 @@ describe("AVG-export (BUG-026/103)", () => {
     expect(uit.huishouden_voeding).toEqual([{ lid_id: "h2", allergieen: ["noten"] }]);
     expect(uit.maker_publicaties).toHaveLength(1);
     expect(uit.volgt).toHaveLength(1);
+    // M10-B (0033): alleen je eigen likes, en nooit wie jouw recept leuk vindt.
+    expect(uit.vind_ik_leuk).toEqual([{ recipe_id: "x1", created_at: "2026-12-10T10:00:00Z" }]);
     expect(uit.verzameling_recepten).toEqual([
       { id: "cr1", collection_id: "co1", recipe_id: "r1" },
     ]);

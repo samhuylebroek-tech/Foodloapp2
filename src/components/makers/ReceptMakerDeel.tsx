@@ -12,6 +12,7 @@ import { MAKER_PROFIEL_MODULE } from "@/lib/maker-foto";
 import { useModuleBeschikbaar } from "@/lib/module-beschikbaar";
 import { BewaarIn } from "./BewaarIn";
 import { MakerBron, MeldKnop } from "./MakerOnderdelen";
+import { VindIkLeuk } from "./VindIkLeuk";
 
 export function ReceptMakerDeel({
   receptId,
@@ -60,6 +61,8 @@ export function ReceptMakerDeel({
           ) : null}
         </div>
       ) : null}
+      {/* M10-B: "Vind ik leuk" (voorstel 0033), apart van bewaren; alleen een totaal, nooit wie. */}
+      {bron ? <VindIkLeuk receptId={receptId} eigen={eigen} /> : null}
       <div className="flex flex-wrap items-center gap-2">
         {verzamelingen.beschikbaar ? <BewaarIn receptId={receptId} /> : null}
         {bron && !eigen ? (
