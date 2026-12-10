@@ -56,6 +56,16 @@ import {
   zetPublicatie,
 } from "@/lib/makers-db";
 import { useModuleBeschikbaar } from "@/lib/module-beschikbaar";
+import { makerStatistiek, toonCijfer } from "@/lib/makers-statistiek";
+import { controleerLinks, leesLinks } from "@/lib/makers-links";
+import {
+  isMakerFotoPad,
+  MAKER_PROFIEL_MODULE,
+  uploadMakerFoto,
+  verwijderMakerFoto,
+} from "@/lib/maker-foto";
+import { MakerFotoVeld, SocialeLinksVeld } from "@/components/makers/MakerProfielExtra";
+import { isDemoOmgeving } from "@/lib/assistent/adapter";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/maker")({
@@ -147,6 +157,37 @@ function ProfielFormulier({ maker, onKlaar }: { maker: Maker | null; onKlaar: ()
   const [fout, setFout] = useState<string | null>(null);
   const [bezig, setBezig] = useState(false);
   const genormaliseerd = normaliseerHandle(handle);
+  // M9 E-01: foto, omslag en links alleen als voorstel 0031 er is (anders zoals voorheen).
+  const { beschikbaar: uitgebreid } = useModuleBeschikbaar(MAKER_PROFIEL_MODULE);
+  const [foto, setFoto] = useState<string | null>(
+    isMakerFotoPad(maker?.avatar_url) ? maker!.avatar_url : null,
+  );
+  const [omslag, setOmslag] = useState<string | null>(
+    isMakerFotoPad(maker?.omslag_url) ? maker!.omslag_url : null,
+  );
+  const [fotoBezig, setFotoBezig] = useState<"foto" | "omslag" | null>(null);
+  const [links, setLinks] = useState<string[]>(() =>
+    leesLinks(maker?.social_links).map((l) => l.url),
+  );
+  const [linkFouten, setLinkFouten] = useState<(string | null)[]>([]);
+
+  async function kiesFoto(f: File, soort: "foto" | "omslag") {
+    if (!user) return;
+    setFotoBezig(soort);
+    try {
+      const pad = await uploadMakerFoto(f, user.id, soort);
+      if (soort === "foto") setFoto(pad);
+      else setOmslag(pad);
+    } catch (e) {
+      toast.error(
+        e instanceof Error && e.message === "GEEN_AFBEELDING"
+          ? "Dit is geen foto. Kies een JPG, PNG of WebP."
+          : "De foto kon niet bewaard worden. Probeer een kleinere foto.",
+      );
+    } finally {
+      setFotoBezig(null);
+    }
+  }
 
   async function bewaar(e: React.FormEvent) {
     e.preventDefault();
@@ -154,6 +195,10 @@ function ProfielFormulier({ maker, onKlaar }: { maker: Maker | null; onKlaar: ()
     const f = valideerHandle(genormaliseerd);
     if (f) return setFout(f);
     if (!naam.trim()) return setFout("Vul je naam in zoals volgers die zien.");
+    const gecontroleerd = controleerLinks(links);
+    setLinkFouten(gecontroleerd.fouten);
+    if (uitgebreid && gecontroleerd.fouten.some(Boolean))
+      return setFout("Een van je links klopt niet. Kijk de uitleg bij de link na.");
     setBezig(true);
     setFout(null);
     try {
@@ -170,7 +215,19 @@ function ProfielFormulier({ maker, onKlaar }: { maker: Maker | null; onKlaar: ()
           specialisaties: leesSpecialisaties(specialisaties),
         },
         maker?.id,
+        uitgebreid
+          ? { avatar_url: foto, omslag_url: omslag, social_links: gecontroleerd.links }
+          : undefined,
       );
+      // Vervangen of verwijderde foto's ook echt weg uit de opslag (stil: lukt het niet, dan
+      // blijft alleen een bestand zonder koppeling achter).
+      if (uitgebreid)
+        for (const [oud, nieuw] of [
+          [maker?.avatar_url, foto],
+          [maker?.omslag_url, omslag],
+        ] as const)
+          if (isMakerFotoPad(oud, user.id) && oud !== nieuw)
+            void verwijderMakerFoto(oud).catch(() => undefined);
       await qc.invalidateQueries({ queryKey: ["mijn-maker"] });
       await qc.invalidateQueries({ queryKey: ["makers"] });
       toast.success(maker ? "Profiel bewaard" : "Je makerpagina is klaar");
@@ -252,6 +309,30 @@ function ProfielFormulier({ maker, onKlaar }: { maker: Maker | null; onKlaar: ()
           placeholder="Soepen, Belgisch, vegetarisch"
         />
       </div>
+      {uitgebreid ? (
+        <>
+          <MakerFotoVeld
+            id="maker-foto"
+            label="Profielfoto"
+            uitleg="Een duidelijke foto van jezelf of je logo. Iedereen die aangemeld is, ziet hem."
+            pad={foto}
+            bezig={fotoBezig === "foto"}
+            onBestand={(f) => void kiesFoto(f, "foto")}
+            onWeg={() => setFoto(null)}
+          />
+          <MakerFotoVeld
+            id="maker-omslag"
+            label="Omslagfoto"
+            uitleg="Een brede foto bovenaan je pagina, bijvoorbeeld je keuken of een gerecht."
+            pad={omslag}
+            omslag
+            bezig={fotoBezig === "omslag"}
+            onBestand={(f) => void kiesFoto(f, "omslag")}
+            onWeg={() => setOmslag(null)}
+          />
+          <SocialeLinksVeld waarden={links} onWijzig={setLinks} fouten={linkFouten} />
+        </>
+      ) : null}
       {fout ? (
         <p
           role="alert"
@@ -303,37 +384,61 @@ function MijnRecepten({ maker }: { maker: Maker }) {
     queryKey: ["maker-statistiek", maker.id],
     queryFn: () => haalMakerStatistiek(maker.id),
   });
-  const cijfers = telCijfers(publicaties, extern);
+  const cijfers = telCijfers(publicaties, null);
+  const stat = makerStatistiek(extern);
+  const demo = isDemoOmgeving(import.meta.env as unknown as Record<string, string | undefined>);
   const perRecept = new Map(publicaties.map((p) => [p.recipe_id, p]));
 
-  const tegels: [string, number][] = [
-    ["Volgers", cijfers.volgers],
-    ["Gepubliceerd", cijfers.gepubliceerd],
-    ["Openbaar te zien", cijfers.openbaar],
-    ...(cijfers.bewaard !== null
-      ? ([["Keer bewaard", cijfers.bewaard]] as [string, number][])
-      : []),
-    ...(cijfers.gepland !== null
-      ? ([["Keer ingepland", cijfers.gepland]] as [string, number][])
-      : []),
+  // Eigen publicaties: exact (dat zijn geen mensen). Cijfers over anderen: alleen totalen, en
+  // elk aantal onder 5 als "minder dan 5" (M9 E-01).
+  const tegels: [string, string][] = [
+    ...stat.tegels.map((t) => [t.label, toonCijfer(t.cijfer)] as [string, string]),
+    ["Gepubliceerd", cijfers.gepubliceerd.toLocaleString("nl-BE")],
+    ["Openbaar te zien", cijfers.openbaar.toLocaleString("nl-BE")],
   ];
 
   return (
     <>
-      <section aria-labelledby="cijfers-titel" className="space-y-3">
+      <section aria-labelledby="cijfers-titel" className="space-y-3" data-testid="maker-cijfers">
         <h2 id="cijfers-titel" className="text-sectietitel">
           Je cijfers
         </h2>
+        {demo ? (
+          <p
+            className="inline-flex rounded-2xl bg-honing-zacht px-3 py-1 text-[0.95rem] font-semibold text-[var(--honing-foreground)]"
+            data-testid="maker-cijfers-test"
+          >
+            Testgegevens: verzonnen cijfers uit de demo, geen echte bezoekers
+          </p>
+        ) : null}
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-3">
-          {tegels.map(([label, n]) => (
-            <li key={label} className="paneel p-4">
-              <p className="font-display text-3xl font-semibold">{n.toLocaleString("nl-BE")}</p>
+          {tegels.map(([label, waarde]) => (
+            <li key={label} className="paneel p-4" data-cijfer={label}>
+              <p
+                className={cn(
+                  "font-display font-semibold",
+                  /^\d/.test(waarde) ? "text-3xl" : "text-xl leading-tight",
+                )}
+              >
+                {/* "minder dan 5": "dan 5" blijft samen, nooit een losse "5" op een regel. */}
+                {/^minder dan \d+$/.test(waarde) ? (
+                  <>
+                    minder <span className="whitespace-nowrap">{waarde.slice(7)}</span>
+                  </>
+                ) : (
+                  waarde
+                )}
+              </p>
               <p className="text-base text-muted-foreground">{label}</p>
             </li>
           ))}
         </ul>
         <p className="text-[0.95rem] text-muted-foreground">
-          Alleen totalen: je ziet nooit wie je volgt of wie iets bewaarde.
+          Alleen totalen: je ziet nooit wie je volgt, wie iets bekeek of bewaarde. Minder dan 5
+          tonen we niet precies, zodat niemand te herkennen is.
+          {stat.nietGemeten.length
+            ? ` Nog niet gemeten: ${stat.nietGemeten.join(", ").toLowerCase()}.`
+            : ""}
         </p>
       </section>
 
@@ -464,7 +569,7 @@ function PublicatieRij({
         <Link
           to="/recepten/$id"
           params={{ id: recept.id }}
-          className="min-w-0 flex-1 basis-48 font-display text-lg font-semibold underline-offset-4 hover:underline"
+          className="inline-flex min-h-11 min-w-0 flex-1 basis-48 items-center font-display text-lg font-semibold underline-offset-4 hover:underline"
         >
           {recept.title}
         </Link>

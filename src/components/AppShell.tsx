@@ -295,8 +295,12 @@ export function AppShell({
               className="-ml-2 flex min-h-12 min-w-12 shrink-0 items-center justify-center gap-1.5 rounded-xl px-2 text-base font-semibold text-primary hover:bg-muted"
             >
               <ArrowLeft className="size-6 shrink-0" aria-hidden />
-              {/* Bij heel grote tekst alleen de pijl (A-021); de naam blijft voor schermlezers. */}
-              <span className={heelGroteTekst ? "sr-only" : "min-w-0 truncate"}>{t("Terug")}</span>
+              {/* Bij heel grote tekst alleen de pijl (A-021); de naam blijft voor schermlezers.
+                  Ook naast de compacte titel (na scrollen): met bel, Nieuw en Meer liep de kop
+                  anders 7 px uit op 412 px (M9-D, /budget). */}
+              <span className={heelGroteTekst || titelWeg ? "sr-only" : "min-w-0 truncate"}>
+                {t("Terug")}
+              </span>
             </button>
           ) : (
             <Link
@@ -380,7 +384,12 @@ export function AppShell({
               {/* Pictogram in px: groeit niet mee met grote tekst (BUG-126); het label wel. */}
               <Plus className="size-[24px] min-[400px]:size-5" aria-hidden />
               {/* Smalle telefoon (< 400 px): alleen het plusteken, anders past de kop niet. */}
-              <span className="hidden min-[400px]:inline">{t("Nieuw")}</span>
+              {/* BUG-247: bij heel grote tekst (200 %) alleen het pictogram; met "Nieuw" en "Meer"
+                  als woord werd de kop ± 500 px breed op 412 px en schoof de hele pagina (en de
+                  onderbalk) opzij. De naam blijft voor schermlezers (aria-label). */}
+              <span className={heelGroteTekst ? "sr-only" : "hidden min-[400px]:inline"}>
+                {t("Nieuw")}
+              </span>
             </button>
             <Link
               to="/meer"
@@ -395,7 +404,9 @@ export function AppShell({
               )}
             >
               <CircleUserRound className="size-[24px] min-[400px]:size-6" aria-hidden />
-              <span className="hidden min-[400px]:inline">{t("Meer")}</span>
+              <span className={heelGroteTekst ? "sr-only" : "hidden min-[400px]:inline"}>
+                {t("Meer")}
+              </span>
             </Link>
           </div>
         </div>

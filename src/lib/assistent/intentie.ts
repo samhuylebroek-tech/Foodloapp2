@@ -539,6 +539,16 @@ function planVerwijzingIn(
   return { soort: "plan-recept", receptId, datum: dagen[0]?.datum ?? ctx.vandaag };
 }
 
+/** M9 C-10: een vraag naar de kost van de week (alleen lezen, geen wijziging). */
+export function weekKostVraag(tekst: string): boolean {
+  if (/\b(?:goedkoper|goedkopere|goedkoop|maak|plan|vervang)\b/.test(tekst)) return false;
+  if (!/\b(?:wat|hoeveel|hoe duur)\b/.test(tekst)) return false;
+  const kost =
+    /\b(?:kost|kosten|kostte|duur|betaal|betalen|uitgeven|uitgegeven)\b|\bgeef (?:ik|we)\b.*\buit\b/;
+  const week = /\b(?:week|weekmenu|weekbudget|budget)\b|\bgeef (?:ik|we)\b.*\buit\b/;
+  return kost.test(tekst) && week.test(tekst);
+}
+
 // ---------------------------------------------------------------- herkennen
 
 /**
@@ -576,6 +586,9 @@ export function herkenVraag(zin: string, ctx: VraagContext): VraagHerkenning {
     if (w2 && w2.soort === "week-maken")
       return ok({ ...w2, goedkoop: vorige.goedkoop, snel: vorige.snel });
   }
+
+  // M9 C-10: "Wat kost mijn week?", "hoeveel geef ik deze week uit?" (niet "maak … goedkoper").
+  if (weekKostVraag(tekst)) return ok({ soort: "week-kost" });
 
   const voorkeur = voorkeurIn(tekst, w) ?? dagTijdIn(tekst, w);
   if (voorkeur) return ok(voorkeur);

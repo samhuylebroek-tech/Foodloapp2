@@ -13,6 +13,9 @@ import { useWeekbudget } from "@/hooks/useWeekbudget";
 import { useBudgetGeschiedenis } from "@/hooks/useBudgetGeschiedenis";
 import { budgetOordeel, euro, schatWeek, type PlanKost } from "@/lib/budget";
 import { oordeelWeek, vorigeWeken, weekLabel } from "@/lib/budget-geschiedenis";
+import { BudgetKeuze } from "@/components/budget/BudgetKeuze";
+import { PrijsLabel } from "@/components/prijzen/PrijsLabel";
+import { WEEK_HERKOMST, weekKostBron, weekKostKop } from "@/lib/budget-week";
 
 type Ingr = { name: string; quantity: number | null; unit: string };
 
@@ -79,10 +82,9 @@ export function WeekBudget({
         <PiggyBank className="mt-0.5 size-6 shrink-0 text-primary" aria-hidden />
       )}
       <div className="min-w-0 flex-1 space-y-1 text-base">
-        <p className="font-semibold">
-          Geschatte kost: {euro(week.totaal)}
-          {budget ? ` van ${euro(budget)}` : ""}
-        </p>
+        <BudgetKeuze />
+        {/* M9 C-10: zelfde zin en label als het antwoord van de assistent ("wat kost mijn week?"). */}
+        <p className="font-semibold">{weekKostKop(week, budget ?? null)}</p>
         {over ? (
           <p role="status">
             Je zit {euro(-oordeel.verschil)} boven je weekbudget. Een vegetarische avond of iets uit
@@ -94,11 +96,7 @@ export function WeekBudget({
           <p>Nog ongeveer {euro(oordeel!.verschil)} over deze week.</p>
         ) : null}
         <p className="text-[0.95rem] text-muted-foreground">
-          Schatting met vaste richtprijzen, geen winkelprijzen
-          {week.nietGeschat
-            ? `; ${week.nietGeschat} ${week.nietGeschat === 1 ? "maaltijd" : "maaltijden"} niet geschat`
-            : ""}
-          .{" "}
+          {weekKostBron(week)}{" "}
           <Link
             to="/instellingen"
             hash="maaltijden"
@@ -107,6 +105,7 @@ export function WeekBudget({
             {budget ? "Budget aanpassen" : "Stel een weekbudget in"}
           </Link>
         </p>
+        <PrijsLabel herkomst={WEEK_HERKOMST} />
         {vorige.length ? (
           <details className="pt-1" data-testid="vorige-weken">
             <summary className="flex min-h-12 cursor-pointer items-center font-semibold">
@@ -134,6 +133,14 @@ export function WeekBudget({
             </p>
           </details>
         ) : null}
+        <p>
+          <Link
+            to="/budget"
+            className="inline-flex min-h-12 items-center font-semibold underline underline-offset-4"
+          >
+            Budgetoverzicht en goedkope recepten
+          </Link>
+        </p>
         {maandag && ids.length ? (
           <p>
             <Link

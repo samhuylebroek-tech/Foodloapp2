@@ -577,9 +577,20 @@ function Pakketten({ t }: { t: (s: string) => string }) {
       <div className="mt-3 h-3 overflow-hidden rounded-full bg-muted">
         <div className="h-full rounded-full bg-primary" style={{ width: `${percentage}%` }} />
       </div>
-      <Button disabled className="mt-4 h-14 w-full text-base">
-        {t("Extra pakket kopen (binnenkort beschikbaar)")}
-      </Button>
+      {/* M9 C-02: geen uitgeschakelde knop zonder actie meer; zeg wat wél kan. */}
+      <p className="mt-4 text-base" data-testid="pakket-uitleg">
+        {t(
+          "Een extra pakket kopen kan nog niet. Wat wel kan: recepten die je niet meer gebruikt verwijderen, of ons vragen om meer ruimte.",
+        )}
+      </p>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <Button asChild variant="outline" className="h-auto min-h-14 w-full text-base">
+          <Link to="/gerechten">{t("Bekijk mijn recepten")}</Link>
+        </Button>
+        <Button asChild variant="outline" className="h-auto min-h-14 w-full text-base">
+          <Link to="/feedback">{t("Vraag ons om meer ruimte")}</Link>
+        </Button>
+      </div>
     </Paneel>
   );
 }

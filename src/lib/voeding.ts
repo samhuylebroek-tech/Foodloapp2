@@ -368,8 +368,9 @@ export function rond(n: number, decimalen = 0) {
   return Math.round(n * f) / f;
 }
 
+/** Belgische notatie: decimale komma ("14,2"), M9 C-04 (was "14.2"). */
 export function toonGetal(n: number) {
   if (n >= 100) return String(Math.round(n));
-  if (n >= 10) return String(rond(n, 1));
-  return String(rond(n, n < 1 ? 2 : 1));
+  if (n >= 10) return String(rond(n, 1)).replace(".", ",");
+  return String(rond(n, n < 1 ? 2 : 1)).replace(".", ",");
 }

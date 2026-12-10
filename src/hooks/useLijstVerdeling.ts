@@ -118,9 +118,12 @@ export function useLijstVerdeling(lijst: Pick<ShoppingList, "id" | "group_id"> |
     if (!user || !listId || !rechten.verdelen) return false;
     const aan = groupId ? nieuw.aan : null;
     const winkel = schoneWinkel(nieuw.winkel);
-    const vorig = toewijzingen.find((t) => t.item_id === item.id);
+    // De stand uit de cache, niet uit de render: zo kloppen ook meerdere oproepen na elkaar
+    // (verdelen over alle producten) en een "ongedaan maken" vanuit een oudere melding (M9-D).
+    const huidig = qc.getQueryData<Toewijzing[]>(sleutel) ?? toewijzingen;
+    const vorig = huidig.find((t) => t.item_id === item.id);
     if ((vorig?.toegewezen_aan ?? null) === aan && (vorig?.winkel ?? null) === winkel) return true;
-    const lijstNa = zetToewijzing(toewijzingen, { item_id: item.id, toegewezen_aan: aan, winkel });
+    const lijstNa = zetToewijzing(huidig, { item_id: item.id, toegewezen_aan: aan, winkel });
     qc.setQueryData(sleutel, lijstNa);
     try {
       if (beschikbaar) {
@@ -136,7 +139,7 @@ export function useLijstVerdeling(lijst: Pick<ShoppingList, "id" | "group_id"> |
         if (error) throw error;
       } else bewaarToestelVerdeling(listId, lijstNa);
     } catch {
-      qc.setQueryData(sleutel, toewijzingen);
+      qc.setQueryData(sleutel, huidig);
       return false;
     }
     // Nieuw toegewezen aan iemand anders: die krijgt een melding en het gezinslog een regel.

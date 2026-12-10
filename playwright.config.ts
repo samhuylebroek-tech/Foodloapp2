@@ -61,7 +61,7 @@ export default defineConfig({
       name: "telefoon",
       use: { ...devices["Pixel 7"] },
       testIgnore:
-        /kernflow|schermen|kookstand|voorraad|personas|mobiel-breedtes|mobiel-kwaliteit|kringloop|navigatie|weekmenu-lijst|vandaag|winkelmodus|tablet|\/lijst\.spec|audit-|a11y-/,
+        /kernflow|schermen|kookstand|voorraad|personas|mobiel-breedtes|mobiel-kwaliteit|kringloop(?!-m9)|navigatie|weekmenu-lijst|vandaag|winkelmodus|tablet|\/lijst\.spec|audit-|a11y-/,
     },
     // Creator op desktop.
     {
@@ -74,20 +74,21 @@ export default defineConfig({
     {
       name: "mobiel-360",
       use: { ...devices["Pixel 7"], viewport: { width: 360, height: 740 } },
-      testMatch: /kernflow|kookstand|voorraad|kwaliteit-20|nieuwe-gebruiker/,
+      // M9: de kringloopketen (kringloop-m9) ook op 360 px.
+      testMatch: /kernflow|kookstand|voorraad|kwaliteit-20|nieuwe-gebruiker|kringloop-m9/,
     },
     {
       name: "mobiel-390",
       use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } },
       testMatch:
-        /kernflow|schermen|personas|schermen-alle|mobiel-breedtes|mobiel-kwaliteit|kringloop|navigatie|weekmenu-lijst|vandaag|winkelmodus|\/lijst\.spec|audit-|a11y-|reis-|rondgang/,
+        /kernflow|schermen|personas|schermen-alle|mobiel-breedtes|mobiel-kwaliteit|kringloop|navigatie|weekmenu-lijst|vandaag|winkelmodus|\/lijst\.spec|audit-|a11y-|reis-|rondgang|scenario-/,
     },
     ...webkitProject,
     {
       name: "tablet-768",
       use: { ...devices["Desktop Chrome"], viewport: { width: 768, height: 1024 }, hasTouch: true },
       testMatch:
-        /kernflow|tablet|navigatie|winkelmodus|vandaag|schermen-review|\/lijst\.spec|reis-|kwaliteit-20/,
+        /kernflow|tablet|navigatie|winkelmodus|vandaag|schermen-review|\/lijst\.spec|reis-|kwaliteit-20|scenario-|kringloop-m9/,
     },
     // P6: de 20 verplichte testen met tekst 200 % en thema "Extra duidelijk" (zie kwaliteit-20.spec.ts).
     {

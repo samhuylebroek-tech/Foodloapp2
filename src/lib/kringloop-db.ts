@@ -1041,6 +1041,35 @@ export async function wijzigMenu(
   };
 }
 
+/**
+ * M9 C-01 — Een recept werd aangepast (ingrediënt vervangen, porties van het recept): staat het
+ * vanaf vandaag in je eigen weekmenu, dan rekent de lijst dat gerecht opnieuw uit. Zelfde weg als
+ * elke menuwijziging (`wijzigMenu`): eigen regels blijven, "Eerst vragen" wordt gerespecteerd, en
+ * "Ongedaan maken" zet de lijst terug (het recept zelf blijft zoals je het bewaarde).
+ */
+export async function receptGewijzigd(
+  userId: string,
+  recipeId: string,
+): Promise<{ effect: LijstEffect; herstel: Herstel } | null> {
+  const { data } = moet(
+    await supabase
+      .from("meal_plan")
+      .select("plan_date, recipe_id")
+      .eq("user_id", userId)
+      .eq("recipe_id", recipeId)
+      .is("group_id", null)
+      .gte("plan_date", lokaleDatum()),
+  );
+  const stappen = (data ?? []) as PlanStap[];
+  if (!stappen.length) return null;
+  const r = await wijzigMenu(userId, async () => ({
+    herstel: async () => undefined,
+    erbij: stappen,
+    weg: stappen,
+  }));
+  return { effect: r.effect, herstel: r.herstel };
+}
+
 /** Korte uitleg voor de melding: "lijst: 2 erbij, 1 minder". Leeg als de lijst gelijk bleef. */
 export function lijstUitleg(e: LijstEffect): string {
   const delen = [

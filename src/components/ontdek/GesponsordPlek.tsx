@@ -10,9 +10,10 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { leesKennismaking } from "@/lib/kennismaking";
-import { useModuleBeschikbaar } from "@/lib/module-beschikbaar";
+import { db, useModuleBeschikbaar } from "@/lib/module-beschikbaar";
 import {
   campagneLoopt,
+  gesponsordeRecepten,
   gesponsordLabel,
   kiesGesponsordePlek,
   magGesponsordTonen,
@@ -152,5 +153,57 @@ export function GesponsordReceptLabel({
       </span>
       <span className="font-semibold">{data.partner}</span>
     </p>
+  );
+}
+
+/**
+ * M9 E-03 — welke recepten vandaag gesponsord zijn (één opzoeking, gedeeld door planner en lijst).
+ * Alleen voor het label: de voorstellen en hun volgorde komen uit code die sponsoring niet kent.
+ */
+export function useGesponsordeRecepten(): ReadonlyMap<string, { label: string; partner: string }> {
+  const { beschikbaar } = useModuleBeschikbaar("campagnes");
+  const { user } = useAuth();
+  const { data } = useQuery({
+    queryKey: ["gesponsorde-recepten", vandaag()],
+    enabled: beschikbaar && !!user,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () => {
+      const { campagnes, items } = await haalLopendeCampagnes();
+      const ids = [...new Set(campagnes.map((c) => c.partner_id))];
+      if (!ids.length) return new Map<string, { label: string; partner: string }>();
+      const { data: partners } = await db.from("partners").select("id, naam").in("id", ids);
+      const namen = new Map(
+        ((partners ?? []) as { id: string; naam: string }[]).map((p) => [p.id, p.naam]),
+      );
+      return gesponsordeRecepten(campagnes, items, namen, vandaag());
+    },
+  });
+  return beschikbaar && data ? data : LEEG;
+}
+const LEEG: ReadonlyMap<string, { label: string; partner: string }> = new Map();
+
+/** Klein, altijd leesbaar label bij een gesponsord recept (planner, lijst). */
+export function GesponsordBadge({
+  label,
+  partner,
+  className,
+  kort = false,
+}: {
+  label: string;
+  partner: string;
+  className?: string;
+  /** Op een lijstregel: alleen het label zichtbaar (de partner staat bij het recept zelf),
+   *  de partner wel voor schermlezers en als tooltip. */
+  kort?: boolean;
+}) {
+  return (
+    <span
+      data-testid="gesponsord-badge"
+      title={kort ? partner : undefined}
+      className={`inline-flex max-w-full flex-wrap items-center gap-x-1.5 rounded-xl border border-amber-300 bg-amber-50 px-2 py-0.5 text-[0.9rem] text-amber-950 dark:border-amber-500/50 dark:bg-amber-950/40 dark:text-amber-100 ${className ?? ""}`}
+    >
+      <strong className="font-bold">{label}</strong>
+      <span className={kort ? "sr-only" : "break-words"}>{partner}</span>
+    </span>
   );
 }

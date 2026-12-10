@@ -103,6 +103,16 @@ test("tegelijk dezelfde dag veranderen: keuze, Zet de mijne + ongedaan maken, Ho
     const j = await kiesAnderGerecht(jan.p, "Stoofvlees met frietjes", "Spaghetti bolognese");
     await j.kies();
     await expect.poll(async () => (await planRij())["recipe_id"]).toBe(R(4));
+    // BUG-259: de activiteitsregel van Jan (wie het deed) wordt na de wijziging bewaard. Onder
+    // belasting kwam Marie's keuze soms vroeger: dan zegt de app eerlijk "Iemand anders". Hier
+    // testen we de naam, dus eerst wachten tot Jans regel er is.
+    await expect
+      .poll(async () =>
+        ((await nepDb())["gezin_activiteit"] ?? []).some(
+          (a) => a["actor_id"] === JAN && a["ref_id"] === PLAN,
+        ),
+      )
+      .toBe(true);
 
     // Marie kiest: niet stil overschreven, maar een keuze.
     await marie.kies();

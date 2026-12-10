@@ -6,6 +6,7 @@
 import { db } from "@/lib/module-beschikbaar";
 import { eigenId, zichtbareEigenaren } from "@/lib/zichtbare-eigenaren";
 import { magExclusiefZien } from "@/lib/betalen/maker-abonnement";
+import type { SocialeLink } from "@/lib/makers-links";
 import type { Entitlement } from "@/lib/betalen/entitlements";
 import { mijnMakerRechten } from "@/lib/betalen/maker-abonnement.functions";
 import {
@@ -72,7 +73,21 @@ export async function bewaarMaker(
   userId: string,
   velden: Pick<Maker, "handle" | "naam" | "bio" | "specialisaties">,
   bestaandId?: string,
+  /** M9 E-01 (voorstel 0031): alleen meesturen als die kolommen/bucket bestaan. */
+  profiel?: { avatar_url: string | null; omslag_url: string | null; social_links: SocialeLink[] },
 ): Promise<Maker> {
+  if (profiel) {
+    const m = await bewaarMaker(userId, velden, bestaandId);
+    const { data, error } = await db
+      .from("creators")
+      .update(profiel)
+      .eq("id", m.id)
+      .eq("user_id", userId)
+      .select("*")
+      .single();
+    gooi(error);
+    return data as Maker;
+  }
   if (bestaandId) {
     const { data, error } = await db
       .from("creators")
@@ -326,13 +341,36 @@ export async function haalBronnen(
   return uit;
 }
 
-/** Geaggregeerde cijfers (databankfunctie); `null` als die er niet is. Nooit wie. */
+/**
+ * Geaggregeerde cijfers (databankfunctie); `null` als die er niet is. Nooit wie. Met voorstel
+ * 0031 ook weergaven en gekookt, en kleine aantallen als "minder dan 5" (zie makers-statistiek.ts).
+ */
 export async function haalMakerStatistiek(
   creatorId: string,
-): Promise<{ volgers?: number; bewaard?: number; gepland?: number } | null> {
+): Promise<Record<string, unknown> | null> {
   const { data, error } = await db.rpc("maker_statistiek", { p_creator: creatorId });
   if (error || !data || typeof data !== "object") return null;
-  return data as { volgers?: number; bewaard?: number; gepland?: number };
+  return data as Record<string, unknown>;
+}
+
+/**
+ * M9 E-01 — één weergave van een openbaar makerrecept tellen (voorstel 0031: alleen dagtotalen,
+ * nooit wie; de maker zelf telt niet). Eén keer per recept per dag per tabblad. Faalt stil: een
+ * ontbrekende functie (vóór 0031) of netwerkfout mag het recept nooit hinderen.
+ */
+export async function telReceptWeergave(recipeId: string): Promise<void> {
+  const sleutel = `foodlo:weergave:${recipeId}:${new Date().toISOString().slice(0, 10)}`;
+  try {
+    if (window.sessionStorage.getItem(sleutel)) return;
+    window.sessionStorage.setItem(sleutel, "1");
+  } catch {
+    /* zonder opslag tellen we gewoon */
+  }
+  try {
+    await db.rpc("tel_receptweergave", { p_recipe: recipeId });
+  } catch {
+    /* stil */
+  }
 }
 
 // ---------- meldingen (moderatie: data verzamelen) ----------

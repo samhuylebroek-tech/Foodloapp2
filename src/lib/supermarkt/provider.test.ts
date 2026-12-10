@@ -53,7 +53,12 @@ describe("TestSupermarktProvider: testgegevens, zelfde basisgedrag", () => {
 
   it("productvoorstellen altijd met het label testgegevens", async () => {
     const p = await new TestSupermarktProvider().productVoorstellen("halfvolle melk");
-    expect(p).toEqual([
+    // M9-D: de testwinkel heeft nu ook alternatieven (bio, andere inhoud); het eerste voorstel
+    // blijft exact hetzelfde en ELK voorstel draagt het label testgegevens.
+    expect(p.length).toBe(3);
+    expect(p.every((x) => x.label === "testgegevens" && x.naam.endsWith("(test)"))).toBe(true);
+    expect(p.filter((x) => x.bio).map((x) => x.naam)).toEqual(["Halfvolle melk bio (test)"]);
+    expect(p.slice(0, 1)).toEqual([
       {
         naam: "Halfvolle melk (test)",
         prijsCent: 109,
@@ -71,5 +76,30 @@ describe("TestSupermarktProvider: testgegevens, zelfde basisgedrag", () => {
     expect(t.prijsBron.soort).toBe("testgegevens");
     const k = schatGerecht([{ name: "melk", quantity: 1, unit: "l" }], 1, t.prijsBron);
     expect(k.totaal).toBe(1.09);
+  });
+});
+
+describe("M9 D-06: Lijst, winkelmodus en Lijst slimmer via één winkel-adapter", () => {
+  it("meegegeven correcties gelden net als bij categorieVan (geen ander gedrag)", () => {
+    const w = new LokaleSupermarkt();
+    const correcties = { kaas: "groenten-fruit" as const };
+    expect(w.categorie("kaas", correcties)).toBe("groenten-fruit");
+    for (const naam of ["kaas", "uien", "spaghetti", "melk"]) {
+      expect(w.categorie(naam, correcties)).toBe(categorieVan(naam, correcties));
+      expect(new TestSupermarktProvider().categorie(naam, correcties)).toBe(
+        categorieVan(naam, correcties),
+      );
+    }
+  });
+
+  it("de schermen roepen de categorie- en volgordefuncties niet meer rechtstreeks aan", async () => {
+    const { readFileSync } = await import("node:fs");
+    const lijst = readFileSync("src/routes/boodschappen.tsx", "utf8");
+    expect(lijst).not.toMatch(/\bcategorieVan\(/);
+    expect(lijst).not.toMatch(/from "@\/lib\/winkelvolgorde"/);
+    expect(lijst).toMatch(/WINKEL\.categorie\(item\.name, correcties\)/);
+    const slim = readFileSync("src/lib/lijst-slimmer-db.ts", "utf8");
+    expect(slim).not.toMatch(/from "@\/lib\/winkelvolgorde"/);
+    expect(slim).toMatch(/winkel\.bewaarVolgorde\(/);
   });
 });

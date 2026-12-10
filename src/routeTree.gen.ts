@@ -16,6 +16,7 @@ import { Route as AbonnementRouteImport } from './routes/abonnement'
 import { Route as AssistentRouteImport } from './routes/assistent'
 import { Route as BeheerRouteImport } from './routes/beheer'
 import { Route as BoodschappenRouteImport } from './routes/boodschappen'
+import { Route as BudgetRouteImport } from './routes/budget'
 import { Route as CreditsRouteImport } from './routes/credits'
 import { Route as DeelRouteImport } from './routes/deel'
 import { Route as EersteStappenRouteImport } from './routes/eerste-stappen'
@@ -41,6 +42,7 @@ import { Route as PremiumRouteImport } from './routes/premium'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RondleidingRouteImport } from './routes/rondleiding'
 import { Route as UitnodigingRouteImport } from './routes/uitnodiging'
+import { Route as VergelijkenRouteImport } from './routes/vergelijken'
 import { Route as VoorraadRouteImport } from './routes/voorraad'
 import { Route as WachtwoordHerstellenRouteImport } from './routes/wachtwoord-herstellen'
 import { Route as WeekSamenstellenRouteImport } from './routes/week-samenstellen'
@@ -159,6 +161,11 @@ const BeheerRoute = BeheerRouteImport.update({
 const BoodschappenRoute = BoodschappenRouteImport.update({
   id: '/boodschappen',
   path: '/boodschappen',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BudgetRoute = BudgetRouteImport.update({
+  id: '/budget',
+  path: '/budget',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CreditsRoute = CreditsRouteImport.update({
@@ -284,6 +291,11 @@ const RondleidingRoute = RondleidingRouteImport.update({
 const UitnodigingRoute = UitnodigingRouteImport.update({
   id: '/uitnodiging',
   path: '/uitnodiging',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VergelijkenRoute = VergelijkenRouteImport.update({
+  id: '/vergelijken',
+  path: '/vergelijken',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VoorraadRoute = VoorraadRouteImport.update({
@@ -716,6 +728,7 @@ export interface FileRoutesByFullPath {
   '/assistent': typeof AssistentRoute
   '/beheer': typeof BeheerRouteWithChildren
   '/boodschappen': typeof BoodschappenRoute
+  '/budget': typeof BudgetRoute
   '/credits': typeof CreditsRoute
   '/deel': typeof DeelRoute
   '/eerste-stappen': typeof EersteStappenRoute
@@ -741,6 +754,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/rondleiding': typeof RondleidingRoute
   '/uitnodiging': typeof UitnodigingRoute
+  '/vergelijken': typeof VergelijkenRoute
   '/voorraad': typeof VoorraadRoute
   '/wachtwoord-herstellen': typeof WachtwoordHerstellenRoute
   '/week-samenstellen': typeof WeekSamenstellenRoute
@@ -833,6 +847,7 @@ export interface FileRoutesByTo {
   '/abonnement': typeof AbonnementRoute
   '/assistent': typeof AssistentRoute
   '/boodschappen': typeof BoodschappenRoute
+  '/budget': typeof BudgetRoute
   '/credits': typeof CreditsRoute
   '/deel': typeof DeelRoute
   '/eerste-stappen': typeof EersteStappenRoute
@@ -855,6 +870,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/rondleiding': typeof RondleidingRoute
   '/uitnodiging': typeof UitnodigingRoute
+  '/vergelijken': typeof VergelijkenRoute
   '/voorraad': typeof VoorraadRoute
   '/wachtwoord-herstellen': typeof WachtwoordHerstellenRoute
   '/week-samenstellen': typeof WeekSamenstellenRoute
@@ -948,6 +964,7 @@ export interface FileRoutesById {
   '/assistent': typeof AssistentRoute
   '/beheer': typeof BeheerRouteWithChildren
   '/boodschappen': typeof BoodschappenRoute
+  '/budget': typeof BudgetRoute
   '/credits': typeof CreditsRoute
   '/deel': typeof DeelRoute
   '/eerste-stappen': typeof EersteStappenRoute
@@ -973,6 +990,7 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/rondleiding': typeof RondleidingRoute
   '/uitnodiging': typeof UitnodigingRoute
+  '/vergelijken': typeof VergelijkenRoute
   '/voorraad': typeof VoorraadRoute
   '/wachtwoord-herstellen': typeof WachtwoordHerstellenRoute
   '/week-samenstellen': typeof WeekSamenstellenRoute
@@ -1068,6 +1086,7 @@ export interface FileRouteTypes {
     | '/assistent'
     | '/beheer'
     | '/boodschappen'
+    | '/budget'
     | '/credits'
     | '/deel'
     | '/eerste-stappen'
@@ -1093,6 +1112,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/rondleiding'
     | '/uitnodiging'
+    | '/vergelijken'
     | '/voorraad'
     | '/wachtwoord-herstellen'
     | '/week-samenstellen'
@@ -1185,6 +1205,7 @@ export interface FileRouteTypes {
     | '/abonnement'
     | '/assistent'
     | '/boodschappen'
+    | '/budget'
     | '/credits'
     | '/deel'
     | '/eerste-stappen'
@@ -1207,6 +1228,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/rondleiding'
     | '/uitnodiging'
+    | '/vergelijken'
     | '/voorraad'
     | '/wachtwoord-herstellen'
     | '/week-samenstellen'
@@ -1299,6 +1321,7 @@ export interface FileRouteTypes {
     | '/assistent'
     | '/beheer'
     | '/boodschappen'
+    | '/budget'
     | '/credits'
     | '/deel'
     | '/eerste-stappen'
@@ -1324,6 +1347,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/rondleiding'
     | '/uitnodiging'
+    | '/vergelijken'
     | '/voorraad'
     | '/wachtwoord-herstellen'
     | '/week-samenstellen'
@@ -1418,6 +1442,7 @@ export interface RootRouteChildren {
   AssistentRoute: typeof AssistentRoute
   BeheerRoute: typeof BeheerRouteWithChildren
   BoodschappenRoute: typeof BoodschappenRoute
+  BudgetRoute: typeof BudgetRoute
   CreditsRoute: typeof CreditsRoute
   DeelRoute: typeof DeelRoute
   EersteStappenRoute: typeof EersteStappenRoute
@@ -1443,6 +1468,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   RondleidingRoute: typeof RondleidingRoute
   UitnodigingRoute: typeof UitnodigingRoute
+  VergelijkenRoute: typeof VergelijkenRoute
   VoorraadRoute: typeof VoorraadRoute
   WachtwoordHerstellenRoute: typeof WachtwoordHerstellenRoute
   WeekSamenstellenRoute: typeof WeekSamenstellenRoute
@@ -1515,6 +1541,13 @@ declare module '@tanstack/react-router' {
       path: '/boodschappen'
       fullPath: '/boodschappen'
       preLoaderRoute: typeof BoodschappenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/budget': {
+      id: '/budget'
+      path: '/budget'
+      fullPath: '/budget'
+      preLoaderRoute: typeof BudgetRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/credits': {
@@ -1690,6 +1723,13 @@ declare module '@tanstack/react-router' {
       path: '/uitnodiging'
       fullPath: '/uitnodiging'
       preLoaderRoute: typeof UitnodigingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/vergelijken': {
+      id: '/vergelijken'
+      path: '/vergelijken'
+      fullPath: '/vergelijken'
+      preLoaderRoute: typeof VergelijkenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/voorraad': {
@@ -2463,6 +2503,7 @@ const rootRouteChildren: RootRouteChildren = {
   AssistentRoute: AssistentRoute,
   BeheerRoute: BeheerRouteWithChildren,
   BoodschappenRoute: BoodschappenRoute,
+  BudgetRoute: BudgetRoute,
   CreditsRoute: CreditsRoute,
   DeelRoute: DeelRoute,
   EersteStappenRoute: EersteStappenRoute,
@@ -2488,6 +2529,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   RondleidingRoute: RondleidingRoute,
   UitnodigingRoute: UitnodigingRoute,
+  VergelijkenRoute: VergelijkenRoute,
   VoorraadRoute: VoorraadRoute,
   WachtwoordHerstellenRoute: WachtwoordHerstellenRoute,
   WeekSamenstellenRoute: WeekSamenstellenRoute,

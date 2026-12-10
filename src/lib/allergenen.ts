@@ -140,6 +140,9 @@ export const ALLERGENEN: Regel[] = [
       "frangipane",
       "surimi",
       "krabstick",
+      // M9 C-01 (BUG-250): Grana Padano bevat lysozym uit ei (E1105); Lijst slimmer stelde het
+      // voor als goedkoper alternatief voor parmezaan, ook bij een eiallergie.
+      "grana padano",
     ],
   },
   {
@@ -204,6 +207,8 @@ export const ALLERGENEN: Regel[] = [
       "mascarpone",
       "ricotta",
       "parmezaan",
+      "parmigiano",
+      "grana padano",
       "mozzarella",
       "feta",
       "karnemelk",

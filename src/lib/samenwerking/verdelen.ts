@@ -11,6 +11,7 @@
  * Puur en getest in verdelen.test.ts.
  */
 import { wieTekst } from "@/lib/samenwerking/conflict";
+import { KIESBARE_WINKELS } from "@/lib/supermarkt/winkels";
 
 export type Toewijzing = {
   item_id: string;
@@ -20,16 +21,8 @@ export type Toewijzing = {
   winkel: string | null;
 };
 
-export const WINKELS = [
-  "Colruyt",
-  "Delhaize",
-  "Albert Heijn",
-  "Aldi",
-  "Lidl",
-  "Bakker",
-  "Slager",
-  "Markt",
-];
+/** Eén winkelbron (M9-D, D-03): uit `supermarkt/winkels.ts`. */
+export const WINKELS: string[] = [...KIESBARE_WINKELS];
 
 /** Korte, veilige winkelnaam: hooguit 30 tekens, geen lege tekst. */
 export function schoneWinkel(w: string | null | undefined): string | null {

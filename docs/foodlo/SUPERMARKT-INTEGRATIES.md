@@ -1,0 +1,215 @@
+# Supermarktintegraties — onderzoek M9 fase A
+
+**Datum onderzoek:** 8 december 2026
+**Door:** Claude Code (M9-A), branch `claude/sleepy-euler-eghoc3`
+**Wat dit is:** een overzicht van wat er **officieel** bestaat om Foodlo te koppelen aan Belgische en Nederlandse
+supermarkten, en wat Foodlo nu al kan bouwen zonder akkoord van een winkel.
+**Wat dit niet is:** juridisch advies, en geen bevestiging door de winkels zelf. Niemand bij een winkel is
+gecontacteerd, er is geen account aangemaakt en niets ingediend.
+
+## 0. Hoe dit onderzocht is (en de grenzen)
+- Alleen **publieke** bronnen via een zoekmachine. De samenvattingen van de zoekmachine zijn gelezen; de
+  officiële pagina's zelf openen lukte in deze cloudsessie niet voor elke site (het netwerk liet
+  `openfoodfacts.github.io` en `world.openfoodfacts.org` niet toe). Daarom staat bij elke conclusie **zeker** of
+  **onzeker**, met de bron.
+- **Zeker** = een officiële bron van de winkel of organisatie zegt het (of een vakblad citeert een persbericht).
+  **Onzeker** = alleen een vakblad, een tussenpersoon (affiliatelijst) of de afwezigheid van een bron.
+- "Geen officiële API gevonden" betekent: in publieke bronnen niet gevonden. Het kan zijn dat een winkel een
+  besloten partnerprogramma heeft; dat kan alleen een gesprek met de winkel uitwijzen.
+- **Nooit als oplossing voorgesteld:** scraping, onofficiële (nagebouwde) app-API's, inloggen namens de gebruiker
+  bij de winkel. Waar ze bestaan, staan ze vermeld als "bestaat, niet toegestaan".
+
+## 1. Conclusie in één oogopslag
+| Winkel | Officiële publieke API voor apps | Online bestellen (eigen checkout) | Wat Foodlo nu mag/kan | Status |
+|---|---|---|---|---|
+| Colruyt / Collect&Go | **Nee** (productdata alleen leverancier → Colruyt via GS1) | Ja: afhalen, lockers, thuislevering | Lijst exporteren/delen; link naar collectandgo.be (zoekpagina) zonder productkoppeling | Zeker (geen API voor derden gevonden), onzeker (besloten programma) |
+| Delhaize (BE) | **Nee** gevonden (alleen EDI voor leveranciers) | Ja: afhalen en levering | Export; link naar delhaize.be | Onzeker |
+| Carrefour BE | **Nee** voor recepten/mandjes; wel een **marketplace-API** (Mirakl) voor verkopers | Ja (levering) | Export; link naar carrefour.eu | Onzeker |
+| Albert Heijn (NL en BE) | **Nee** officieel; onofficiële app-API's bestaan (**niet toegestaan**) | Ja: ah.be/ah.nl, ophalen en bezorgen (BE: ±1 op 2 Vlaamse gezinnen) | Export; link naar ah.be; affiliate **onzeker** (alleen via tussenpersoon gemeld) | Zeker (geen publieke API), onzeker (affiliate) |
+| Jumbo | **Nee** gevonden; wel retail-media (adverteren) | Ja (NL) | Export; affiliate **onzeker** | Onzeker |
+| Lidl | **Nee** | Webshop vooral non-food (BE) | Export (lijst), geen online boodschappen om naar te sturen | Onzeker (bronnen oud) |
+| Aldi | **Nee** | Geen online boodschappen in BE gevonden | Export | Onzeker (bronnen oud) |
+| Spar / Okay / Intermarché | Niets gevonden | Okay: Collect&Go-afhaalpunt in sommige winkels | Export | Onzeker |
+| Picnic | **Nee** officieel; onofficiële wrapper bestaat (**niet toegestaan**), BE niet in die wrapper | NL/DE/FR; BE niet bevestigd | Niets zonder akkoord | Onzeker |
+| Open Food Facts | **Ja**, open API en datadump (ODbL) | — (geen winkel) | Productinfo, allergenen, Nutri-Score via streepjescode; **geen winkelprijzen** | Zeker (licentie), details nalezen |
+| Open Prices (Open Food Facts) | **Ja**, open API (ODbL) | — | Door gebruikers ingegeven prijzen **met datum en plaats**: alleen als "door gebruikers gemeld, datum X", nooit als actuele winkelprijs | Zeker (bestaan, licentie), dekking BE onbekend |
+| GS1 (Verified by GS1 / My Product Manager) | Ja, maar **lidmaatschap** nodig voor API; gratis opzoeken beperkt (±30/dag) | — | Later: productidentiteit via GTIN; niet voor prijzen | Zeker (bestaan), voorwaarden nalezen |
+| Instacart Developer Platform | Ja, maar **Noord-Amerika** | — | Niet bruikbaar in BE/NL; wel een goed **voorbeeld** van hoe een "recept → mandje"-koppeling werkt | Zeker (bestaan), onzeker (landen) |
+| Whisk/Samsung Food, SideChef, Chicory | Commerciële "shoppable recipes"-diensten | — | In BE/NL geen winkelkoppeling gevonden (SideChef: VK en DE; Ahold Delhaize had in NL ooit iets via Whisk) | Onzeker |
+
+**Kort:** geen enkele Belgische supermarkt biedt een publieke, officiële manier om vanuit een andere app een
+mandje te vullen of actuele prijzen op te halen. Elke echte koppeling vraagt een **samenwerking** (contract) met
+de winkel of met een tussenpersoon die al een contract heeft. Tot dan kan Foodlo eerlijk werken met:
+richtprijzen (gelabeld), een exporteerbare lijst, een link naar de webwinkel, en open productdata (zonder prijzen).
+
+## 2. Per winkel
+Kolommen: officiële API · nodige toestemming · beschikbare gegevens · actuele prijzen/voorraad · mandje aanmaken ·
+officiële checkout · levering/afhalen · toegestane deeplinks · status.
+
+### 2.1 Colruyt en Collect&Go (Colruyt Group)
+- **Officiële API voor derden:** niet gevonden. Colruyt Group ontvangt productgegevens van leveranciers **alleen via
+  het GS1-netwerk (GDSN)**; dat is een kanaal leverancier → winkel, niet winkel → app.
+  Bron: [Colruyt Group — leveranciers](https://www.colruytgroup.com/en/suppliers),
+  [RetailDetail: Colruyt wil productdata enkel via GS1](https://www.retaildetail.eu/news/food/colruyt-group-wants-to-receive-product-data-exclusively-via-gs1-platform/).
+- **Toestemming nodig:** ja, een partnerschap met Colruyt Group (geen publiek programma gevonden).
+- **Gegevens / prijzen / voorraad:** niet beschikbaar voor derden. Er bestaan betaalde scrapers ("Colruyt Scraper"
+  op Apify) → **bestaat, niet toegestaan** als oplossing.
+- **Mandje aanmaken / checkout:** alleen in de eigen webwinkel en app van Collect&Go.
+- **Levering/afhalen:** afhalen (ook lockers), thuislevering in uitbreiding sinds 2020/2025; Colruyt en Bio-Planet in
+  één bestelling sinds nov. 2025. Bron: [Colruyt Group — Collect&Go](https://www.colruytgroup.com/en/our-brands/consumer-brands/collect-go),
+  [persbericht Collect&Go + Bio-Planet](https://press.colruytgroup.com/collectgo-combines-colruyt-and-bio-planet-in-a-single-online-shop.json),
+  [RetailDetail: levering uitgebreid](https://www.retaildetail.eu/news/food/colruyt-expands-home-delivery-further/).
+- **Deeplinks:** geen gedocumenteerde "voeg toe aan mandje"-link gevonden. Een gewone link naar de startpagina of
+  zoekpagina van de webwinkel is een gewone hyperlink (geen koppeling); de exacte vorm van een zoek-URL is **niet
+  geverifieerd** en hoort pas in de app na controle.
+- **Status:** zeker dat er geen publieke API is gevonden; onzeker of er een besloten programma bestaat.
+
+### 2.2 Delhaize (België, Ahold Delhaize)
+- **Officiële API:** niet gevonden. Wat bestaat: EDI voor leveranciers (bestellingen, facturen) via derden
+  (Seeburger, Edicom) — B2B, niet voor apps. Bron: [EDI Delhaize (Seeburger)](https://www.seeburger.com/info/edi-trading-partners/delhaize-edi/).
+- **Toestemming:** partnerschap nodig.
+- **Online:** afhalen (zonder servicekost aangekondigd) en levering; e-commercecentrum in Vorst.
+  Bron: [RetailDetail: Delhaize e-commerce](https://www.retaildetail.eu/news/food/e-commerce-is-gaining-momentum-at-delhaize/),
+  [Ahold Delhaize: samenwerking met bol](https://www.aholddelhaize.com/news/delhaize-and-bol-com-start-collaboration-in-belgium/).
+- **Prijzen/voorraad/mandje/deeplinks:** niets publiek gevonden.
+- **Status:** onzeker.
+
+### 2.3 Carrefour België
+- **Officiële API voor recepten/mandjes:** niet gevonden. Wel: een **marketplace** voor verkopers via Mirakl
+  (connectoren zoals e-tailize, Channable) — dat is om producten **te verkopen** op Carrefour, niet om een
+  klantmandje te vullen. Bron: [e-tailize — verkopen op Carrefour](https://e-tailize.com/help/marketplaces/sell-on-carrefour/),
+  [Carrefour + Food-X (BE eerste markt)](https://www.businesswire.com/news/home/20200915005870/en/Carrefour-Group-Partners-Food-X-Technologies-Enhance-e-commerce).
+- Onofficiële "Carrefour API"-skills (zoeksuggesties van de Franse site) → **bestaat, niet toegestaan**.
+- **Status:** onzeker.
+
+### 2.4 Albert Heijn (Nederland en België)
+- **Officiële API:** niet gevonden. Er bestaan meerdere **onofficiële** bibliotheken die de app-API nabootsen
+  (AppiePy, albert-heijn-wrapper); AH heeft zo'n interne API in 2021 ook al eens weggehaald → **bestaat, niet
+  toegestaan**, en bovendien onbetrouwbaar. Bron: [AppiePy (GitHub)](https://github.com/rkalis/AppiePy),
+  [albert-heijn-wrapper (npm)](https://www.npmjs.com/package/albert-heijn-wrapper).
+- **Affiliate:** affiliatelijsten melden een AH-programma (NL) sinds 2024; voorwaarden en deeplinks niet bevestigd
+  → **onzeker**. Bron: [affilitizer](https://www.affilitizer.com/programs/ah.nl), [shopper.com](https://shopper.com/partnerships/ah-nl-affiliate-program).
+- **België:** bestellen via ah.be en de AH-app; ophalen of bezorgen; minimum € 50, bezorgen vanaf € 1,70
+  (klantenservicepagina, kan gewijzigd zijn). In oktober 2026 werden online bestellingen na een cyberincident
+  tijdelijk stilgelegd. Bron: [ah.be — thuislevering](https://www.ah.be/klantenservice/thuisleveren/thuislevering),
+  [RetailDetail: AH breidt levering uit](https://www.retaildetail.be/nl/news/food/albert-heijn-expands-home-deliveries-belgium/),
+  [VRT, 18 okt 2026](https://www.vrt.be/vrtnws/nl/2026/10/18/albert-heijn-bestellingen/).
+- **Recepten → mandje:** Ahold Delhaize bood in NL ooit "shoppable recipes" aan (via Whisk, 2018-bronnen); geen
+  actueel programma voor derden gevonden. Bron: [Brainstation over Whisk](https://brainstation.io/magazine/kroger-partners-with-whisk-for-online-recipe-ordering).
+- **Status:** zeker dat er geen publieke API is; onzeker over affiliate.
+
+### 2.5 Jumbo (Nederland, enkele winkels in België)
+- **Officiële API:** niet gevonden. Wel **Jumbo Retail Media** (adverteren, merkpagina's met recepten) — dat is
+  een advertentieproduct, geen koppeling. Bron: [Jumbo Retail Media brochure 2025](https://adverteren.jumbo.com/wp-content/uploads/2024/10/JRM_brochure_2025.pdf).
+- **Affiliate:** gemeld door een tussenpersoon, niet bevestigd → onzeker. (Het Daisycon-programma "Jumbo" is een
+  sportwinkel, geen supermarkt.)
+- **Status:** onzeker.
+
+### 2.6 Lidl en Aldi
+- **API:** niets gevonden. Lidl België heeft een webshop, vooral non-food; Aldi België: plannen gemeld, geen
+  online boodschappen gevonden. Bronnen zijn oud (2016–2020) → **onzeker**.
+  Bron: [Lidl webshop BE](https://ecommercenews.eu/?p=6492), [RetailDetail: Aldi voorzichtig online](https://www.retaildetail.eu/en/news/food/aldi-takes-cautious-online-steps).
+- **Wat kan:** alleen de lijst (export, afdrukken, delen) en de afdelingsvolgorde (voorbeeldindeling, al in de app).
+
+### 2.7 Spar, Okay, Intermarché en andere
+- Niets gevonden over API's. Okay-winkels zijn soms afhaalpunt van Collect&Go.
+  Bron: [RetailDetail: eerste Okay met Collect&Go-punt](https://www.retaildetail.be/nl/news/food/un-premier-magasin-okay-avec-point-de-collecte-collectgo-ouvre-ses-portes-a-heusden).
+- **Status:** onzeker.
+
+### 2.8 Picnic
+- **Officiële API:** niet gevonden. Onofficiële wrapper (Node.js) met mandje en recepten bestaat, landen NL/DE/FR,
+  niet BE → **bestaat, niet toegestaan**. Bron: [picnic-api (GitHub)](https://github.com/MRVDH/picnic-api/).
+
+## 3. Open gegevensbronnen (geen winkel, wel bruikbaar)
+### 3.1 Open Food Facts (productinformatie)
+- Open databank met producten per **streepjescode**: naam, merk, hoeveelheid, ingrediënten, **allergenen**,
+  Nutri-Score, foto's. Licentie **ODbL** (databank) en Database Contents License (inhoud); foto's CC-BY-SA.
+  Voorwaarden: **bronvermelding** en **gelijk delen** (wie de databank combineert met andere gegevens, moet het
+  resultaat ook open delen). Bron: [Open Food Facts — licentie](https://openfoodfacts.github.io/documentation/docs/Product-Opener/api/tutorials/license-be-on-the-legal-side/),
+  [support: voorwaarden API](https://support.openfoodfacts.org/help/en-gb/12-api-data-reuse/94-are-there-conditions-to-use-the-api),
+  [API-documentatie](https://openfoodfacts.github.io/documentation/docs/Product-Opener/api/).
+- **Geen prijzen.** Allergeneninformatie is door vrijwilligers ingegeven: **nooit** als enige veiligheidsbron
+  gebruiken (Foodlo's eigen regels in `src/lib/veiligheid.ts` blijven de baas; Open Food Facts alleen als
+  extra waarschuwing "volgens Open Food Facts kan dit … bevatten").
+- **Te controleren vóór bouwen (net niet bereikbaar vanuit deze sessie):** limieten per minuut, verplichte
+  User-Agent, of een lokale kopie (dump) beter is dan live opvragen; wat "gelijk delen" betekent als Foodlo de
+  gegevens naast eigen data bewaart (vraag voor de jurist).
+
+### 3.2 Open Prices (prijzen door gebruikers gemeld)
+- Project van Open Food Facts: door gebruikers (en sommige winkels) ingegeven prijzen met **datum, plaats en
+  bewijs (foto kasticket/schap)**. Licentie ODbL, bewijsfoto's CC-BY-SA.
+  Bron: [Open Prices (data.gouv.fr)](https://data.gouv.fr/en/datasets/open-prices), [Open Prices (GitHub)](https://github.com/openfoodfacts/open-prices),
+  [wiki](https://wiki.openfoodfacts.org/Project:Open-Prices).
+- **Bruikbaar als:** "oudere prijs, door gebruikers gemeld op <datum> in <winkel>" — past exact in de prijslabels
+  van MASTER-M9 ("oudere prijs"). **Nooit** als actuele prijs. Dekking in België: **onbekend**, eerst meten.
+
+### 3.3 GS1 (productidentiteit)
+- **Verified by GS1**: productidentiteit per GTIN (merk, naam, beeld). Gratis opzoeken beperkt (±30 per dag);
+  **API-toegang voor GS1-leden/partners**. My Product Manager (GS1 Belgilux) is het datanetwerk dat Colruyt en
+  andere winkels gebruiken. Bron: [GS1 Belu — Verified by GS1](https://gs1belu.org/en/verified-gs1-gs1-search-engine),
+  [GS1 — Verified by GS1](https://gs1.org/verified-by-gs1), [gebruiksvoorwaarden](https://gs1.org/docs/verified-by-gs1/public-verified-by-gs1-tou.pdf).
+- **Geen prijzen of voorraad.** Interessant later, voor een betrouwbare productkoppeling (zelfde GTIN als de winkel).
+  Lidmaatschap = geld uitgeven → **toestemming eigenaar**.
+
+## 4. Wat Foodlo kan bouwen ZONDER akkoord van een winkel
+Alles hieronder werkt zonder scraping, zonder inloggen bij een winkel en zonder nepprijzen.
+| # | Functie | Hoe | Prijslabel |
+|---|---|---|---|
+| Z1 | **Lijst exporteren/delen** | Tekst, afdrukken, delen-menu (Web Share), CSV (`csv-download.ts` bestaat al) | — |
+| Z2 | **"Open de webwinkel"** | Gewone link naar de startpagina (of geverifieerde zoekpagina) van de gekozen winkel, met de lijst gekopieerd naar het klembord ("plak of zoek per product"). Geen productkoppeling, geen mandje. Duidelijk: "Je bestelt bij de winkel zelf." | — |
+| Z3 | **Per product zoeken in de winkel** | Alleen als de zoek-URL van de winkel publiek en stabiel is (eerst per winkel controleren en vastleggen met datum); anders Z2 | — |
+| Z4 | **Voorkeurswinkel(s) op het account** | Hergebruik voorstel 0001 (`stores`), afdelingsvolgorde gedeeld in het gezin | — |
+| Z5 | **Eigen prijzen** | De gebruiker typt een prijs (of scant het kasticket later), met datum en winkel → "jouw prijs van <datum>" | "eigen prijs, <datum>" |
+| Z6 | **Richtprijzen** | Bestaande tabel `budget.ts`, altijd gelabeld | "richtprijs (schatting)" |
+| Z7 | **Productinfo en allergenen** | Open Food Facts via streepjescode (scanner bestaat al voor klantenkaarten); alleen extra waarschuwing, nooit de enige check | — |
+| Z8 | **Gemelde prijzen** | Open Prices, alleen met datum en plaats | "oudere prijs, gemeld op <datum>" |
+| Z9 | **Vergelijken (eerlijk)** | Vergelijking tussen winkels **alleen** met eigen of gemelde prijzen, met per winkel "n van m producten met prijs" en "ontbreekt" | per regel |
+| Z10 | **Testprovider** | Bestaat (`TestSupermarktProvider`), overal "TEST" | "testgegevens" |
+
+## 5. Wat wacht op een akkoord (G — geblokkeerd)
+| Wat | Met wie | Nodig |
+|---|---|---|
+| Actuele winkelprijzen en voorraad | Colruyt Group, Ahold Delhaize (Delhaize/AH), Carrefour, Jumbo | Partnercontract; servergebonden sleutel; prijsweergaveregels van de winkel |
+| Mandje vullen + officiële checkout bij de winkel | idem | Partner-API of officiële "recept/lijst naar mandje"-link |
+| Affiliate (commissie) | AH, Jumbo (onzeker) | Bevestigen via officieel netwerk; jurist (transparantie, "gesponsord"-labels, consumentenrecht); **toestemming eigenaar** (juridisch bindend) |
+| GS1-lidmaatschap/API | GS1 Belgilux | Kost geld → **toestemming eigenaar** |
+| Tussenpersoon "shoppable recipes" | Whisk/Samsung Food, SideChef e.a. | Geen BE-dekking gevonden; marktverkenning |
+
+**Voorstel voor de eigenaar:** begin met Z1–Z6 (geen externe afhankelijkheid), meet daarna of gebruikers het
+mandje echt willen, en spreek dan pas één winkel aan (Collect&Go of Delhaize: het grootste online bereik in
+Vlaanderen) met een concreet voorstel. De interface `SupermarktProvider` (`src/lib/supermarkt/provider.ts`) is
+daar al op voorbereid; een echte partner draait **server-side** met de sleutel op de server.
+
+## 6. Bronnenlijst (geraadpleegd 8 december 2026)
+- https://www.colruytgroup.com/en/suppliers
+- https://www.retaildetail.eu/news/food/colruyt-group-wants-to-receive-product-data-exclusively-via-gs1-platform/
+- https://www.colruytgroup.com/en/our-brands/consumer-brands/collect-go
+- https://press.colruytgroup.com/collectgo-combines-colruyt-and-bio-planet-in-a-single-online-shop.json
+- https://www.retaildetail.eu/news/food/colruyt-expands-home-delivery-further/
+- https://apify.com/studio-amba/colruyt-scraper/api (scraper — niet toegestaan, alleen vermeld)
+- https://www.seeburger.com/info/edi-trading-partners/delhaize-edi/
+- https://www.retaildetail.eu/news/food/e-commerce-is-gaining-momentum-at-delhaize/
+- https://www.aholddelhaize.com/news/delhaize-and-bol-com-start-collaboration-in-belgium/
+- https://e-tailize.com/help/marketplaces/sell-on-carrefour/
+- https://www.businesswire.com/news/home/20200915005870/en/Carrefour-Group-Partners-Food-X-Technologies-Enhance-e-commerce
+- https://github.com/rkalis/AppiePy (onofficieel — niet toegestaan)
+- https://www.npmjs.com/package/albert-heijn-wrapper (onofficieel — niet toegestaan)
+- https://www.affilitizer.com/programs/ah.nl ; https://shopper.com/partnerships/ah-nl-affiliate-program
+- https://www.ah.be/klantenservice/thuisleveren/thuislevering
+- https://www.retaildetail.be/nl/news/food/albert-heijn-expands-home-deliveries-belgium/
+- https://www.vrt.be/vrtnws/nl/2026/10/18/albert-heijn-bestellingen/
+- https://brainstation.io/magazine/kroger-partners-with-whisk-for-online-recipe-ordering
+- https://adverteren.jumbo.com/wp-content/uploads/2024/10/JRM_brochure_2025.pdf
+- https://ecommercenews.eu/?p=6492 ; https://www.retaildetail.eu/en/news/food/aldi-takes-cautious-online-steps
+- https://www.retaildetail.be/nl/news/food/un-premier-magasin-okay-avec-point-de-collecte-collectgo-ouvre-ses-portes-a-heusden
+- https://github.com/MRVDH/picnic-api/ (onofficieel — niet toegestaan)
+- https://openfoodfacts.github.io/documentation/docs/Product-Opener/api/
+- https://openfoodfacts.github.io/documentation/docs/Product-Opener/api/tutorials/license-be-on-the-legal-side/
+- https://support.openfoodfacts.org/help/en-gb/12-api-data-reuse/94-are-there-conditions-to-use-the-api
+- https://data.gouv.fr/en/datasets/open-prices ; https://github.com/openfoodfacts/open-prices ; https://wiki.openfoodfacts.org/Project:Open-Prices
+- https://gs1belu.org/en/verified-gs1-gs1-search-engine ; https://gs1.org/verified-by-gs1 ; https://gs1.org/docs/verified-by-gs1/public-verified-by-gs1-tou.pdf
+- https://company.instacart.com/business/developers ; https://docs.instacart.com/developer_platform_api
+- https://business.sidechef.com/press-releases/sidechef-adds-amazon-fresh-delivery-for-the-uk-germany
+
+**Opnieuw controleren vóór bouwen:** elke "onzeker"-regel, de exacte Open Food Facts-limieten, en per winkel of een
+zoeklink publiek en stabiel is. Prijzen, levervoorwaarden en programma's veranderen; dit overzicht veroudert.

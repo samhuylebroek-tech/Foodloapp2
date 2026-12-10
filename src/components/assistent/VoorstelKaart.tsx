@@ -25,6 +25,7 @@ import {
   type Voorstel,
 } from "@/lib/assistent/acties";
 import { euro } from "@/lib/budget";
+import { PrijsLabel } from "@/components/prijzen/PrijsLabel";
 
 export type KaartStand =
   | { soort: "open" }
@@ -83,6 +84,9 @@ export function VoorstelKaart({
           {v.leeg}
         </p>
       ) : null}
+
+      {/* M9 C-10: hetzelfde prijslabel als op Week, met "Waar komt deze prijs vandaan?". */}
+      {v.prijs ? <PrijsLabel herkomst={v.prijs} /> : null}
 
       {v.link ? (
         <Link

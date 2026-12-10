@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ReceptVoorbeeld } from "@/components/ReceptVoorbeeld";
-import { lijstUitleg, planVervang, wijzigMenu } from "@/lib/kringloop-db";
+import { lijstUitleg, planVervang, receptGewijzigd, wijzigMenu } from "@/lib/kringloop-db";
 import { useNavigate, Link as RouterLink } from "@tanstack/react-router";
 import {
   BookOpen,
@@ -1343,6 +1343,16 @@ export function RecipeForm({
 
 
       let recipeId = recipe?.id ?? conceptIdRef.current ?? conceptId ?? undefined;
+      // M9 C-01: wat de lijst gebruikt (ingrediënten + porties), om te weten of ze moet volgen.
+      const lijstVorm = (
+        rijen: readonly { name: string; quantity: number | null; unit: string | null }[],
+        porties: unknown,
+      ) =>
+        JSON.stringify([
+          porties ?? null,
+          rijen.map((r) => [r.name.trim().toLowerCase(), r.quantity ?? null, r.unit ?? ""]),
+        ]);
+      let oudeLijstVorm: string | null = null;
       if (recipeId && !recipe?.id) {
         const { error } = await supabase.from("recipes").update(payload).eq("id", recipeId);
         if (error) throw error;
@@ -1355,6 +1365,19 @@ export function RecipeForm({
             supabase.from("recipe_ingredients").select("*").eq("recipe_id", recipeId),
           ]);
           if (oud.data) {
+            oudeLijstVorm = lijstVorm(
+              (
+                (oudeIngredienten.data ?? []) as {
+                  name: string;
+                  quantity: number | null;
+                  unit: string | null;
+                  position?: number | null;
+                }[]
+              )
+                .slice()
+                .sort((x, y) => (x.position ?? 0) - (y.position ?? 0)),
+              (oud.data as { servings?: number | null }).servings,
+            );
             await supabase.from("recipe_versions").insert({
               recipe_id: recipeId,
               gewijzigd_door: user.id,
@@ -1416,7 +1439,42 @@ export function RecipeForm({
       void qc.invalidateQueries({ queryKey: ["recipes"] });
       void qc.invalidateQueries({ queryKey: ["eigen-recept-titels"] });
 
-      toast.success("Recept opgeslagen");
+      // M9 C-01: een aangepast recept dat gepland staat → de lijst rekent het opnieuw uit
+      // (ingrediënt vervangen, ander aantal porties), met ongedaan maken. Lukt dat niet, dan blijft
+      // het recept bewaard en zegt de melding dat de lijst niet bijgewerkt is.
+      let lijstMelding = "";
+      let lijstTerug: (() => Promise<void>) | null = null;
+      const lijstVeranderd =
+        oudeLijstVorm !== null &&
+        oudeLijstVorm !== lijstVorm(cleanRows, (payload as { servings?: number | null }).servings);
+      if (recipe?.id && !koppelMaaltijd && lijstVeranderd) {
+        try {
+          const r = await receptGewijzigd(user.id, recipeId);
+          if (r) {
+            lijstMelding = lijstUitleg(r.effect);
+            if (lijstMelding) lijstTerug = r.herstel;
+          }
+        } catch {
+          lijstMelding = "je boodschappenlijst kon niet bijgewerkt worden";
+        }
+      }
+      if (lijstMelding) {
+        const terug = lijstTerug;
+        toast.success(`Recept opgeslagen · ${lijstMelding}`, {
+          ...(terug
+            ? {
+                action: {
+                  label: "Lijst terugzetten",
+                  onClick: () => {
+                    void terug()
+                      .then(() => qc.invalidateQueries({ queryKey: ["shopping"] }))
+                      .catch(() => toast.error("Terugzetten lukte niet."));
+                  },
+                },
+              }
+            : {}),
+        });
+      } else toast.success("Recept opgeslagen");
       if (koppelMaaltijd) {
         // V2 (WP4): koppelen = vervangen; de boodschappenlijst schuift mee.
         try {

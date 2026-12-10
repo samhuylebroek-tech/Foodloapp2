@@ -100,12 +100,25 @@ export function Rondleiding() {
         if (stap?.doel && pogingen++ < 20) id = window.setTimeout(meet, 250);
       }
     }
+    // M9: geen kader van de vorige stap laten staan op het nieuwe scherm.
+    setKader(null);
     id = window.setTimeout(meet, 250);
     window.addEventListener("resize", meet);
     window.addEventListener("scroll", meet, true);
+    // M9: schuift de inhoud nog na het laden (bv. een melding boven het invulveld), dan opnieuw
+    // meten; anders kon de uitleg het aangewezen onderdeel bedekken.
+    const opnieuw = () => {
+      if (stop) return;
+      pogingen = 0;
+      window.clearTimeout(id);
+      id = window.setTimeout(meet, 80);
+    };
+    const waarnemer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(opnieuw);
+    waarnemer?.observe(document.body);
     return () => {
       stop = true;
       window.clearTimeout(id);
+      waarnemer?.disconnect();
       window.removeEventListener("resize", meet);
       window.removeEventListener("scroll", meet, true);
     };

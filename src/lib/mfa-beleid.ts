@@ -9,3 +9,24 @@
  * eigenaar (CLAUDE.md), en zonder ingestelde factoren zou de eigenaar zich kunnen buitensluiten.
  */
 export const MFA_AFDWINGEN = false;
+
+/**
+ * M9 C-09: de schakelaar zoals de server hem gebruikt. Standaard = `MFA_AFDWINGEN` (uit, zoals nu).
+ * De omgevingsvariabele `FOODLO_MFA_AFDWINGEN=aan` kan het alleen STRENGER maken (aanzetten op
+ * staging zonder codewijziging), nooit losser: staat de constante aan, dan blijft het aan.
+ * Noodroute als de eigenaar zich buitensluit: variabele weghalen of `mfa_required` uitzetten in
+ * de databank (zie 2FA-HERSTELPLAN.md); de constante blijft `false` tot de eigenaar akkoord geeft.
+ */
+export function mfaAfdwingen(
+  env: Record<string, string | undefined> | undefined = leesEnv(),
+): boolean {
+  return MFA_AFDWINGEN || env?.["FOODLO_MFA_AFDWINGEN"] === "aan";
+}
+
+function leesEnv(): Record<string, string | undefined> | undefined {
+  try {
+    return typeof process !== "undefined" ? process.env : undefined;
+  } catch {
+    return undefined;
+  }
+}

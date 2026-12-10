@@ -102,6 +102,8 @@ export const GEGEVENS_REGISTER: readonly RegisterRegel[] = [
   r("pantry_items", "user_id", "bestaand"),
   r("restjes", "user_id", "0019"),
   r("budget_weken", "user_id", "0014"),
+  r("stores", "user_id", "0029"),
+  r("prijs_waarnemingen", "user_id", "0030"),
   r("planprofiel", "user_id", "0013"),
   r("suggestie_instellingen", "user_id", "0016"),
   r("recipes", "user_id", "bestaand"),
@@ -208,6 +210,7 @@ export const NIET_PERSOONLIJK: Readonly<Record<string, string>> = {
   campagnes: "Campagnes van een organisatie.",
   gesponsorde_items: "Gesponsorde plekken van een organisatie.",
   gesponsord_statistiek: "Alleen tellers per dag, nooit wie.",
+  maker_weergaven: "Alleen weergaven per recept per dag (voorstel 0031), nooit wie.",
   ai_gebruik_totaal: "Anoniem totaal per dag en soort, nooit wie.",
   plannen: "Prijsplannen van Foodlo, van niemand.",
 };

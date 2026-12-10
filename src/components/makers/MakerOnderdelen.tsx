@@ -2,6 +2,7 @@
  * Kleine bouwstenen voor makers: profielfoto/initialen, volgknop, meldknop, bronvermelding en
  * een receptraster met allergielabel (dezelfde regels als Ontdek).
  */
+import { useMakerFotoUrl } from "@/lib/maker-foto";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -46,9 +47,19 @@ export function MakerAvatar({
   maker,
   className,
 }: {
-  maker: Pick<Maker, "naam" | "handle">;
+  maker: Pick<Maker, "naam" | "handle"> & { avatar_url?: string | null };
   className?: string;
 }) {
+  // M9 E-01: een eigen profielfoto (voorstel 0031); tot die geladen is, de initialen.
+  const foto = useMakerFotoUrl(maker.avatar_url);
+  if (foto)
+    return (
+      <img
+        src={foto}
+        alt=""
+        className={cn("size-16 shrink-0 rounded-full object-cover ring-4 ring-card", className)}
+      />
+    );
   let som = 0;
   for (const c of maker.handle) som += c.charCodeAt(0);
   return (

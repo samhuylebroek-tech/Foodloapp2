@@ -38,5 +38,8 @@ Sinds 2026-11-13 is dit de **bron van waarheid** voor product, architectuur en p
 | [KNOWN_ISSUES](KNOWN_ISSUES.md) | Open bugs met prioriteit (nummers uit het bugregister) |
 | [RELEASE_PLAN](RELEASE_PLAN.md) | F1-lancering: voorwaarden, blokkades, stores |
 | [MODULE_DESIGNS](MODULE_DESIGNS.md) | UX, werking, afhankelijkheden en planning van elke nog niet gebouwde module |
+| [FUNCTIEMATRIX-M9](FUNCTIEMATRIX-M9.md) | M9-audit (8 dec 2026): status A–G per functie, volgens de code en de tests |
+| [WERKREGISTER-M9](WERKREGISTER-M9.md) | M9: top 15 gaten, items per bouwfase (D, C, E, F, G), volgorde |
+| [SUPERMARKT-INTEGRATIES](SUPERMARKT-INTEGRATIES.md) | Wat Belgische/Nederlandse winkels officieel toelaten, met bronnen en datum |
 
 **Werkwijze:** `CLAUDE.md` (veiligheidsgrenzen, visuele werkwijze) en `docs/foodloapp-v2/DESIGNSYSTEEM.md` (bindend voor schermen) blijven gelden.

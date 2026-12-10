@@ -135,8 +135,8 @@ const SCHRIJFRECHTEN: Rechten[] = [
 const LIMIET_PER_MINUUT = 120;
 
 // BUG-095: de schakelaar staat in mfa-beleid.ts (ook leesbaar voor de E2E-test).
-import { MFA_AFDWINGEN } from "@/lib/mfa-beleid";
-export { MFA_AFDWINGEN };
+import { MFA_AFDWINGEN, mfaAfdwingen } from "@/lib/mfa-beleid";
+export { MFA_AFDWINGEN, mfaAfdwingen };
 
 export const MFA_MELDING =
   "Bevestig eerst met je tweede stap (2FA) om het Control Center te gebruiken.";
@@ -145,7 +145,7 @@ export const MFA_MELDING =
 export function mfaOntbreekt(
   profiel: Pick<AdminProfiel, "mfa_required">,
   aal: string | null | undefined,
-  afdwingen: boolean = MFA_AFDWINGEN,
+  afdwingen: boolean = mfaAfdwingen(),
 ): boolean {
   return afdwingen && profiel.mfa_required === true && aal !== "aal2";
 }

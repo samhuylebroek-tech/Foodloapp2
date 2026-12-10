@@ -392,3 +392,30 @@ Per module de stand zoals in `docs/foodlo/EINDSTAND-V2.md` (**werkt** = ook met 
 | Staging-script voor de migraties 0009 → 0010 → 0027 (droog standaard, weigert productie) | Voorbereid; nooit tegen een echte dienst gedraaid | tests/staging (nep-Management API op PGlite), MIGRATIE-RUNBOOK §1a |
 | Volgorde in een verzameling blijft juist bij snel verplaatsen (BUG-240) | Gebouwd, getest | m7-restpunten.spec |
 | Gepland Foodlo-keukengerecht komt niet na 2,5 week terug (BUG-241, A-010) | Gebouwd, getest | variatie-weken.test, m6-afronding.spec 10/10 |
+
+### M9-D — supermarkt, prijzen en budget (8 dec 2026)
+| Wat | Stand | Bewijs |
+|---|---|---|
+| Elke prijs met een label: winkelprijs/jouw prijs van <datum>, oudere prijs, gemelde prijs, richtprijs, schatting, prijs onbekend, testprijs (verzonnen) | Gebouwd, getest | herkomst.test, scenario-02/03/04 |
+| Lijst meenemen naar de winkel: kopiëren, delen, afdrukken, webwinkel openen (je bestelt zelf) | Gebouwd, getest | overdracht.test, scenario-03 |
+| Mandje (testwinkel) volgt de actieve lijst, voorraad, voorkeur, prijs per kilo, overschot, status en geschiedenis; nooit "besteld" | Gebouwd, getest (testmodus) | scenario-03/10, fase7-agenten.spec |
+| Winkels vergelijken met eigen prijzen, eerlijk (geen winnaar onder 70 % gemeenschappelijke prijzen), verdelen met ongedaan maken | Gebouwd, getest; account na 0029/0030 | vergelijk.test, scenario-04 |
+| Budgetoverzicht (/budget): per dag/maaltijd/persoon, grootste posten, echt uitgegeven, vorige weken, goedkope recepten | Gebouwd, getest | budget-overzicht.test, scenario-02 |
+| Weekbudget: één bron, keuze bij verschil tussen account en toestel | Gebouwd, getest | budget-bron.test, scenario-10 |
+| Echte winkelkoppelingen, Open Food Facts, Open Prices | Skelet, uit (G) | adapters.test |
+
+### M9-C en M9-E — kringloop, makers en sponsoring (9 dec 2026)
+| Wat | Stand | Bewijs |
+|---|---|---|
+| Gepland recept aanpassen → lijst volgt meteen, met "Lijst terugzetten" | Gebouwd, getest | kringloop-m9.spec (5 projecten) |
+| "Wat kost mijn week?" in Vraag Foodlo = zelfde bedrag en label als Week | Gebouwd, getest | intentie.test |
+| "Plan ook de week erna" na het bewaren van een week | Gebouwd, getest | m9c-meer-weken.spec |
+| Budgetgeschiedenis zichtbaar, ook zonder tabel (op dit toestel) | Gebouwd, getest | m9c-budgetgeschiedenis.spec |
+| Beheer eist tweestapsverificatie als de eigenaar `FOODLO_MFA_AFDWINGEN=aan` zet | Gebouwd, standaard uit | admin-mfa-server.test |
+| Onderbalk en kop passen bij tekst 200 % (BUG-247) | Gebouwd, getest | scenario-onderbalk-200.spec |
+| Makerprofiel: foto, omslag, sociale links (alleen https, nofollow) | Gebouwd, getest; account na 0031 | makers-m9.test, creator-m9.spec |
+| Makerstatistiek voor de maker zelf (totalen, onder 5 = "minder dan 5", demo gelabeld) | Gebouwd, getest; volledig na 0031 | maker-statistiek-0031.mjs 35/35, creator-m9.spec |
+| Gesponsord-label in planner-voorstel, Vul aan, lijst en winkelmodus | Gebouwd, getest | m9e-gesponsord.spec |
+| Partnerproduct alleen als gelabeld voorstel, nooit bij allergie | Functie gebouwd, getest; nog geen scherm | partners.test |
+| Alle voorstellen samen: niemand ziet wat niet mag (scenario 8) | Getest op PGlite | acceptatie-08.mjs 53/53 |
+| Makerabonnement en uitbetalingen echt | Geblokkeerd (G) | wacht op provider, jurist, btw |

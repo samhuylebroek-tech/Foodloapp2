@@ -2,11 +2,11 @@
  * Supermarkt-adapter (MODULE_DESIGNS §9: `WinkelAanbieder`). Doel: nieuwe winkels of partners
  * zonder code in de schermen.
  *
- * Bewuste keuze (werkstroom F): het **bestaande gedrag blijft exact zoals het is**. De schermen
- * (Lijst, winkelmodus, winkelideeën, winkelvolgorde) roepen nog steeds rechtstreeks
- * `winkelvolgorde.ts`, `winkel-afdelingen.ts` en `categorie.ts` aan. Die aanroepen omzetten naar
- * deze interface raakt vier drukke schermen tegelijk; dat gebeurt pas samen met de eerste echte
- * partner (en "In welke winkel?", BUG-087). Tot dan:
+ * Bewuste keuze (werkstroom F): het **bestaande gedrag blijft exact zoals het is**.
+ * M9 D-06: de Lijst (groepering per afdeling), de winkelmodus (krijgt diezelfde groepen) en
+ * "Maak mijn lijst slimmer" (winkelvolgorde bewaren) lopen via deze interface: één bron.
+ * Winkelideeën, het mandje en de gedeelde volgorde lezen nog rechtstreeks `winkel-afdelingen.ts`
+ * en `winkelvolgorde.ts`; die volgen samen met de eerste echte partner (BUG-087). Verder:
  *
  * - `LokaleSupermarkt` is een dunne laag over precies dezelfde functies (getest: zelfde uitkomst);
  * - `TestSupermarktProvider` toont hoe een partner productvoorstellen en prijzen zou leveren,
@@ -20,6 +20,7 @@ import { categorieVan, leesCorrecties, type CategorieId } from "@/lib/categorie"
 import { AFDELINGEN, type Afdeling } from "@/lib/winkel-afdelingen";
 import { bewaarVolgorde, leesVolgorde } from "@/lib/winkelvolgorde";
 import { normaliseerTekst } from "@/lib/zoeken";
+import { canoniekeNaam } from "@/lib/product-herkenning";
 
 export type ProductVoorstel = {
   naam: string;
@@ -32,6 +33,8 @@ export type ProductVoorstel = {
   merk?: string;
   /** Fase 7: inhoud als getal (om het aantal verpakkingen te rekenen), als de winkel dat levert. */
   maat?: { quantity: number; unit: string };
+  /** M9-D: biologisch (als de winkel dat aangeeft). */
+  bio?: boolean;
 };
 
 /** Fase 7: een mandje dat naar de winkel gaat. Prijzen in eurocent. */
@@ -59,8 +62,11 @@ export interface SupermarktProvider {
   /** Volgorde van de lijstcategorieën in deze winkel. */
   volgorde(): CategorieId[];
   bewaarVolgorde(volgorde: CategorieId[]): void;
-  /** In welke categorie hoort dit product (met de correcties van de gebruiker)? */
-  categorie(naam: string): CategorieId;
+  /**
+   * In welke categorie hoort dit product (met de correcties van de gebruiker)? Een scherm dat de
+   * correcties al in zijn staat heeft (net gewijzigd), geeft die mee; anders leest de winkel ze.
+   */
+  categorie(naam: string, correcties?: Record<string, CategorieId>): CategorieId;
   /** Optioneel: producten bij een ingrediënt (partner). Lokaal: geen. */
   productVoorstellen(ingredient: string): Promise<ProductVoorstel[]>;
   /** Optioneel: prijzen voor de budgetschatting. Lokaal: geen (de budgettabel blijft gelden). */
@@ -69,6 +75,20 @@ export interface SupermarktProvider {
   readonly kanMandje: boolean;
   /** Fase 7: mandje doorsturen. Een echte partner doet dit later via de server, nooit vanuit de browser met een sleutel. */
   stuurMandje(regels: readonly MandjeRegel[]): Promise<MandjeBevestiging>;
+}
+
+/**
+ * M9-D (scenario 10): storingen van de TESTWINKEL nabootsen (alleen deze testprovider, alleen
+ * op dit toestel): "weg" = de winkel antwoordt niet, "mandje" = mandje maken mislukt.
+ * Een echte winkel heeft dit niet nodig: die geeft zelf fouten.
+ */
+export const TESTWINKEL_STORING = "foodlo:testwinkel-storing";
+function testStoring(): string | null {
+  try {
+    return typeof window === "undefined" ? null : window.localStorage.getItem(TESTWINKEL_STORING);
+  } catch {
+    return null;
+  }
 }
 
 /** Het bestaande gedrag, ongewijzigd: dezelfde functies, dezelfde opslag (per toestel). */
@@ -90,8 +110,8 @@ export class LokaleSupermarkt implements SupermarktProvider {
   bewaarVolgorde(volgorde: CategorieId[]) {
     bewaarVolgorde(volgorde);
   }
-  categorie(naam: string) {
-    return categorieVan(naam, leesCorrecties());
+  categorie(naam: string, correcties?: Record<string, CategorieId>) {
+    return categorieVan(naam, correcties ?? leesCorrecties());
   }
   async productVoorstellen(): Promise<ProductVoorstel[]> {
     return [];
@@ -107,6 +127,7 @@ const TEST_ASSORTIMENT: {
   prijs: Prijs | null;
   merk?: string;
   maat?: { quantity: number; unit: string };
+  bio?: boolean;
 }[] = [
   {
     woorden: ["melk"],
@@ -208,13 +229,108 @@ const TEST_ASSORTIMENT: {
     prijs: { perKg: 4.82 },
     maat: { quantity: 33, unit: "cl" },
   },
+  // M9-D: alternatieven (bio, andere inhoud, huismerk) om productmatching te tonen. Verzonnen.
+  {
+    woorden: ["melk"],
+    naam: "Halfvolle melk bio (test)",
+    prijsCent: 159,
+    inhoud: "1 l",
+    prijs: null,
+    merk: "Testmerk",
+    maat: { quantity: 1, unit: "l" },
+    bio: true,
+  },
+  {
+    woorden: ["melk"],
+    naam: "Halfvolle melk, 6 × 1 l (test)",
+    prijsCent: 594,
+    inhoud: "6 l",
+    prijs: null,
+    merk: "Huismerk",
+    maat: { quantity: 6, unit: "l" },
+  },
+  {
+    woorden: ["uien", "ui", "ajuin"],
+    naam: "Gele uien, los (test)",
+    prijsCent: 39,
+    inhoud: "1 stuk",
+    prijs: null,
+    maat: { quantity: 1, unit: "" },
+  },
+  {
+    woorden: ["uien", "ui", "ajuin"],
+    naam: "Rode uien bio (test)",
+    prijsCent: 229,
+    inhoud: "500 g",
+    prijs: null,
+    merk: "Testmerk",
+    maat: { quantity: 500, unit: "g" },
+    bio: true,
+  },
+  {
+    woorden: ["rundvlees", "stoofvlees"],
+    naam: "Runderstoofvlees, familiepak (test)",
+    prijsCent: 1599,
+    inhoud: "1 kg",
+    prijs: null,
+    merk: "Huismerk",
+    maat: { quantity: 1, unit: "kg" },
+  },
+  {
+    woorden: ["pasta", "spaghetti"],
+    naam: "Volkoren spaghetti bio (test)",
+    prijsCent: 199,
+    inhoud: "500 g",
+    prijs: null,
+    merk: "Testmerk",
+    maat: { quantity: 500, unit: "g" },
+    bio: true,
+  },
+  {
+    woorden: ["tomaat", "tomaten", "passata"],
+    naam: "Passata (test)",
+    prijsCent: 99,
+    inhoud: "500 g",
+    prijs: { perKg: 1.98 },
+    merk: "Huismerk",
+    maat: { quantity: 500, unit: "g" },
+  },
+  {
+    woorden: ["rijst"],
+    naam: "Langkorrelrijst (test)",
+    prijsCent: 189,
+    inhoud: "1 kg",
+    prijs: { perKg: 1.89 },
+    merk: "Huismerk",
+    maat: { quantity: 1, unit: "kg" },
+  },
+  {
+    woorden: ["kip", "kipfilet", "kippenfilet"],
+    naam: "Kippenfilet (test)",
+    prijsCent: 649,
+    inhoud: "500 g",
+    prijs: { perKg: 12.98 },
+    maat: { quantity: 500, unit: "g" },
+  },
+  {
+    woorden: ["wortel", "wortelen", "wortels"],
+    naam: "Wortelen (test)",
+    prijsCent: 119,
+    inhoud: "1 kg",
+    prijs: { perKg: 1.19 },
+    maat: { quantity: 1, unit: "kg" },
+  },
 ];
 
 function zoekTest(ingredient: string) {
   const n = normaliseerTekst(ingredient).split(" ");
-  return TEST_ASSORTIMENT.filter((p) =>
+  const direct = TEST_ASSORTIMENT.filter((p) =>
     p.woorden.some((w) => n.includes(w) || n.includes(`${w}s`)),
   );
+  if (direct.length) return direct;
+  // M9-D: synoniemen via de centrale productherkenning ("ajuinen" = "ui", "kipfilets" = "kip").
+  const c = canoniekeNaam(ingredient).split(" ");
+  return TEST_ASSORTIMENT.filter((p) => p.woorden.some((w) => c.includes(canoniekeNaam(w))));
 }
 
 /**
@@ -240,11 +356,12 @@ export class TestSupermarktProvider implements SupermarktProvider {
   bewaarVolgorde(volgorde: CategorieId[]) {
     this.basis.bewaarVolgorde(volgorde);
   }
-  categorie(naam: string) {
-    return this.basis.categorie(naam);
+  categorie(naam: string, correcties?: Record<string, CategorieId>) {
+    return this.basis.categorie(naam, correcties);
   }
   readonly kanMandje = true;
   async productVoorstellen(ingredient: string): Promise<ProductVoorstel[]> {
+    if (testStoring() === "weg") throw new Error("De testwinkel antwoordt niet.");
     return zoekTest(ingredient).map((p) => ({
       naam: p.naam,
       prijsCent: p.prijsCent,
@@ -252,11 +369,13 @@ export class TestSupermarktProvider implements SupermarktProvider {
       label: "testgegevens" as const,
       ...(p.merk ? { merk: p.merk } : {}),
       ...(p.maat ? { maat: p.maat } : {}),
+      ...(p.bio ? { bio: true } : {}),
     }));
   }
   /** Testmodus: niets verlaat het toestel. Het kenmerk is vast per inhoud (testbaar). */
   async stuurMandje(regels: readonly MandjeRegel[]): Promise<MandjeBevestiging> {
     if (!regels.length) throw new Error("Het mandje is leeg.");
+    if (testStoring() === "mandje") throw new Error("De testwinkel kon het mandje niet maken.");
     let h = 0;
     for (const r of regels)
       for (const c of `${r.product.naam}×${r.aantal}`) h = (h * 31 + c.charCodeAt(0)) >>> 0;

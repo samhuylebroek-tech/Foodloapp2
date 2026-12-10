@@ -31,6 +31,7 @@ import { useVoorkeuren } from "@/lib/voorkeuren";
 import { minutenVan } from "@/lib/weekmenu-voorstel";
 import { labelVoor } from "./gedeeld";
 import { hoofdletter } from "@/lib/hoofdletter";
+import { GesponsordBadge, useGesponsordeRecepten } from "@/components/ontdek/GesponsordPlek";
 
 type Rij = { datum: string; moment: string; recept: Recipe; idee: null };
 
@@ -49,6 +50,7 @@ export function VulAan({
   onZet: (rijen: Rij[]) => Promise<void>;
 }) {
   const { user } = useAuth();
+  const gesponsord = useGesponsordeRecepten();
   const restjeActies = useRestjesActies();
   const { weekmenu } = useVoorkeuren();
   const [slim] = useSlimmeVoorstellen();
@@ -266,6 +268,9 @@ export function VulAan({
               {hoofdletter(labelVoor(datum))}
             </p>
             <p className="text-lg font-semibold leading-snug break-words">{a.title}</p>
+            {gesponsord.get(a.id) ? (
+              <GesponsordBadge {...gesponsord.get(a.id)!} className="mt-1" />
+            ) : null}
             <p
               data-redenen
               className="mt-0.5 text-[0.95rem] leading-snug break-words text-muted-foreground"

@@ -154,3 +154,42 @@ Op volgorde van wat de lancering het meest blokkeert. De nummers #1–#33 komen 
   AI-filter `voorAI` en A-054 blijven ongewijzigd). Gewist bij afmelden.
 - **Kookstand bij heel grote tekst:** de kop staat dan niet vast (zelfde maat als BUG-205), zodat niets erachter
   verdwijnt.
+
+## 2026-12-08 — M9-D Supermarkt, prijzen en budget
+- **Totalen blijven "Schatting"** zolang er één richtprijs of onbekende prijs in zit (`herkomstVanTotaal`): een
+  totaal is nooit sterker dan zijn zwakste regel. Lijst en Week rekenen met richtprijzen; eigen prijzen kies je op
+  /budget (prijsbron) en ze tellen op /vergelijken.
+- **Vergelijken telt alleen gemeenschappelijke prijzen** (in elke gekozen winkel gekend) en noemt pas een winnaar
+  vanaf 70 % van de lijst; gelijk = geen winnaar. De testwinkel doet nooit mee aan een vergelijking.
+- **Gemelde prijzen (Open Prices) zijn altijd "ouder"**, ook als ze van gisteren zijn: niemand bevestigde ze.
+- **Overdracht naar de webwinkel** = gewone link in een nieuw tabblad + "je bestelt zelf". De status
+  "Meegenomen naar <winkel>" staat op het toestel (geen kolom in 0024 nodig). Nooit "besteld".
+- **Zoeklinks per product** staan erbij, maar gemarkeerd als niet nagekeken (`zoekNagekeken: false`).
+- **0029 vervangt het `stores`-deel van 0001** (dat nooit kon lopen: `in_groep` bestaat niet). Een kijker leest de
+  gedeelde winkel (zelfde volgorde in de winkel) maar wijzigt niets; schrijven in het gezin = `shopping_edit`.
+  Eén voorkeurswinkel per persoon bewaakt de app, niet een unieke index (een upsert van meerdere rijen zou botsen).
+- **Eigen prijzen worden privé bewaard** (zonder `group_id`); de RLS van 0030 laat delen met het actieve gezin toe,
+  maar de app doet dat nog niet zonder een keuze van de gebruiker. Bewaartermijn 2 jaar (`ruim_prijzen_op`).
+- **"Echt uitgegeven"** staat op het toestel tot 0030 `budget_weken.werkelijk` toevoegt.
+- **Weekbudget**: bij twee verschillende bedragen (account en toestel, beide veranderd) beslist de gebruiker; het
+  account blijft staan tot die keuze (zelfde patroon als allergieën, M2).
+- **Adapters voor winkels en open bronnen**: skeletten met contracttests, uit, zonder netwerk; aanzetten alleen via
+  de server en na akkoord (CONFIGURATIE-HANDLEIDING).
+- **D-06 deels**: alleen de afdelingsvolgorde van Lijst loopt via `kiesSupermarkt()`; winkelmodus en Lijst slimmer
+  later, samen met het opsplitsen van `boodschappen.tsx` (C-08), om dat drukke scherm niet in één keer te raken.
+
+## 2026-12-09 — M9-C en M9-E
+- **C-03 dode code niet verwijderd** ("geen functionaliteit verwijderen"): `NieuweSuggesties.tsx`, `InstallatieTip.tsx`
+  en `weer.ts` `haalWeer()` blijven staan; `dode-code.test.ts` bewaakt dat ze ongebruikt blijven. Weghalen = keuze eigenaar.
+- **C-08 overgeslagen**: `boodschappen.tsx` (± 3300 regels) delen toestand en functies; opsplitsen is geen zuiver
+  mechanische verhuizing. D-06 is zonder opsplitsen afgewerkt (categorie en winkelvolgorde via de winkeladapter).
+- **C-09 aal2 achter een schakelaar**: `FOODLO_MFA_AFDWINGEN=aan` (servervariabele) of de constante `MFA_AFDWINGEN`.
+  Standaard uit, zodat de eigenaar zich niet buitensluit; aanzetten pas als de eigenaar tweestapsverificatie heeft.
+- **Makerstatistiek (0031)**: weergaven per recept per dag zonder gebruikerskolom; elk aantal onder 5 wordt
+  "minder dan 5" in de databank zelf (niet alleen in de app); de maker telt zijn eigen bezoek niet mee.
+- **Makerfoto's** in een eigen bucket `maker-fotos`, alleen in je eigen map (trigger + opslagregels).
+- **Sociale links**: alleen https, maximaal 5, getoond met `rel="noopener nofollow"`, gecontroleerd in app én databank.
+- **Sponsoring**: label tot in lijst en winkelmodus; partnerproducten alleen als voorstel met bevestiging, nooit bij
+  een allergie; allergie-, dieet-, planner- en intelligentiecode mag sponsoring niet kennen (statische test).
+- **Geen aparte "vind ik leuk"**: community "gemaakt" + reacties (0021) volstaan voorlopig; beslissing eigenaar.
+- **Bekend gat**: een gekopieerd gesponsord recept verliest het label (nieuw recept-id).
