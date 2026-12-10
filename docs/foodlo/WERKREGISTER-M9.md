@@ -200,3 +200,8 @@ Volledige uitkomsten per scenario: `ACCEPTATIE-M9.md`. Bugs: BUG-254 … BUG-258
 | G-09 | **A waar emuleerbaar**, rest G | `scenario-09-mobiel.spec.ts` |
 | G-10 | **A** | `scenario-10-fouten.spec.ts` |
 | G-11 | **Af** — zie `ACCEPTATIE-M9.md` §3 (echte aantallen en exitcodes) | — |
+
+**Bugs uit de eindregressie (10 december 2026):** BUG-260 (scenario-05, test robuuster), BUG-261
+(twee Playwright-runs tegelijk op dezelfde nep-databank, procesfout), **BUG-262 (app: /mandje herrenderde
+eindeloos door een nieuwe lege lijst bij elke render, opgelost)**, BUG-263 (scenario-03, focus-wedloop in de
+test, opgelost). Zie `docs/foodloapp-v2/BUG-REGISTER.md` en `ACCEPTATIE-M9.md` §3.

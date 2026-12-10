@@ -41,4 +41,33 @@ F-05 (iOS, echte toestellen, schermlezer): **G**.
 
 ## 3. Volledige regressie op de laatste commit
 
-Wordt hieronder ingevuld met de echte cijfers.
+Alle cijfers zijn echte uitvoeringen in de cloudcontainer tegen de nep-Supabase (poorten 4339/54439,
+`--trace off`, één Playwright-run tegelijk). Exit codes zoals de shell ze gaf.
+
+| Laag | Commit | Commando | Resultaat | Exit |
+|---|---|---|---|---|
+| Typecontrole | 4a7dd07 | `npm run typecheck` | geen fouten | 0 |
+| Unit | 40d12ac | `npx vitest run` | 147 bestanden, 1774 tests geslaagd | 0 |
+| Lint-ratchet | 40d12ac | `node scripts/lint-ratchet.mjs origin/v2/dev` | 0 ✗ (geen nieuwe meldingen) | 0 |
+| Build | 4a7dd07 | `npm run build` | geslaagd | 0 |
+| Bundel (F-04) | c34cbce | bundelmeting | ingang 236,9 kB gzip (M7: 236,3 kB) | 0 |
+| Databankregels | c34cbce | `node tests/rls/alles.mjs` (PGlite) | 48/48, incl. acceptatie-08 en staging-opbouwtest | 0 |
+| E2E desktop | e659091* | `--project=desktop` | 474 geslaagd, 61 overgeslagen, 0 rood | 0 |
+| E2E mobiel-360 | e659091* | `--project=mobiel-360` | 70 geslaagd, 0 rood | 0 |
+| E2E mobiel-390 | e659091 | `--project=mobiel-390` | 158 geslaagd, 76 overgeslagen, 0 rood | 0 |
+| E2E tablet-768 | e659091 | `--project=tablet-768` | 104 geslaagd, 3 overgeslagen, 0 rood | 0 |
+| E2E telefoon | e659091 | `--project=telefoon --shard=1..6/6` | 371 geslaagd, 19 overgeslagen, **1 rood** (scenario-03 klembordmelding, shard 5 → BUG-263) | shard 5: 1, overige: 0 |
+| E2E getroffen specs na BUG-262 | 40d12ac | 12 specs die /mandje openen + scenario-05 | telefoon 36/36, desktop 46 + 2 overgeslagen, mobiel-360 6/6, mobiel-390 49 + 2 overgeslagen, tablet-768 21 + 2 overgeslagen en **1 rood** (scenario-03, BUG-263); 0 keer "Maximum update depth" in alle logs | 0, 0, 0, 0, 1 |
+| E2E scenario-03 na BUG-263 | 4a7dd07 | `scenario-03-online --repeat-each=5` | telefoon 15/15, desktop 15/15, mobiel-390 15/15, tablet-768 15/15 (mobiel-360 draait geen scenario's) | 0 ×4 |
+| Schermen | 4a7dd07 | `npm run schermen` | 2 geslaagd; alleen de datum verschilde, geen schermwijziging, dus geen nieuwe beelden | 0 |
+
+\* desktop en mobiel-360 draaiden op de app-code van e659091; die commit wijzigde alleen een test
+(scenario-05) en het bugregister. "Overgeslagen" = tests die bewust maar op één project draaien.
+
+Tussen e659091 en 4a7dd07 veranderde in de app alleen `src/routes/mandje.tsx` (BUG-262); de rest zijn tests en documenten. Daarom zijn na
+die fix alle specs die /mandje openen opnieuw gedraaid op de 5 projecten, niet de hele reeks.
+
+**Eerdere rode reeksen, eerlijk vermeld:** reeks 4 (telefoon 2 rood, mobiel-360 16 rood) kwam doordat een
+foutzoek-run tegelijk met de volledige reeks dezelfde nep-databank gebruikte (BUG-261, geen app-fout);
+reeks 5 telefoon had 1 rood in scenario-05 (BUG-260, test robuuster gemaakt). Flaky gebleken en
+geregistreerd: BUG-258, BUG-259, BUG-260, BUG-263.
