@@ -11,6 +11,7 @@ import {
   opRondleidingWijziging,
   pauzeerRondleiding,
   rondleidingActief,
+  rondleidingDezeSessieGestart,
   stopRondleiding,
 } from "@/lib/rondleiding";
 
@@ -31,15 +32,19 @@ export function Rondleiding() {
   const stappen = stappenVoor(korteRondleiding(leesKennismaking(user?.id)));
   const kop = useRef<HTMLHeadingElement>(null);
 
+  // Gestart in deze sessie (knop of /rondleiding) → de rondleiding mag je meenemen naar
+  // het scherm van de stap. Nog actief van een vorig bezoek → niet kapen (A-Z-test).
+  const gestartDezeSessie = useRef(false);
   useEffect(() => {
-    const zetStand = () => {
+    const zetStand = (doorGebeurtenis: boolean) => {
       const actief = rondleidingActief();
+      gestartDezeSessie.current = actief && (doorGebeurtenis || rondleidingDezeSessieGestart());
       // Hervatten waar je gebleven was ("Later").
       if (actief) setI(Math.min(bewaardeStap(), stappen.length - 1));
       setAan(actief);
     };
-    zetStand();
-    return opRondleidingWijziging(zetStand);
+    zetStand(false);
+    return opRondleidingWijziging(() => zetStand(true));
   }, [stappen.length]);
 
   // Elke stap bewaren, zodat je na herladen of "Later" verder kan.
@@ -63,11 +68,35 @@ export function Rondleiding() {
 
   const stap = stappen[i];
 
-  // Elke stap brengt je naar het juiste scherm.
+  // Elke stap brengt je naar het juiste scherm. Ga je zelf naar een ander scherm (een
+  // link, terugknop, gedeeld recept, uitnodiging), dan pauzeert de rondleiding ("Later
+  // verder") in plaats van je terug te trekken. Gevonden in de A-Z-test van 21 dec 2026:
+  // een open rondleiding stuurde elk adres terug naar het startscherm.
+  const vorigeStap = useRef<number | null>(null);
+  const onderweg = useRef(false);
+  const doelRoute = stap?.route;
   useEffect(() => {
-    if (!aan || !stap) return;
-    if (pathname !== stap.route) navigate({ to: stap.route });
-  }, [aan, i, stap, pathname, navigate]);
+    if (!aan || !doelRoute) {
+      vorigeStap.current = null;
+      return;
+    }
+    // /rondleiding stuurt zelf door (met vervangen); niet ertussen navigeren, anders blijft
+    // /rondleiding in de geschiedenis en start de terugknop de rondleiding opnieuw.
+    if (onderweg.current) return;
+    if (pathname === "/rondleiding") return;
+    const nieuweStap = vorigeStap.current !== i;
+    const net_aan = vorigeStap.current === null;
+    vorigeStap.current = i;
+    if (pathname === doelRoute) return;
+    if (nieuweStap && (!net_aan || gestartDezeSessie.current)) {
+      onderweg.current = true;
+      void Promise.resolve(navigate({ to: doelRoute })).finally(() => {
+        onderweg.current = false;
+      });
+      return;
+    }
+    pauzeerRondleiding(i);
+  }, [aan, i, doelRoute, pathname, navigate]);
 
   useLayoutEffect(() => {
     if (!aan || !stap) return;

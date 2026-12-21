@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { startRondleiding } from "@/lib/rondleiding";
+import { bewaarStap, startRondleiding } from "@/lib/rondleiding";
 
 export { RONDLEIDING_SLEUTEL } from "@/lib/rondleiding";
 
@@ -30,8 +30,11 @@ function RondleidingPage() {
   const navigate = useNavigate();
 
   useEffect(() => {
+    // De pagina "Rondleiding" begint altijd bij stap 1 (hervatten kan via Vandaag).
+    bewaarStap(0);
     startRondleiding();
-    navigate({ to: "/" });
+    // Vervangen, niet toevoegen: anders start de terugknop de rondleiding opnieuw.
+    navigate({ to: "/", replace: true });
   }, [navigate]);
 
   return null;

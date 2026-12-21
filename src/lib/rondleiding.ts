@@ -34,7 +34,23 @@ export function bewaarStap(i: number) {
   zet(STAP_SLEUTEL, i > 0 ? String(i) : null);
 }
 
+/** In dit tabblad gestart? Alleen dan mag de rondleiding je naar het scherm van een stap
+ *  brengen; een rondleiding die nog openstond van een vorig bezoek kaapt geen links. */
+const SESSIE_SLEUTEL = "rondleiding_deze_sessie";
+export function rondleidingDezeSessieGestart(): boolean {
+  try {
+    return window.sessionStorage.getItem(SESSIE_SLEUTEL) === "ja";
+  } catch {
+    return false;
+  }
+}
+
 export function startRondleiding() {
+  try {
+    window.sessionStorage.setItem(SESSIE_SLEUTEL, "ja");
+  } catch {
+    /* niets */
+  }
   zet(ACTIEF_SLEUTEL, "ja");
   window.dispatchEvent(new Event(EVENT));
 }

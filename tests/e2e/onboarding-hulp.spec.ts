@@ -166,6 +166,49 @@ test("rondleiding: pauzeren met 'Later verder', hervatten vanaf Vandaag, ook na 
   void extern;
 });
 
+// A-Z-test 21 dec 2026: een rondleiding die nog openstond van een vorig bezoek stuurde elk
+// adres (gedeeld recept, uitnodiging, planner) terug naar het startscherm.
+test("rondleiding van een vorig bezoek kaapt geen link; zelf wegnavigeren pauzeert", async ({
+  page,
+  extern,
+}) => {
+  await meldAan(page);
+  // Vorig bezoek: rondleiding open op stap 3, tabblad gesloten.
+  await page.addInitScript(() => {
+    if (window.sessionStorage.getItem("test-al-gezet")) return;
+    window.sessionStorage.setItem("test-al-gezet", "1");
+    window.localStorage.setItem("rondleiding_actief", "ja");
+    window.localStorage.setItem("rondleiding_stap", "2");
+  });
+  await page.goto("/voorraad");
+  await page.waitForLoadState("networkidle");
+  await expect(page).toHaveURL(/\/voorraad$/);
+  await expect(page.getByRole("dialog", { name: "Rondleiding" })).toHaveCount(0);
+  // De stap blijft bewaard om later te hervatten.
+  expect(await page.evaluate(() => localStorage.getItem("rondleiding_stap"))).toBe("2");
+
+  // In deze sessie gestart: de rondleiding brengt je wel naar elk scherm...
+  await page.goto("/rondleiding");
+  const venster = page.getByRole("dialog", { name: "Rondleiding" });
+  // De pagina Rondleiding begint altijd bij stap 1, op Vandaag.
+  await expect(venster.getByText(/^Stap 1 van/)).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  // Volgende tot een stap op een ander scherm staat dan Vandaag.
+  for (let n = 0; n < 6 && new URL(page.url()).pathname === "/"; n++) {
+    await venster.getByRole("button", { name: "Volgende" }).click();
+    await page.waitForTimeout(300);
+  }
+  const stapPad = new URL(page.url()).pathname;
+  expect(stapPad).not.toBe("/");
+  await expect(venster).toBeVisible();
+  // ...maar met de terugknop zelf weggaan pauzeert ze, zonder je terug te trekken.
+  await page.goBack();
+  await expect(venster).toHaveCount(0);
+  await page.waitForTimeout(500);
+  expect(new URL(page.url()).pathname).not.toBe(stapPad);
+  void extern;
+});
+
 test("allergiewaarschuwing op een recept: alleen voor wie dat allergeen koos", async ({
   page,
   extern,
