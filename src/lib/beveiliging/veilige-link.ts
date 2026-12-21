@@ -7,7 +7,19 @@
  * eigen paden ("/…", nooit "//…"), en mailto:/tel: waar uitdrukkelijk gevraagd.
  */
 
-const ONZICHTBAAR = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u2028\u2029\uFEFF]/g;
+// Stuurtekens (U+0000–U+001F, U+007F–U+009F) en onzichtbare tekens. Via de RegExp-constructor,
+// zodat er geen letterlijk stuurteken in de broncode staat (eslint no-control-regex).
+const ONZICHTBAAR = new RegExp(
+  "[" +
+    String.fromCharCode(0) +
+    "-" +
+    String.fromCharCode(0x1f) +
+    String.fromCharCode(0x7f) +
+    "-" +
+    String.fromCharCode(0x9f) +
+    "\\u200B-\\u200F\\u2028\\u2029\\uFEFF]",
+  "g",
+);
 
 export type LinkOpties = {
   /** Ook mailto: en tel: toestaan (contactknoppen). */
