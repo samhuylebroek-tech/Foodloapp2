@@ -42,21 +42,26 @@ afterEach(() => {
 });
 
 describe("schakelaar mfaAfdwingen", () => {
-  it("staat standaard uit (zoals nu) en gaat alleen aan met de exacte waarde", () => {
-    expect(MFA_AFDWINGEN).toBe(false);
-    expect(mfaAfdwingen({})).toBe(false);
-    expect(mfaAfdwingen(undefined)).toBe(false);
-    expect(mfaAfdwingen({ FOODLO_MFA_AFDWINGEN: "1" })).toBe(false);
-    expect(mfaAfdwingen({ FOODLO_MFA_AFDWINGEN: "uit" })).toBe(false);
+  it("staat aan sinds het akkoord van de eigenaar (21 dec 2026); geen omgevingswaarde maakt hem losser", () => {
+    expect(MFA_AFDWINGEN).toBe(true);
+    expect(mfaAfdwingen({})).toBe(true);
+    expect(mfaAfdwingen(undefined)).toBe(true);
+    expect(mfaAfdwingen({ FOODLO_MFA_AFDWINGEN: "1" })).toBe(true);
+    expect(mfaAfdwingen({ FOODLO_MFA_AFDWINGEN: "uit" })).toBe(true);
+    expect(mfaAfdwingen({ FOODLO_MFA_AFDWINGEN: "" })).toBe(true);
     expect(mfaAfdwingen({ FOODLO_MFA_AFDWINGEN: "aan" })).toBe(true);
   });
 });
 
 describe("bewaker: tweede stap op de server", () => {
-  it("uit (standaard): aal1 met mfa_required werkt zoals vandaag", async () => {
-    await expect(bewaker(context("aal1") as never, "dashboard.view")).resolves.toMatchObject({
-      profiel: { user_id: EIGENAAR_ID },
-    });
+  it("standaard (aan): aal1 met mfa_required wordt geweigerd, ook zonder omgevingsvariabele", async () => {
+    await expect(bewaker(context("aal1") as never, "dashboard.view")).rejects.toThrow(MFA_MELDING);
+    await expect(bewaker(context(undefined) as never, "users.manage")).rejects.toThrow(MFA_MELDING);
+  });
+
+  it("een omgevingswaarde 'uit' zet het niet af", async () => {
+    vi.stubEnv("FOODLO_MFA_AFDWINGEN", "uit");
+    await expect(bewaker(context("aal1") as never, "dashboard.view")).rejects.toThrow(MFA_MELDING);
   });
 
   it("aan: weigert een sessie zonder tweede stap (aal1 of geen aal)", async () => {

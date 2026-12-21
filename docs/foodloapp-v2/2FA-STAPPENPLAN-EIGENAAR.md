@@ -1,6 +1,8 @@
 # 2FA aanzetten voor het Control Center: stappenplan voor de eigenaar
 
-Stand 2026-11-11. **2FA staat nog UIT** (`MFA_AFDWINGEN = false`). Dit is het eenvoudige stappenplan bij [2FA-HERSTELPLAN.md](2FA-HERSTELPLAN.md). Er wordt pas iets aangezet als jij zegt: "ga".
+Stand 2026-12-21. **2FA wordt afgedwongen op de server** (`MFA_AFDWINGEN = true`): jij gaf op 21 december 2026 akkoord ("verplicht: direct", DECISIONS_LOG D-2026-12-21-3). Dit is het eenvoudige stappenplan bij [2FA-HERSTELPLAN.md](2FA-HERSTELPLAN.md).
+
+**Wat dat nu concreet betekent:** de verplichting geldt alleen voor een beheerder bij wie `mfa_required` aan staat (Beheer → Team). Zolang dat voor jou uit staat, werk je zoals voordien; je kan jezelf dus niet buitensluiten door de nieuwe versie te publiceren. Volg stappen 2–5 (authenticator en reserve koppelen) en zet daarna `mfa_required` voor jezelf aan (stap 7). Gewone gebruikers krijgen geen verplichting.
 
 **Wat is 2FA?** Na je wachtwoord vraagt het Control Center een code van 6 cijfers uit een app op je telefoon. Wie alleen je wachtwoord heeft, komt er dan niet meer in.
 
@@ -20,10 +22,10 @@ Stand 2026-11-11. **2FA staat nog UIT** (`MFA_AFDWINGEN = false`). Dit is het ee
 | 4 | Jij | Afmelden, opnieuw aanmelden: wachtwoord → blok "2-staps verificatie" → code. | Het Control Center toont weer cijfers. |
 | 5 | Jij | Oefenen: aanmelden met de **reserve** in plaats van je telefoon. | Lukt ook. |
 | 6 | Jij en ik | Noodherstel oefenen op staging (§4, geval C). | Je kan erin zonder je authenticators. |
-| 7 | Ik | Op staging `MFA_AFDWINGEN = true`, daarna `mfa_required` voor jou aan. De twee "verwacht falend"-tests worden gewone tests. | Zonder code: geen gegevens. Met code: alles werkt. |
+| 7 | Jij | `MFA_AFDWINGEN` staat al aan in de code (21 dec 2026). Zet nu `mfa_required` voor jezelf aan (Beheer → Team), eerst op staging. | Zonder code: geen gegevens. Met code: alles werkt. |
 | 8 | Jij en ik | Stappen 2–5 en 7 herhalen in de **live** app, pas na jouw akkoord. | Zelfde resultaat als op staging. |
 
-Bij elke stap mag je stoppen. Zolang stap 7 niet gebeurd is, verandert er niets aan hoe je nu werkt.
+Bij elke stap mag je stoppen. Zolang `mfa_required` voor jou uit staat (stap 7), verandert er niets aan hoe je nu werkt.
 
 ## 3. Elke dag
 1. Aanmelden met e-mail en wachtwoord.
@@ -47,7 +49,7 @@ Bij elke stap mag je stoppen. Zolang stap 7 niet gebeurd is, verandert er niets 
 **Herstel bij geval F (alles kwijt):** er zijn twee wegen. Beide vragen je Lovable-account, dat zelf 2FA heeft (stap 1). Er komt dus geen zwakkere achterdeur bij.
 1. **Via Lovable Cloud:** jouw authenticators wissen in de gebruikersgegevens van de backend, daarna opnieuw koppelen (geval A).
    - **Onzeker:** ik weet niet zeker of Lovable Cloud daarvoor rechtstreekse toegang geeft tot de tabel `auth.mfa_factors`. Dat gaan we op staging na (stap 6).
-2. **Via de code (altijd mogelijk):** in Lovable `MFA_AFDWINGEN` terug op `false` zetten en publiceren.
+2. **Via de databank of de code (altijd mogelijk):** `mfa_required` voor jouw beheerdersrij op `false` zetten (Lovable Cloud / Supabase, tabel `admin_users`), of in Lovable `MFA_AFDWINGEN` terug op `false` zetten en publiceren.
    - Het Control Center werkt dan weer met alleen je wachtwoord.
    - Daarna koppel je nieuwe authenticators en zet je 2FA opnieuw aan.
 

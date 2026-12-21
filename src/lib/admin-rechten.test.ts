@@ -44,9 +44,11 @@ describe("rechtenmatrix Control Center", () => {
 });
 
 describe("2FA op de server (BUG-095)", () => {
-  it("staat uit tot het herstelplan is goedgekeurd", () => {
-    expect(MFA_AFDWINGEN).toBe(false);
-    expect(mfaOntbreekt({ mfa_required: true }, "aal1")).toBe(false);
+  it("staat aan sinds het akkoord van de eigenaar (21 dec 2026): standaard geweigerd zonder aal2", () => {
+    expect(MFA_AFDWINGEN).toBe(true);
+    expect(mfaOntbreekt({ mfa_required: true }, "aal1")).toBe(true);
+    // Wie (nog) geen 2FA-plicht heeft, wordt niet buitengesloten.
+    expect(mfaOntbreekt({ mfa_required: false }, "aal1")).toBe(false);
   });
   it("aan: weigert aal1 en ontbrekende aal als 2FA verplicht is", () => {
     expect(mfaOntbreekt({ mfa_required: true }, "aal1", true)).toBe(true);

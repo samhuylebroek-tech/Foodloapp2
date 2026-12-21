@@ -104,11 +104,10 @@ test("2FA: sessie zonder 2e stap (aal1) volgt de schakelaar MFA_AFDWINGEN (BUG-0
   request,
   extern,
 }) => {
-  // BUG-095 (fase 8): afdwingen wacht op het akkoord van de eigenaar op het herstelplan; zelf
-  // aanzetten is een autorisatiewijziging (CLAUDE.md) en kan de eigenaar buitensluiten. Deze test
-  // volgt de schakelaar in src/lib/mfa-beleid.ts, zonder test.fail/test.skip:
-  // - UIT (nu): bewijst dat de schakelaar de ENIGE reden is dat aal1 cijfers krijgt (vaststelling);
-  // - AAN: aal1 krijgt geen cijfers en de server meldt waarom.
+  // BUG-095: sinds 21 dec 2026 AAN (akkoord eigenaar, D-2026-12-21-3). Deze test volgt de
+  // schakelaar in src/lib/mfa-beleid.ts, zonder test.fail/test.skip:
+  // - AAN (nu): aal1 met mfa_required krijgt geen cijfers en de server meldt waarom;
+  // - UIT (noodroute): bewijst dat de schakelaar de ENIGE reden is dat aal1 cijfers krijgt.
   // De regel zelf (mfaOntbreekt) is met afdwingen = true getest in admin-rechten.test.ts.
   await beheerder(true);
   const req = await neemFinanceOp(page);
