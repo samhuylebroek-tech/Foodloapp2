@@ -8,7 +8,7 @@ import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { maakDb, rest } from "./nep-db.mjs";
-import { demoSeed, PARTNER_USERS } from "./demo-data.mjs";
+import { demoNu, demoSeed, PARTNER_USERS, zetDemoNu } from "./demo-data.mjs";
 
 const FOTO_MAP = path.join(path.dirname(fileURLToPath(import.meta.url)), "demo-fotos");
 const FIXTURE_MAP = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "import");
@@ -251,6 +251,9 @@ const server = http.createServer((req, res) => {
       storingen.clear();
       privacyStreng = false;
       demoAan = DEMO || url.searchParams.get("demo") === "1";
+      // BUG-272: optioneel een vaste datum (alleen de vorm JJJJ-MM-DDTuu:mm:ss), anders de echte klok.
+      const nu = url.searchParams.get("nu");
+      zetDemoNu(nu && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(nu) ? nu : null);
       db.reset(metDemo(demoAan));
       return stuur(res, 200, { ok: true });
     }
@@ -305,11 +308,32 @@ const server = http.createServer((req, res) => {
     for (const [pad, s] of storingen) {
       if (!url.pathname.startsWith(pad) || (s.methode && s.methode !== req.method) || s.keer <= 0)
         continue;
+      // M10-D: kolom bestaat (nog) niet, zoals vóór voorstel 0034 (alleen oproepen die ze noemen).
+      if (s.soort === "kolom-ontbreekt") {
+        const noemt = decodeURIComponent(url.search).includes(s.kolom) || data.includes(s.kolom);
+        if (!noemt) continue;
+        s.keer -= 1;
+        return req.method === "GET"
+          ? stuur(res, 400, {
+              code: "42703",
+              message: `column ${pad.split("/").pop()}.${s.kolom} does not exist`,
+            })
+          : stuur(res, 400, {
+              code: "PGRST204",
+              message: `Could not find the '${s.kolom}' column of '${pad.split("/").pop()}' in the schema cache`,
+            });
+      }
       s.keer -= 1;
       if (s.soort === "traag") await new Promise((r) => setTimeout(r, s.ms ?? 1500));
       if (s.soort === "netwerk") return req.socket.destroy();
       if (s.soort === "fout")
         return stuur(res, s.status ?? 500, { code: "XX000", message: "nep-fout" });
+      // M10-D: databankfunctie bestaat (nog) niet (PostgREST PGRST202).
+      if (s.soort === "functie-ontbreekt")
+        return stuur(res, 404, {
+          code: "PGRST202",
+          message: `Could not find the function public.${pad.split("/").pop()} in the schema cache`,
+        });
       // Tabel bestaat (nog) niet, zoals in productie vóór een migratie (PostgREST PGRST205).
       if (s.soort === "ontbreekt")
         return stuur(res, 404, {
@@ -585,16 +609,30 @@ const server = http.createServer((req, res) => {
     // ---- Data ----
     if (url.pathname.startsWith("/rest/v1/rpc/")) {
       const naam = url.pathname.slice("/rest/v1/rpc/".length);
-      // M9-G scenario 5: gezin uitnodigen en aannemen. Deze functies staan niet in de
-      // repo-migraties (alleen in src/integrations/supabase/types.ts); dit is een eenvoudige
-      // nabootsing van hun bedoeling, zodat de schermen en servercode getest kunnen worden.
+      // M9-G scenario 5: gezin uitnodigen en aannemen. De definities staan in drizzle/migrations
+      // (zoek_gebruiker 0012, nodig_gezinslid/accepteer_gezin 0024) en, strenger, in voorstel 0032
+      // (M10-A, BUG-264); niet in supabase/migrations. Dit is een eenvoudige nabootsing van dat
+      // contract (zelfde foutteksten en terugkeerwaarde), zodat schermen en servercode testbaar zijn.
       if (naam === "zoek_gebruiker") {
-        const term = String(body?._term ?? "")
+        const ruw = String(body?._term ?? "")
           .trim()
-          .replace(/^@/, "")
           .toLowerCase();
-        if (term.length < 2) return stuur(res, 200, []);
+        const term = ruw.replace(/^@/, "");
+        if (term.length < 2 || ruw.length > 100) return stuur(res, 200, []);
         const ik = claims(auth)?.sub ?? TEST_USER.id;
+        // Exact e-mailadres (live contract én voorstel 0038): precies die ene persoon.
+        if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(ruw)) {
+          const acc =
+            ruw === TEST_USER.email
+              ? { id: TEST_USER.id }
+              : db.t("__accounts").find((a) => a.email === ruw);
+          const pr = acc && acc.id !== ik ? db.t("profiles").find((x) => x.id === acc.id) : null;
+          return stuur(
+            res,
+            200,
+            pr ? [{ id: pr.id, display_name: pr.display_name, handle: pr.handle ?? null }] : [],
+          );
+        }
         return stuur(
           res,
           200,
@@ -606,7 +644,9 @@ const server = http.createServer((req, res) => {
                 (String(pr.display_name ?? "")
                   .toLowerCase()
                   .includes(term) ||
-                  String(pr.handle ?? "").toLowerCase() === term),
+                  String(pr.handle ?? "")
+                    .toLowerCase()
+                    .includes(term)),
             )
             .slice(0, 10)
             .map((pr) => ({ id: pr.id, display_name: pr.display_name, handle: pr.handle ?? null })),
@@ -619,6 +659,21 @@ const server = http.createServer((req, res) => {
           (m) => m.group_id === body?._group && m.user_id === ik && m.status === "actief",
         );
         if (!magUitnodigen) return stuur(res, 403, { message: "geen lid van dit gezin" });
+        // M11 (voorstel 0032, beslissing eigenaar): enkel de beheerder van het gezin nodigt uit.
+        const isBeheerder =
+          db.t("groups").some((g) => g.id === body?._group && g.owner_id === ik) ||
+          leden.some(
+            (m) =>
+              m.group_id === body?._group &&
+              m.user_id === ik &&
+              m.status === "actief" &&
+              (m.rol === "eigenaar" || m.rol === "beheerder"),
+          );
+        if (!isBeheerder)
+          return stuur(res, 403, {
+            code: "42501",
+            message: "alleen de beheerder van het gezin kan uitnodigen",
+          });
         if (leden.some((m) => m.group_id === body?._group && m.user_id === body?._user))
           return stuur(res, 400, { message: "al uitgenodigd of al lid" });
         const id = randomUUID();
@@ -636,7 +691,7 @@ const server = http.createServer((req, res) => {
           shopping_view: true,
           shopping_edit: true,
         });
-        return stuur(res, 200, id);
+        return stuur(res, 200, body._group);
       }
       if (naam === "accepteer_gezin") {
         const ik = claims(auth)?.sub ?? TEST_USER.id;
@@ -645,7 +700,7 @@ const server = http.createServer((req, res) => {
           .find(
             (m) => m.group_id === body?._group && m.user_id === ik && m.status === "uitgenodigd",
           );
-        if (!rij) return stuur(res, 400, { message: "geen uitnodiging" });
+        if (!rij) return stuur(res, 400, { message: "uitnodiging niet gevonden" });
         rij.status = "actief";
         return stuur(res, 200, rij.group_id);
       }
@@ -689,6 +744,58 @@ const server = http.createServer((req, res) => {
       }
       // Voorstel 0031: één weergave tellen (dagtotaal per recept, nooit wie; niet de maker zelf;
       // alleen openbaar en goedgekeurd).
+      // M10-B voorstel 0033: telling "vind ik leuk" — alleen een totaal (nooit wie), < 5 als tekst;
+      // niets (null) voor een recept dat niet openbaar/goedgekeurd is of een open melding heeft.
+      if (naam === "recept_likes_telling") {
+        const id = body?.p_recipe;
+        const pub = db
+          .t("recipe_publicaties")
+          .find(
+            (p) =>
+              p.recipe_id === id &&
+              p.zichtbaarheid === "openbaar" &&
+              p.status === "gepubliceerd" &&
+              p.moderatie === "goedgekeurd",
+          );
+        const gemeld = db
+          .t("content_meldingen")
+          .some((m) => m.soort === "recept" && m.doel_id === id && (m.status ?? "open") === "open");
+        if (!pub || gemeld) return stuur(res, 200, null);
+        const n = db.t("recept_likes").filter((l) => l.recipe_id === id).length;
+        return stuur(res, 200, n === 0 ? "0" : n < 5 ? "minder dan 5" : String(n));
+      }
+      // M10-D voorstel 0035: "Populair" — alleen openbare, goedgekeurde recepten zonder open
+      // melding met minstens 5 likes; recept-id en totaal, nooit wie. Hoogstens 24 rijen.
+      if (naam === "populaire_recepten") {
+        if (!claims(auth)?.sub)
+          return stuur(res, 401, { code: "42501", message: "niet aangemeld" });
+        const limiet = Math.max(1, Math.min(Number(body?.p_limiet ?? 12) || 12, 24));
+        const tel = new Map();
+        for (const l of db.t("recept_likes")) tel.set(l.recipe_id, (tel.get(l.recipe_id) ?? 0) + 1);
+        const rijen = [...tel]
+          .filter(([id, n]) => {
+            if (n < 5) return false;
+            const pub = db
+              .t("recipe_publicaties")
+              .some(
+                (p) =>
+                  p.recipe_id === id &&
+                  p.zichtbaarheid === "openbaar" &&
+                  p.status === "gepubliceerd" &&
+                  p.moderatie === "goedgekeurd",
+              );
+            const gemeld = db
+              .t("content_meldingen")
+              .some(
+                (m) => m.soort === "recept" && m.doel_id === id && (m.status ?? "open") === "open",
+              );
+            return pub && !gemeld;
+          })
+          .sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])))
+          .slice(0, limiet)
+          .map(([recipe_id, n]) => ({ recipe_id, telling: String(n) }));
+        return stuur(res, 200, rijen);
+      }
       if (naam === "tel_receptweergave") {
         const pub = db
           .t("recipe_publicaties")
@@ -702,7 +809,7 @@ const server = http.createServer((req, res) => {
         const maker = pub && db.t("creators").find((c) => c.id === pub.creator_id);
         if (!maker || maker.user_id === (claims(auth)?.sub ?? TEST_USER.id))
           return stuur(res, 200, null);
-        const dag = new Date().toISOString().slice(0, 10);
+        const dag = demoNu().toISOString().slice(0, 10);
         const t = db.t("maker_weergaven");
         const rij = t.find(
           (w) => w.creator_id === maker.id && w.recipe_id === pub.recipe_id && w.dag === dag,
@@ -728,7 +835,7 @@ const server = http.createServer((req, res) => {
         const item = db.t("gesponsorde_items").find((i) => i.id === body?._item);
         const c = item && db.t("campagnes").find((x) => x.id === item.campagne_id);
         const p = c && db.t("partners").find((x) => x.id === c.partner_id);
-        const d = new Date();
+        const d = demoNu();
         const twee = (n) => String(n).padStart(2, "0");
         const vandaag = `${d.getFullYear()}-${twee(d.getMonth() + 1)}-${twee(d.getDate())}`;
         const loopt =
@@ -764,7 +871,7 @@ const server = http.createServer((req, res) => {
         } catch {
           return stuur(res, 401, { message: "niet aangemeld" });
         }
-        const d = new Date();
+        const d = demoNu();
         const twee = (n) => String(n).padStart(2, "0");
         const dag = `${d.getFullYear()}-${twee(d.getMonth() + 1)}-${twee(d.getDate())}`;
         const cache = body?.p_cache === true;
@@ -788,6 +895,61 @@ const server = http.createServer((req, res) => {
       }
       // Voorstel 0025: public.mijn_aanmeldingen / public.meld_aanmelding_af — je eigen sessies
       // (auth.sessions) zien en er één afmelden. Nooit die van een ander.
+      // M11 — voorstel 0038 (BUG-266): de orakels antwoorden een app-gebruiker alleen over zichzelf.
+      // De app roept ze nooit rechtstreeks aan; een rechtstreekse oproep krijgt "onwaar" (of NULL).
+      const ORAKELS_0038 = {
+        in_groep: ["_user"],
+        samen_in_groep: ["_a", "_b"],
+        groep_recht: ["_owner", "_viewer"],
+        has_share: ["_owner", "_viewer"],
+        is_actieve_gebruiker: ["_user"],
+        is_admin: ["_user_id"],
+        has_admin_role: ["_user_id"],
+        is_gezinslijst: [],
+        campagne_is_concept: [],
+        campagne_loopt: [],
+        campagne_partner: [],
+      };
+      if (Object.hasOwn(ORAKELS_0038, naam)) {
+        if (!claims(auth)?.sub)
+          return stuur(res, 401, { code: "42501", message: "permission denied" });
+        const ik = claims(auth).sub;
+        const overMij = ORAKELS_0038[naam].some((k) => body?.[k] === ik);
+        if (!overMij) return stuur(res, 200, naam === "campagne_partner" ? null : false);
+        if (naam === "is_admin" || naam === "has_admin_role") return stuur(res, 200, false);
+        if (naam === "in_groep")
+          return stuur(
+            res,
+            200,
+            db
+              .t("group_members")
+              .some(
+                (m) => m.group_id === body?._group && m.user_id === ik && m.status === "actief",
+              ) || db.t("groups").some((g) => g.id === body?._group && g.owner_id === ik),
+          );
+        return stuur(res, 200, false);
+      }
+      // M11 — gedeelde rem (voorstel 0037_rem): alleen de service-rol, vast venster per sleutel.
+      if (naam === "rem_neem") {
+        if (req.headers["apikey"] !== NEP_BEHEERSLEUTEL)
+          return stuur(res, 401, {
+            code: "42501",
+            message: "permission denied for function rem_neem",
+          });
+        const sleutel = String(body?.p_sleutel ?? "");
+        const max = Number(body?.p_max ?? 0);
+        const venster = Math.max(1, Number(body?.p_venster_sec ?? 60));
+        if (!sleutel || sleutel.length > 200 || !(max > 0)) return stuur(res, 200, false);
+        const start = Math.floor(Date.now() / 1000 / venster) * venster;
+        const tellers = db.t("__rem");
+        let rij = tellers.find((x) => x.sleutel === sleutel && x.venster_start === start);
+        if (!rij) {
+          rij = { sleutel, venster_start: start, aantal: 0 };
+          tellers.push(rij);
+        }
+        rij.aantal += 1;
+        return stuur(res, 200, rij.aantal <= max);
+      }
       if (naam === "mijn_aanmeldingen" || naam === "meld_aanmelding_af") {
         const c = geldigToken(auth) ? claims(auth) : null;
         if (!c?.sub) return stuur(res, 401, { message: "niet aangemeld" });

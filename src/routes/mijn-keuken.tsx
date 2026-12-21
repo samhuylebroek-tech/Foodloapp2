@@ -124,7 +124,9 @@ function MijnKeukenPagina() {
         />
         <div
           className={
-            vastePlek
+            // M11: alleen vast onderaan zodra er iets te bewaren is; anders bedekt de balk bij het
+            // openen de keuzeknoppen erboven (axe target-size, WCAG 2.5.8/2.4.11 op 360 px).
+            vastePlek && aangeraakt
               ? "sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 -mx-4 bg-background/95 px-4 py-3 backdrop-blur md:bottom-0"
               : "py-3"
           }

@@ -1,6 +1,6 @@
 # Foodloapp: de schermen zoals ze nu zijn
 
-Stand 9 december 2026. Alleen verzonnen voorbeeldgegevens (nep-databank).
+Stand 10 december 2026. Alleen verzonnen voorbeeldgegevens (nep-databank).
 
 ## Thema: extra-duidelijk
 

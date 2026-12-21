@@ -19,11 +19,19 @@
  * supabase/migrations → brug inspiratietabellen (BUG-011) → drizzle/migrations → basislijn 0002a →
  * bucket recipe-photos → basiscontroles → daarna dezelfde repetitie van 0009 → 0010 → 0027.
  *
+ * M10-E — met --bundel volledige-reeks: elk migratievoorstel 0001 … laatste (zie
+ * docs/foodloapp-v2/migratie-voorstel/VOLGORDE.md) in plaats van 0009/0010/0027. Standaard droog (plan
+ * + SQL-overzicht, geen netwerk). Echt uitvoeren vraagt bovendien --bevestig <project-ref> (dezelfde
+ * ref nog eens), en weigert een projectnaam met "prod"/"live" en een ref die in een databank- of
+ * Supabase-adres uit je omgeving staat. Generieke controles i.p.v. de runbookcontroles; bewuste
+ * resten na down staan in BEWUSTE_RESTEN (veiligheid.mjs).
+ *
  * Het token komt alleen uit de omgeving (SUPABASE_ACCESS_TOKEN) en wordt nooit getoond of bewaard.
  *
  *   node scripts/staging/staging-migratie.mjs --project-ref <ref>                 # droog (standaard)
  *   SUPABASE_ACCESS_TOKEN=… node scripts/staging/staging-migratie.mjs --project-ref <ref> --uitvoeren
  *   SUPABASE_ACCESS_TOKEN=… node scripts/staging/staging-migratie.mjs --project-ref <ref> --opbouwen --uitvoeren
+ *   node scripts/staging/staging-migratie.mjs --project-ref <ref> --bundel volledige-reeks   # droog plan
  *   opties: --rapport <pad buiten de repo>  --api <url> (alleen voor de lokale nep-API in de tests)
  *
  * Exitcodes: 0 = alles in orde; 1 = een controle faalde (gestopt, zie rapport); 2 = geweigerd of
@@ -34,7 +42,14 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  BUNDEL_STAGING_GO,
+  BEWUSTE_RESTEN,
+  BUNDELS,
+  CONTROLES_VOLLEDIG,
+  VEREIST_VOLLEDIG_SQL,
+  bundelBestanden,
+  controleerBevestiging,
+  controleerGeenProductieNaam,
+  controleerGeenProductieUrl,
   ECHTE_API,
   RUNBOOK_CONTROLES,
   VEREIST_SQL,
@@ -70,6 +85,8 @@ const bekend = new Set([
   "--opbouwen",
   "--rapport",
   "--api",
+  "--bundel",
+  "--bevestig",
   "--help",
 ]);
 const TOKEN = process.env["SUPABASE_ACCESS_TOKEN"] ?? "";
@@ -93,6 +110,11 @@ const uitvoeren = args.includes("--uitvoeren");
 const opbouwen = args.includes("--opbouwen");
 if (uitvoeren && args.includes("--droog")) weiger("Kies --droog of --uitvoeren, niet allebei.");
 const api = waarde("--api") ?? ECHTE_API;
+const bundel = waarde("--bundel") ?? "staging-go";
+if (!BUNDELS.includes(bundel))
+  weiger(`Onbekende bundel: ${bundel} (kies ${BUNDELS.join(" of ")}).`);
+const volledig = bundel === "volledige-reeks";
+const bundelTitel = volledig ? "volledige reeks voorstellen" : "0009 → 0010 → 0027";
 const nu = new Date();
 const stempel = nu.toISOString().replace(/[:.]/g, "-");
 const rapportPad = path.resolve(
@@ -105,11 +127,17 @@ for (const fout of [
   ref ? controleerNietProductie(ref, productieRefs(REPO)) : null,
   controleerApi(api),
   controleerRapportPad(rapportPad, REPO),
+  ref ? controleerGeenProductieUrl(ref, process.env) : null,
+  volledig && uitvoeren ? controleerBevestiging(ref, waarde("--bevestig")) : null,
 ])
   if (fout) weiger(fout);
 
-const ups = BUNDEL_STAGING_GO.map((n) => `${n}.up.sql`);
-const downs = [...BUNDEL_STAGING_GO].reverse().map((n) => `${n}.down.sql`);
+const BUNDEL = bundelBestanden(bundel, REPO);
+const ups = BUNDEL.map((n) => `${n}.up.sql`);
+const downs = [...BUNDEL].reverse().map((n) => `${n}.down.sql`);
+const CONTROLES = volledig ? CONTROLES_VOLLEDIG : RUNBOOK_CONTROLES;
+const RESTEN = BEWUSTE_RESTEN[bundel] ?? [];
+const isRest = (regel) => RESTEN.some((x) => x.regel.test(regel));
 const sql = (b) => readFileSync(path.join(VOORSTEL, b), "utf8");
 for (const b of [...ups, ...downs]) sql(b); // bestaan ze allemaal?
 
@@ -122,13 +150,12 @@ for (const b of OPBOUW) for (const t of tabelNamen(opbouwSql(b))) verwachteTabel
 const rapport = [];
 const r = (t = "") => rapport.push(t);
 r(
-  opbouwen
-    ? `# Staging opbouwen + repetitie 0009 → 0010 → 0027`
-    : `# Staging-repetitie 0009 → 0010 → 0027`,
+  opbouwen ? `# Staging opbouwen + repetitie ${bundelTitel}` : `# Staging-repetitie ${bundelTitel}`,
 );
 r();
 r(`- Tijdstip: ${nu.toISOString()}`);
 r(`- Project: \`${ref}\``);
+r(`- Bundel: \`${bundel}\` (${BUNDEL.length} voorstellen)`);
 r(`- Modus: **${uitvoeren ? "uitvoeren" : "droog (niets uitgevoerd, geen netwerk)"}**`);
 r(`- API: ${api === ECHTE_API ? "Supabase Management API" : "lokale nep-API (test)"}`);
 r(`- Commit: ${gitCommit()}`);
@@ -173,18 +200,39 @@ if (!uitvoeren) {
   }
   r(`1. Project opvragen; weigeren als de naam geen "staging" bevat.`);
   r(
-    `2. Vereisten: groups, group_members.status, meal_plan, recipes, recipe_ingredients; bundel nog niet aanwezig.`,
+    volledig
+      ? `2. Vereisten: groups, group_members.status, meal_plan, recipes, shopping_items, loyalty_stores; geen enkel voorstel al aanwezig.`
+      : `2. Vereisten: groups, group_members.status, meal_plan, recipes, recipe_ingredients; bundel nog niet aanwezig.`,
   );
   r(`3. Schema-afdruk vóór (public + storage).`);
   ups.forEach((b, i) => r(`${4 + i}. up: \`${b}\` (${sql(b).length} tekens, één transactie)`));
-  r(`${4 + ups.length}. Runbookcontroles: ${RUNBOOK_CONTROLES.map((c) => c.naam).join("; ")}.`);
+  r(
+    `${4 + ups.length}. ${volledig ? "Controles" : "Runbookcontroles"}: ${CONTROLES.map((c) => c.naam).join("; ")}.`,
+  );
   downs.forEach((b, i) => r(`${5 + ups.length + i}. down: \`${b}\``));
   r(
-    `${5 + ups.length + downs.length}. Schema-afdruk na down vergelijken met vóór: moet leeg zijn (anders STOP).`,
+    `${5 + ups.length + downs.length}. Schema-afdruk na down vergelijken met vóór: moet leeg zijn (anders STOP)${RESTEN.length ? `, behalve de bewuste resten: ${RESTEN.map((x) => x.reden).join("; ")}` : ""}.`,
   );
-  r(`${6 + ups.length + downs.length}. Opnieuw up (0009, 0010, 0027) en de controles opnieuw.`);
+  r(
+    `${6 + ups.length + downs.length}. Opnieuw up (${volledig ? "de hele reeks" : "0009, 0010, 0027"}) en de controles opnieuw.`,
+  );
   r();
-  r(`Echt uitvoeren: zet SUPABASE_ACCESS_TOKEN in je omgeving en voeg \`--uitvoeren\` toe.`);
+  if (volledig) {
+    r(`### SQL per stap (droog: niets uitgevoerd)`);
+    r();
+    for (const b of ups) {
+      const eerste = sql(b)
+        .split("\n")
+        .filter((x) => x.trim() && !x.startsWith("--"))
+        .slice(0, 3)
+        .join(" ⏎ ");
+      r(`- \`${b}\`: ${eerste.slice(0, 160)}`);
+    }
+    r();
+    r(
+      `Echt uitvoeren (alleen na schriftelijk akkoord van de eigenaar, op een apart staging-project): zet SUPABASE_ACCESS_TOKEN in je omgeving en voeg \`--uitvoeren --bevestig <project-ref>\` toe.`,
+    );
+  } else r(`Echt uitvoeren: zet SUPABASE_ACCESS_TOKEN in je omgeving en voeg \`--uitvoeren\` toe.`);
   r(
     opbouwen
       ? `Een leeg project heeft geen gegevens om te bewaren; een back-up is pas nodig vóór latere migraties.`
@@ -232,7 +280,8 @@ const stap = (ok, tekst) => {
 try {
   // 1. Is dit echt een staging-project?
   const project = await vraag(`/v1/projects/${ref}`);
-  const naamFout = controleerProjectnaam(project?.name);
+  const naamFout =
+    controleerProjectnaam(project?.name) ?? controleerGeenProductieNaam(project?.name);
   if (naamFout) {
     r(`## Geweigerd`);
     r(naamFout);
@@ -287,14 +336,14 @@ try {
     }
     if (!basisOk) {
       r();
-      r(`Gestopt na de basiscontroles; de bundel 0009 → 0010 → 0027 is niet uitgevoerd.`);
+      r(`Gestopt na de basiscontroles; de bundel ${bundelTitel} is niet uitgevoerd.`);
       schrijfRapport();
       process.exit(1);
     }
   }
 
   // 2. Vereisten
-  const [vereist] = await query(VEREIST_SQL);
+  const [vereist] = await query(volledig ? VEREIST_VOLLEDIG_SQL : VEREIST_SQL);
   const ontbreekt = Object.entries(vereist ?? {})
     .filter(([, v]) => v !== true)
     .map(([k]) => k);
@@ -327,7 +376,7 @@ try {
     return true;
   };
   const controles = async (ronde) => {
-    for (const c of RUNBOOK_CONTROLES) {
+    for (const c of CONTROLES) {
       const rijen = await query(c.sql);
       stap(c.ok(rijen), `${ronde}: ${c.naam}`);
     }
@@ -347,12 +396,15 @@ try {
   if (!(await voerUit(downs, "down")))
     throw new Error("down mislukt; zet de back-up terug (runbook stap 6)");
   const S2 = await afdruk();
-  const v = schemaVerschil(S0, S2);
+  const ruw = schemaVerschil(S0, S2);
+  const v = { weg: ruw.weg.filter((x) => !isRest(x)), erbij: ruw.erbij.filter((x) => !isRest(x)) };
   const gelijk = v.weg.length === 0 && v.erbij.length === 0;
   stap(
     gelijk,
     `Na down exact gelijk aan vóór (${S2.length} regels; weg ${v.weg.length}, erbij ${v.erbij.length})`,
   );
+  for (const x of RESTEN)
+    if ([...ruw.weg, ...ruw.erbij].some((y) => x.regel.test(y))) r(`  - bewuste rest: ${x.reden}`);
   if (!gelijk) {
     r();
     r(`### Verschil na down (eerste 50 regels)`);

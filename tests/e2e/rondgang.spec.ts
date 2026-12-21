@@ -15,18 +15,36 @@ const NEP = "http://127.0.0.1:54439/rest/v1";
 const MAP = process.env["SCHERMEN_MAP"] ?? "docs/foodloapp-v2/schermen/actueel";
 const ZALM = "/recepten/aaaaaaaa-0000-4000-8000-000000000003";
 const GROOT = Number(process.env["SCHERMEN_GROOT"] ?? 150);
+/**
+ * BUG-272: vaste datum (woensdag), zowel in de browser als in de demodata. Zonder die datum gaf elke
+ * dag andere schermen (weekdagen, "Staat al", restjes) en toonde een voor/na-galerij vals "veranderd".
+ * Andere datum (bv. om een weekend te bekijken): SCHERMEN_DATUM=JJJJ-MM-DD.
+ */
+const DATUM = /^\d{4}-\d{2}-\d{2}$/.test(process.env["SCHERMEN_DATUM"] ?? "")
+  ? process.env["SCHERMEN_DATUM"]!
+  : "2026-12-09";
 
 async function klaar(page: Page) {
   await page.waitForLoadState("networkidle").catch(() => undefined);
   await page
     .waitForFunction(() => !document.querySelector('[aria-busy="true"]'), null, { timeout: 15_000 })
     .catch(() => undefined);
+  // BUG-272: elke foto geladen (ook "lazy" onder de vouw), anders verschilt een volledige
+  // schermafbeelding van run tot run (gezien: één receptfoto wel/niet geladen).
+  await page.evaluate(() => {
+    for (const img of Array.from(document.images)) img.loading = "eager";
+  });
+  await page
+    .waitForFunction(() => Array.from(document.images).every((i) => i.complete), null, {
+      timeout: 10_000,
+    })
+    .catch(() => undefined);
   await page.waitForTimeout(700);
 }
 
 for (const thema of ["licht", "extra-duidelijk"] as const)
   test(`rondgang ${thema}`, async ({ page }) => {
-    await resetDemo();
+    await resetDemo(`${DATUM}T12:00:00`);
     if (thema === "extra-duidelijk")
       await fetch(`${NEP}/profiles?id=eq.${DEMO_USER_ID}`, {
         method: "PATCH",
@@ -35,7 +53,7 @@ for (const thema of ["licht", "extra-duidelijk"] as const)
       });
     await meldAan(page);
     await voorraadBijhouden(page);
-    await zetKlok(page, 17);
+    await zetKlok(page, 17, DATUM);
     if (thema === "extra-duidelijk")
       await page.addInitScript((groot) => {
         window.localStorage.setItem("thema", "contrast");
@@ -56,6 +74,8 @@ for (const thema of ["licht", "extra-duidelijk"] as const)
         type: "jpeg",
         quality: 80,
         scale: "css",
+        // BUG-272: geen lopende overgangen in het beeld (gezien: knoprand in de kookstand).
+        animations: "disabled",
         style: 'nav[aria-label="Snelmenu"]{position:static!important}',
       });
     };

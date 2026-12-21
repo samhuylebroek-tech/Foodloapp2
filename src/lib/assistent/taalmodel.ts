@@ -236,6 +236,25 @@ export function filterAntwoord(
   return { tekst: t, geblokkeerd: false };
 }
 
+/**
+ * M10-D (BUG-274): een antwoord van de kookhulp nakijken voor iedereen die meeëet. Eén treffer bij
+ * één eter (allergie of buiten dieet) = het antwoord wordt niet getoond. Zonder eters gelden alleen
+ * de vaste regels (geen links, geen veiligheidsbeloftes).
+ */
+export function filterAntwoordVoorEters(
+  tekst: string,
+  eters: readonly { allergieen: readonly string[]; dieet?: Dieet | null | undefined }[],
+): { tekst: string; geblokkeerd: boolean } {
+  let uit = filterAntwoord(tekst, {});
+  if (uit.geblokkeerd) return uit;
+  for (const e of eters) {
+    const r = filterAntwoord(tekst, { allergieen: e.allergieen, dieet: e.dieet ?? null });
+    if (r.geblokkeerd) return r;
+    uit = r;
+  }
+  return uit;
+}
+
 // ---------------------------------------------------------------- aanbieders
 
 export type TaalInvoer = {

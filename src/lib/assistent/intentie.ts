@@ -192,12 +192,16 @@ export function splitsProducten(stuk: string): string[] {
 }
 
 /** Alles na "zonder" (tot "voor", "maar" of het einde): allergenen en gewone ingrediënten. */
+/** Keukentoestellen (planner/apparatuur.ts): nooit een ingrediënt om weg te laten. */
+const TOESTEL =
+  /^(?:de |een )?(?:oven|heteluchtoven|kookplaat|vuur|fornuis|airfryer|microgolf|microgolfoven|magnetron|slowcooker|stoomoven|keukenrobot|blender|mixer|staafmixer|contactgrill|barbecue|bbq)$/;
+
 export function zonderIn(tekst: string): { zonder: string[]; weglaten: string[]; vlees: boolean } {
   const zonder = new Set<string>();
   const weglaten = new Set<string>();
   let vlees = false;
   for (const [re, id] of VRIJ) if (re.test(tekst)) zonder.add(id);
-  const re = /\bzonder ((?:[a-z]+)(?:(?: ?, ?| en | of )(?!voor\b)[a-z]+)*)/g;
+  const re = /\bzonder ((?:[a-z]+)(?:(?: ?, ?| en | of )(?!voor\b|zonder\b)[a-z]+)*)/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(tekst))) {
     const stuk = m[1]!.split(/ (?:voor|maar|want|dan|alsjeblieft|aub|graag|personen|mensen)\b/)[0]!;
@@ -208,6 +212,8 @@ export function zonderIn(tekst: string): { zonder: string[]; weglaten: string[];
       }
       const id = allergeenVanWoord(woord);
       if (id) zonder.add(id);
+      // M10-D (BUG-275): "zonder oven" gaat over een toestel, niet over een ingrediënt.
+      else if (TOESTEL.test(woord)) continue;
       else if (!/^(?:iets|niks|niets|problemen)$/.test(woord)) weglaten.add(woord);
     }
   }

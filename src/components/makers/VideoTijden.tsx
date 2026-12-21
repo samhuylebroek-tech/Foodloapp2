@@ -3,6 +3,7 @@
  * vooraan in de staptekst (zelfde vorm als bij een recept van een video, fase 2), zodat de
  * receptpagina ze als klikbare tijden toont. Geen download, geen ingesloten speler.
  */
+import { veiligeExterneLink } from "@/lib/beveiliging/veilige-link";
 import { useEffect, useId, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, Loader2 } from "lucide-react";
@@ -89,7 +90,7 @@ export function VideoTijden({
       </p>
       {video ? (
         <a
-          href={video.url}
+          href={veiligeExterneLink(video.url)}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex min-h-11 items-center gap-1.5 text-base font-semibold text-primary underline underline-offset-4"

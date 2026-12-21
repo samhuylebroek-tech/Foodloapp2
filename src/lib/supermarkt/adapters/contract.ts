@@ -27,8 +27,30 @@ export type AdapterKan = {
 /** Minimale vorm van `fetch`, zodat tests een nagebootst antwoord kunnen geven. */
 export type Haal = (
   url: string,
-  init?: { method?: string; headers?: Record<string, string>; body?: string },
-) => Promise<{ ok: boolean; status: number; json: () => Promise<unknown> }>;
+  init?: {
+    method?: string;
+    headers?: Record<string, string>;
+    body?: string;
+    /** M10-C: om een trage bron af te breken (time-out). */
+    signal?: AbortSignal;
+  },
+) => Promise<{
+  ok: boolean;
+  status: number;
+  json: () => Promise<unknown>;
+  headers?: { get(naam: string): string | null };
+}>;
+
+/**
+ * M10-C (C-07) — logregel van een adapteraanroep. Bewust ZONDER zoekterm, url, gebruiker of
+ * antwoord: alleen welke koppeling, hoe het afliep en hoe lang het duurde.
+ */
+export type AdapterLog = {
+  adapter: string;
+  uitkomst: "ok" | "fout" | "time-out" | "te-veel" | "onleesbaar";
+  status: number | null;
+  ms: number;
+};
 
 export type AdapterInfo = {
   id: string;
@@ -64,7 +86,13 @@ export type AdapterOpties = {
   aan?: boolean | undefined;
   /** De enige weg naar buiten. Zonder `haal` geen netwerk (ook als `aan` waar is). */
   haal?: Haal | undefined;
+  /** M10-C: maximale wachttijd per aanroep (standaard 8 s). */
+  timeoutMs?: number | undefined;
+  /** M10-C: logboek zonder persoonsgegevens (zie `AdapterLog`). */
+  logboek?: ((regel: AdapterLog) => void) | undefined;
 };
+
+export const STANDAARD_TIMEOUT_MS = 8000;
 
 /** Geeft de `haal`-functie terug als de adapter echt mag werken; gooit anders `AdapterUit`. */
 export function magHalen(info: AdapterInfo, opties: AdapterOpties): Haal {
@@ -72,18 +100,67 @@ export function magHalen(info: AdapterInfo, opties: AdapterOpties): Haal {
   return opties.haal;
 }
 
-/** JSON ophalen met nette fouten (geen ruwe foutmeldingen naar het scherm). */
-export async function haalJson(info: AdapterInfo, haal: Haal, url: string): Promise<unknown> {
+/**
+ * JSON ophalen met nette fouten (geen ruwe foutmeldingen naar het scherm). M10-C: met time-out,
+ * een eigen melding bij 429 (te veel aanvragen, met "Retry-After" als de bron die geeft) en een
+ * logregel zonder persoonsgegevens.
+ */
+export async function haalJson(
+  info: AdapterInfo,
+  haal: Haal,
+  url: string,
+  opties: Pick<AdapterOpties, "timeoutMs" | "logboek"> = {},
+): Promise<unknown> {
+  const start = Date.now();
+  const log = (uitkomst: AdapterLog["uitkomst"], status: number | null) =>
+    opties.logboek?.({ adapter: info.id, uitkomst, status, ms: Date.now() - start });
+  const timeout = opties.timeoutMs ?? STANDAARD_TIMEOUT_MS;
+  const stop = new AbortController();
+  let klok: ReturnType<typeof setTimeout> | undefined;
+  const teLaat = new Promise<"time-out">((klaar) => {
+    klok = setTimeout(() => {
+      stop.abort();
+      klaar("time-out");
+    }, timeout);
+  });
   let antwoord: Awaited<ReturnType<Haal>>;
   try {
-    antwoord = await haal(url, { headers: { accept: "application/json" } });
-  } catch {
-    throw new AdapterFout(info.naam, "geen verbinding");
+    const r = await Promise.race([
+      haal(url, { headers: { accept: "application/json" }, signal: stop.signal }),
+      teLaat,
+    ]);
+    if (r === "time-out") {
+      log("time-out", null);
+      throw new AdapterFout(info.naam, `geen antwoord binnen ${Math.round(timeout / 1000)} s`);
+    }
+    antwoord = r;
+  } catch (e) {
+    if (e instanceof AdapterFout) throw e;
+    log(stop.signal.aborted ? "time-out" : "fout", null);
+    throw new AdapterFout(info.naam, stop.signal.aborted ? "te traag" : "geen verbinding");
+  } finally {
+    clearTimeout(klok);
   }
-  if (!antwoord.ok) throw new AdapterFout(info.naam, `status ${antwoord.status}`);
+  if (antwoord.status === 429) {
+    log("te-veel", 429);
+    const wacht = Number(antwoord.headers?.get("retry-after") ?? "");
+    throw new AdapterFout(
+      info.naam,
+      Number.isFinite(wacht) && wacht > 0
+        ? `te veel aanvragen; probeer over ${Math.ceil(wacht)} s opnieuw`
+        : "te veel aanvragen; probeer later opnieuw",
+    );
+  }
+  if (!antwoord.ok) {
+    log("fout", antwoord.status);
+    throw new AdapterFout(info.naam, `status ${antwoord.status}`);
+  }
   try {
-    return await antwoord.json();
+    const data = await antwoord.json();
+    log("ok", antwoord.status);
+    return data;
   } catch {
+    log("onleesbaar", antwoord.status);
     throw new AdapterFout(info.naam, "onleesbaar antwoord");
   }
 }

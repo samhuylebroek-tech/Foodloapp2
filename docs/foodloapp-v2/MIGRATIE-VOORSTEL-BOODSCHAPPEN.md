@@ -1,5 +1,9 @@
 # Migratievoorstel boodschappen V2 — sjablonen, winkels, merken, varianten, foto's
 
+> **M10-E (10 dec 2026):** het `stores`-deel van voorstel 0001 is verhuisd. De tabel `stores` komt uit voorstel 0029;
+> de `store_id`-kolommen en `kleur`/`loyalty_store_slug` uit voorstel 0036 (na 0029). Waar hieronder 0001 `stores`
+> aanmaakt, geldt dat niet meer. Zie `migratie-voorstel/VOLGORDE.md`.
+
 > Samengevat in [`docs/foodlo/DATABASE_ARCHITECTURE.md`](../foodlo/DATABASE_ARCHITECTURE.md) (bron van waarheid sinds 2026-11-13). Dit document blijft als bron en geschiedenis.
 
 Stand 2026-11-10. **Voorstel, niet uitgevoerd.** Er is niets gewijzigd aan een databank, bucket of Lovable-instelling. De SQL staat bewust in `docs/foodloapp-v2/migratie-voorstel/` en **niet** in `supabase/migrations/`. Zo kan Lovable haar niet oppikken of automatisch toepassen.

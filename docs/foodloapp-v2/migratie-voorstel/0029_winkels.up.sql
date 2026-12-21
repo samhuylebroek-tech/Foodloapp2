@@ -3,6 +3,11 @@
 -- Vervangt het `stores`-deel van voorstel 0001 (dat nooit is uitgevoerd: het verwijst naar een
 -- functie public.in_groep die niet bestaat, en de app gebruikte de tabel nergens). Sjablonen en
 -- productvoorkeuren uit 0001 blijven daar, apart.
+-- CORRECTIE M10-A (BUG-265): public.in_groep(_user, _group) bestaat wél (drizzle/migrations 0007,
+-- herzien in 0024 met status 'actief'), en 0001 loopt foutloos op PGlite bovenop de repo-migraties.
+-- De echte reden om 0001 niet te gebruiken: de app sprak `stores` nooit aan, en 0001 en 0029 maken
+-- allebei `stores` aan → voer NOOIT beide uit (0001 alleen nog voor sjablonen/productvoorkeuren,
+-- na het `stores`-deel eruit te halen).
 --
 -- stores (één rij per winkel waar jij of je gezin winkelt):
 -- - naam ("Colruyt Gent", "de bakker"), optioneel de keten (id uit src/lib/supermarkt/winkels.ts),

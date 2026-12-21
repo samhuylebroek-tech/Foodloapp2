@@ -31,6 +31,10 @@ export type Winkel = {
   zoekpagina?: string;
   /** Is het zoekadres door een mens nagekeken? Zo niet: de app zegt dat het kan mislukken. */
   zoekNagekeken?: boolean;
+  /** Land van de webwinkel (BE/NL). Een NL-webshop levert niet altijd in België. */
+  webwinkelLand?: "BE" | "NL";
+  /** Gewone-taalwaarschuwing bij de webwinkel (bv. Jumbo: Nederlandse webshop). */
+  waarschuwing?: string;
 };
 
 export const WINKEL_KETENS: readonly Winkel[] = [
@@ -83,6 +87,11 @@ export const WINKEL_KETENS: readonly Winkel[] = [
     webwinkel: "https://www.jumbo.com/",
     zoekpagina: "https://www.jumbo.com/producten/?searchTerms={q}",
     zoekNagekeken: false,
+    // M10-A/C (C-08): jumbo.com is de Nederlandse webshop. Prijzen, aanbod en levering kunnen
+    // anders zijn dan in een Belgische Jumbo (stand SUPERMARKT-INTEGRATIES §7, 10 dec 2026).
+    webwinkelLand: "NL",
+    waarschuwing:
+      "Let op: dit is de Nederlandse webshop van Jumbo. Prijzen, aanbod en levering kunnen anders zijn dan in een Belgische Jumbo-winkel.",
   },
   { id: "bakker", naam: "Bakker", soort: "speciaalzaak", indeling: false },
   { id: "slager", naam: "Slager", soort: "speciaalzaak", indeling: false },

@@ -3,6 +3,7 @@
  * je recept X", velden om zeker na te kijken, en een vriendelijke foutmelding met alternatieven.
  * Niets hiervan bewaart iets; dat doet pas de knop "Bewaren" in het scherm zelf.
  */
+import { veiligeExterneLink } from "@/lib/beveiliging/veilige-link";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
@@ -87,7 +88,7 @@ export function BronRegel({ bron }: { bron: NakijkBron }) {
       </p>
       {video ? (
         <a
-          href={video.url}
+          href={veiligeExterneLink(video.url)}
           target="_blank"
           rel="noopener noreferrer"
           className="mt-1 inline-flex min-h-11 items-center gap-1.5 pl-7 font-semibold text-primary underline underline-offset-4"

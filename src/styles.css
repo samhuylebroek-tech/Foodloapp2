@@ -503,3 +503,12 @@ html {
     display: none;
   }
 }
+
+/* M11 (WCAG 2.4.11): op de planner blijft de weekband bovenaan plakken (mobiel). Een knop die
+   met Tab/Shift+Tab focus krijgt, schuift dan tot ónder de kop + de weekband in beeld, niet
+   erachter. --weekband = gemeten hoogte van de band (planner.tsx). */
+@media (max-width: 767px) {
+  .focus-onder-plakband :is(a[href], button, input, select, textarea, [tabindex]) {
+    scroll-margin-top: calc(4rem + env(safe-area-inset-top) + var(--weekband, 0px) + 0.5rem);
+  }
+}

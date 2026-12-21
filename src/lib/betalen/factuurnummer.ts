@@ -7,6 +7,7 @@
 
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { schoonFouttekst } from "@/lib/log-schoon";
 
 export const FACTUUR_VOORVOEGSEL = "TEST";
 
@@ -76,6 +77,9 @@ export async function voegFactuurIn(
     fout = error;
     if (!isUniekeBotsing(error as { code?: string; message?: string })) break;
   }
-  console.error("factuur invoegen mislukt", fout);
+  // BUG-279: nooit het volledige foutobject loggen — `details` van PostgreSQL bevat bij een
+  // CHECK-fout de hele rij ("Failing row contains (…)"), dus factuurgegevens van een klant.
+  const f = (fout ?? {}) as { code?: string; message?: string };
+  console.error("factuur invoegen mislukt", f.code ?? "", schoonFouttekst(f.message ?? ""));
   return null;
 }

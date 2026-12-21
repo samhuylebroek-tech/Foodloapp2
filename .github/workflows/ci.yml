@@ -56,14 +56,16 @@ jobs:
       fail-fast: false
       matrix:
         # telefoon en desktop draaien de volledige suite (> 40 min op 1 worker):
-        # in twee helften (--shard) zodat elke taak ruim binnen de tijdslimiet blijft.
+        # in delen (--shard; desktop 3, mobiel-390 2 sinds M11: 60-min-limiet) zodat elke taak ruim binnen de tijdslimiet blijft.
         include:
           - { project: telefoon, shard: "1/2", deel: "1" }
           - { project: telefoon, shard: "2/2", deel: "2" }
-          - { project: desktop, shard: "1/2", deel: "1" }
-          - { project: desktop, shard: "2/2", deel: "2" }
+          - { project: desktop, shard: "1/3", deel: "1" }
+          - { project: desktop, shard: "2/3", deel: "2" }
+          - { project: desktop, shard: "3/3", deel: "3" }
           - { project: mobiel-360, shard: "1/1", deel: "1" }
-          - { project: mobiel-390, shard: "1/1", deel: "1" }
+          - { project: mobiel-390, shard: "1/2", deel: "1" }
+          - { project: mobiel-390, shard: "2/2", deel: "2" }
           - { project: tablet-768, shard: "1/1", deel: "1" }
     steps:
       - uses: actions/checkout@v4

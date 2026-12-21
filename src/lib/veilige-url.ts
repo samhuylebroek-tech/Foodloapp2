@@ -9,6 +9,8 @@
  * Puur en zonder serverafhankelijkheden, zodat het eenvoudig te testen is.
  */
 
+import { isInternIp } from "@/lib/beveiliging/ip";
+
 export const STANDAARD_TIMEOUT_MS = 10_000;
 export const STANDAARD_MAX_OMLEIDINGEN = 5;
 
@@ -24,6 +26,11 @@ const DNS_WILDCARD_DIENSTEN = [
 
 const INTERNE_ACHTERVOEGSELS = [
   ".localhost",
+  ".localdomain",
+  ".arpa",
+  ".onion",
+  ".invalid",
+  ".example",
   ".local",
   ".internal",
   ".home.arpa",
@@ -93,12 +100,77 @@ export function veiligeUrl(ruw: string): string {
   return u.toString();
 }
 
+/** Zoekt de IP-adressen van een hostnaam op; null = opzoeken kan hier niet (bv. geen node:dns). */
+export type DnsOpzoeken = (host: string) => Promise<string[] | null>;
+
 export type VeiligOphalenOpties = {
   timeoutMs?: number;
   maxOmleidingen?: number;
   /** Voor tests: een andere fetch-implementatie. */
   fetchImpl?: typeof fetch;
+  /**
+   * M11: DNS-controle vóór elke stap (ook na een omleiding): wijst een publieke naam naar een
+   * intern adres, dan weigeren. Standaard node:dns; met `fetchImpl` (tests) standaard uit,
+   * tenzij hier uitdrukkelijk meegegeven. `false` zet ze uit.
+   */
+  dnsOpzoeken?: DnsOpzoeken | false;
 };
+
+/** Standaard-DNS: node:dns (Node, Cloudflare met nodejs_compat). Null als het hier niet bestaat. */
+export const standaardDns: DnsOpzoeken = async (host) => {
+  let dns: {
+    lookup?: (h: string, o: { all: true; verbatim: true }) => Promise<{ address: string }[]>;
+  };
+  try {
+    dns = ((await import("node:dns")) as { promises?: typeof dns }).promises ?? {};
+  } catch {
+    return null;
+  }
+  if (typeof dns.lookup !== "function") return null;
+  try {
+    const lijst = await dns.lookup(host, { all: true, verbatim: true });
+    return lijst.map((r) => r.address);
+  } catch (e) {
+    const code = (e as { code?: string }).code ?? "";
+    if (/NOT_?IMPLEMENTED|ERR_METHOD_NOT_IMPLEMENTED/i.test(code)) return null;
+    throw new OnveiligeUrlFout("Deze link kunnen we niet openen.");
+  }
+};
+
+/** Weigert als één van de adressen van de host intern is (DNS-rebinding/eigen DNS-record). */
+export async function controleerDns(
+  url: string,
+  opzoeken: DnsOpzoeken,
+  signal?: AbortSignal,
+): Promise<void> {
+  const host = normaliseerHost(new URL(url).hostname);
+  const opgezocht = opzoeken(host);
+  const adressen = signal
+    ? await Promise.race([
+        opgezocht,
+        new Promise<never>((_, weiger) => {
+          if (signal.aborted) weiger(new OnveiligeUrlFout("Deze link reageert te traag."));
+          signal.addEventListener(
+            "abort",
+            () => weiger(new OnveiligeUrlFout("Deze link reageert te traag.")),
+            { once: true },
+          );
+        }),
+      ])
+    : await opgezocht;
+  if (adressen === null) return; // niet te controleren op dit platform (zie AUDIT-M11)
+  if (!adressen.length || adressen.some(isInternIp)) {
+    throw new OnveiligeUrlFout("Deze link kunnen we niet openen.");
+  }
+}
+
+/** Is dit inhoudstype een webpagina of tekst (en geen video, zip, programma …)? */
+export function isPaginaType(contentType: string | null): boolean {
+  const type = (contentType ?? "").split(";")[0]!.trim().toLowerCase();
+  // Sommige sites sturen geen type mee: dan beslist de grootte- en tekstcontrole.
+  if (!type) return true;
+  return /^(text\/(html|plain)|application\/(xhtml\+xml|ld\+json|json))$/.test(type);
+}
 
 /**
  * Haalt een externe link op en volgt omleidingen handmatig, waarbij elke
@@ -113,9 +185,14 @@ export async function veiligOphalen(
   const doFetch = opties.fetchImpl ?? fetch;
   const maxOmleidingen = opties.maxOmleidingen ?? STANDAARD_MAX_OMLEIDINGEN;
   const signal = AbortSignal.timeout(opties.timeoutMs ?? STANDAARD_TIMEOUT_MS);
+  const dns =
+    opties.dnsOpzoeken === false
+      ? null
+      : (opties.dnsOpzoeken ?? (opties.fetchImpl ? null : standaardDns));
 
   let huidig = veiligeUrl(url);
   for (let stap = 0; stap <= maxOmleidingen; stap++) {
+    if (dns) await controleerDns(huidig, dns, signal);
     const res = await doFetch(huidig, { ...init, redirect: "manual", signal });
     const locatie = res.headers.get("location");
     if (res.status >= 300 && res.status < 400 && locatie) {

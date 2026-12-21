@@ -1,14 +1,11 @@
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
-
+# Beheer, partner- en accountschermen zijn privé: niet indexeren.
+# (Robots.txt is geen beveiliging: deze schermen vragen altijd aanmelding en rechten.)
 User-agent: *
+Disallow: /beheer
+Disallow: /partner
+Disallow: /instellingen
+Disallow: /api/
+Disallow: /_serverFn/
+Disallow: /uitnodiging
+Disallow: /wachtwoord-herstellen
 Allow: /

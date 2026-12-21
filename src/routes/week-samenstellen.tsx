@@ -63,6 +63,7 @@ import {
   ALTERNATIEF_LABEL,
   filterVoorDag,
   GEEN_ALTERNATIEF,
+  houdBinnenBudget,
   keuzeVoor,
   legeDagUitleg,
   maakGoedkoper,
@@ -261,6 +262,14 @@ function Samenstellen({ week, eerste = false }: { week: string | undefined; eers
   const [wissels, setWissels] = useState<Record<string, DagKeuze>>({});
   const [getoond, setGetoond] = useState<Record<string, string[]>>({});
   const [meldingen, setMeldingen] = useState<Record<string, string>>({});
+  /** M10-B: per dag wat er vóór de laatste wissel stond (null = Foodlo's eigen keuze), voor "Zet terug". */
+  const [terug, setTerug] = useState<Record<string, DagKeuze | null>>({});
+  /** M10-B: "Houd me binnen mijn budget" — uitkomst en de wissels van vóór die stap. */
+  const [budgetStap, setBudgetStap] = useState<{
+    tekst: string;
+    binnen: boolean;
+    vorige: Record<string, DagKeuze>;
+  } | null>(null);
   const [bevestigVervang, setBevestigVervang] = useState(false);
   const [bezig, setBezig] = useState(false);
   const [resultaat, setResultaat] = useState<string | null>(null);
@@ -479,6 +488,7 @@ function Samenstellen({ week, eerste = false }: { week: string | undefined; eers
       return;
     }
     const vorige = d.keuze;
+    setTerug((t) => ({ ...t, [s]: wissels[s] ?? null }));
     setWissels((w) => ({ ...w, [s]: alt }));
     setGetoond((o) => ({ ...o, [s]: [...(o[s] ?? []), ...(vorige ? [vorige.id] : [])] }));
     setMeldingen((m) => ({
@@ -487,6 +497,58 @@ function Samenstellen({ week, eerste = false }: { week: string | undefined; eers
         ? `${ALTERNATIEF_LABEL[soort]}: ${alt.title} in plaats van ${vorige.title}.`
         : `${alt.title} gekozen.`,
     }));
+  }
+
+  /** M10-B: één wissel ongedaan maken (terug naar wat er vóór die wissel stond). */
+  function zetTerug(index: number) {
+    if (!menu) return;
+    const d = menu.dagen[index]!;
+    const s = sleutelVan(d);
+    if (!(s in terug)) return;
+    const vorige = terug[s];
+    setWissels((w) => {
+      const n = { ...w };
+      if (vorige) n[s] = vorige;
+      else delete n[s];
+      return n;
+    });
+    setTerug((t) => {
+      const n = { ...t };
+      delete n[s];
+      return n;
+    });
+    setMeldingen((m) => ({
+      ...m,
+      [s]: `Teruggezet${d.keuze ? `: ${d.keuze.title} is weg` : ""}.`,
+    }));
+  }
+
+  /** M10-B: het budget als harde grens (allergie en dieet blijven altijd voorgaan). */
+  function houdBinnen() {
+    if (!ctx || !menu || !menu.budget) return;
+    const r = houdBinnenBudget(ctx, menu);
+    const vorige = wissels;
+    const nieuw = { ...wissels };
+    for (const w of r.wissels) nieuw[sleutelVan(menu.dagen[w.index]!)] = w.naar;
+    const samen = r.wissels.reduce((t, w) => t + w.besparing, 0);
+    const aantal = `${r.wissels.length} ${r.wissels.length === 1 ? "gerecht" : "gerechten"}`;
+    const tekst = r.binnen
+      ? r.wissels.length
+        ? `Binnen je budget van ${euro(menu.budget.bedrag)}: ${aantal} gewisseld, samen ≈ ${euro(samen)} minder (richtprijzen, geen winkelprijzen).`
+        : `Je menu zit al binnen je budget van ${euro(menu.budget.bedrag)}.`
+      : `Binnen ${euro(menu.budget.bedrag)} lukt het niet met recepten die voor iedereen passen. Dit is het goedkoopste menu dat Foodlo vond: nog ≈ ${euro(r.teVeel)} te veel (richtprijzen). Allergieën en dieet versoepelt Foodlo nooit.`;
+    setWissels(nieuw);
+    setTerug({});
+    setMeldingen({});
+    setBudgetStap({ tekst, binnen: r.binnen, vorige });
+  }
+
+  function budgetStapTerug() {
+    if (!budgetStap) return;
+    setWissels(budgetStap.vorige);
+    setBudgetStap(null);
+    setMeldingen({});
+    toast.success("Teruggezet: je menu staat weer zoals vóór de budgetgrens.");
   }
 
   const teVervangen =
@@ -632,6 +694,8 @@ function Samenstellen({ week, eerste = false }: { week: string | undefined; eers
     setWeken(1);
     setInst({});
     setWissels({});
+    setTerug({});
+    setBudgetStap(null);
     setGetoond({});
     setMeldingen({});
     setEerder({});
@@ -713,7 +777,30 @@ function Samenstellen({ week, eerste = false }: { week: string | undefined; eers
           menu={menu}
           onTweeKeer={() => setVersoepel((v) => [...new Set([...v, "herhaling" as const])])}
         />
-        <MenuSamenvatting menu={menu} />
+        <MenuSamenvatting
+          menu={menu}
+          onBinnenBudget={menu.budget?.status === "over" && !budgetStap ? houdBinnen : undefined}
+        />
+        {budgetStap ? (
+          <section
+            aria-label="Budgetgrens"
+            data-testid="budgetgrens"
+            data-binnen={budgetStap.binnen ? "ja" : "nee"}
+            className={
+              "space-y-3 rounded-2xl border-2 p-4 " +
+              (budgetStap.binnen
+                ? "border-primary/60 bg-primary/5"
+                : "border-[var(--honing)] bg-[var(--honing-zacht)] text-[var(--honing-foreground)]")
+            }
+          >
+            <p role="status" className="text-base font-semibold">
+              {budgetStap.tekst}
+            </p>
+            <Button variant="outline" onClick={budgetStapTerug}>
+              Zet terug zoals het was
+            </Button>
+          </section>
+        ) : null}
         {restjesdagKaart}
         {(() => {
           const n = telNieuw(menu.dagen.flatMap((d) => (d.keuze ? [d.keuze] : [])));
@@ -747,6 +834,7 @@ function Samenstellen({ week, eerste = false }: { week: string | undefined; eers
               bezig={bezig}
               melding={meldingen[sleutelVan(d)] ?? null}
               onAlternatief={(s) => kiesAlternatief(i, s)}
+              onTerug={sleutelVan(d) in terug ? () => zetTerug(i) : undefined}
               onVersoepel={() => d.krapste && setVersoepel((v) => [...new Set([...v, d.krapste!])])}
               restjes={d.status === "restjes" ? restjesOpDag(alleRestjes, d.datum) : undefined}
               uitleg={
@@ -809,6 +897,8 @@ function Samenstellen({ week, eerste = false }: { week: string | undefined; eers
                 });
                 setSeed((s) => s + 1);
                 setWissels({});
+                setTerug({});
+                setBudgetStap(null);
                 setMeldingen({});
               }}
             >
@@ -963,6 +1053,8 @@ function Samenstellen({ week, eerste = false }: { week: string | undefined; eers
           disabled={!aantal}
           onClick={() => {
             setWissels({});
+            setTerug({});
+            setBudgetStap(null);
             setMeldingen({});
             setGetoond({});
             setVersoepel([]);

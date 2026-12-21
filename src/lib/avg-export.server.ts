@@ -103,6 +103,12 @@ export const AVG_SECTIES = [
   // M9-D: voorstellen 0029 (winkels) en 0030 (eigen prijzen).
   "mijn_winkels",
   "mijn_prijzen",
+  // M10-B: voorstel 0033 (likes) — alleen jouw eigen "vind ik leuk".
+  "vind_ik_leuk",
+  // M10-E: voorstel 0001 (sjablonen, productvoorkeuren, afvinken op de lijst).
+  "boodschappen_sjablonen",
+  "productvoorkeuren",
+  "door_jou_afgevinkt",
 ] as const;
 
 /**
@@ -345,6 +351,12 @@ async function nieuweModules(db: Db, userId: string) {
     optioneel((d) => perBlok(d, "maker_plannen", "*", "creator_id", makerIds), db),
     eigen("gebruiker_blokkades", "*", "blokkeerder_id"),
   ]);
+  const vindIkLeuk = await eigen("recept_likes", "recipe_id, created_at");
+  const [sjablonen, productVoorkeuren, afgevinkt] = await Promise.all([
+    eigen("shopping_templates", "id, group_id, naam, created_at, updated_at"),
+    eigen("product_voorkeuren", "product_sleutel, merk, variant, updated_at"),
+    eigen("shopping_items", "id, list_id, name, checked_at", "checked_by"),
+  ]);
 
   return {
     mijn_voeding: voeding,
@@ -387,6 +399,10 @@ async function nieuweModules(db: Db, userId: string) {
     gezinsprofiel_koppelingen: { aan_jou: koppelingenAan, door_jou: koppelingenDoor },
     mijn_winkels: mijnWinkels,
     mijn_prijzen: mijnPrijzen,
+    vind_ik_leuk: vindIkLeuk,
+    boodschappen_sjablonen: sjablonen,
+    productvoorkeuren: productVoorkeuren,
+    door_jou_afgevinkt: afgevinkt,
   };
 }
 

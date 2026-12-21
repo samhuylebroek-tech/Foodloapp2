@@ -1,3 +1,5 @@
+import { zonderSysteemTags } from "@/lib/sponsor-herkomst";
+
 export type Dieet = "vlees" | "vis" | "vegetarisch";
 
 export const DIETEN: Dieet[] = ["vlees", "vis", "vegetarisch"];
@@ -86,6 +88,7 @@ function eetstijlTag(tags: string[]): Dieet | null {
 
 /** Bepaalt of een gerecht vlees, vis of vegetarisch is op basis van naam, labels en ingrediënten. */
 export function bepaalDieet(title: string, tags: string[], ingredientNamen: string[] = []): Dieet {
+  tags = zonderSysteemTags(tags);
   const gekozen = eetstijlTag(tags);
   if (gekozen) return gekozen;
 

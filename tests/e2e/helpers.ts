@@ -7,7 +7,32 @@ export const NEP_SUPABASE = "http://127.0.0.1:54439";
  * Elke test krijgt een pagina waarop alle externe requests geblokkeerd zijn.
  * Een poging om een echte Supabase/Lovable-host te bereiken laat de test falen.
  */
-export const test = basis.extend<{ extern: string[] }>({
+export const test = basis.extend<{ extern: string[]; cspSchendingen: string[] }>({
+  // M11: elke test faalt als de browser een CSP-schending meldt (script, stijl, verbinding,
+  // frame, …). Zo bewaakt de volledige E2E-regressie dat de strikte CSP niets breekt.
+  cspSchendingen: [
+    async ({ page }, gebruik) => {
+      const schendingen: string[] = [];
+      await page.exposeFunction("__meldCsp", (s: string) => schendingen.push(s));
+      await page.addInitScript(() => {
+        document.addEventListener("securitypolicyviolation", (e) => {
+          const meld = (window as unknown as { __meldCsp?: (s: string) => void }).__meldCsp;
+          meld?.(
+            `${e.effectiveDirective} blokkeerde ${e.blockedURI || "inline"} (${e.sourceFile}:${e.lineNumber})`,
+          );
+        });
+      });
+      page.on("console", (m) => {
+        const t = m.text();
+        if (/Content Security Policy|Permissions-Policy|Permissions policy violation/i.test(t)) {
+          schendingen.push(t.slice(0, 300));
+        }
+      });
+      await gebruik(schendingen);
+      expect(schendingen, "CSP- of Permissions-Policy-schending in de browser").toEqual([]);
+    },
+    { auto: true },
+  ],
   extern: async ({ page }, gebruik) => {
     const extern: string[] = [];
     await page.route("**/*", (route) => {
@@ -123,7 +148,9 @@ export async function nepDb(): Promise<Record<string, Record<string, unknown>[]>
 
 export async function storing(s: {
   pad: string;
-  soort: "fout" | "traag" | "netwerk" | "ontbreekt";
+  soort: "fout" | "traag" | "netwerk" | "ontbreekt" | "kolom-ontbreekt" | "functie-ontbreekt";
+  /** Bij "kolom-ontbreekt": alleen oproepen die deze kolom noemen (M10-D). */
+  kolom?: string;
   methode?: string;
   keer?: number;
   ms?: number;
@@ -137,16 +164,17 @@ export async function seedDb(data: Record<string, Record<string, unknown>[]>) {
 }
 
 /** Zet de nep-database terug op de demodataset (recepten, weekmenu, lijst). */
-export async function resetDemo() {
-  await fetch(`${NEP_SUPABASE}/__reset?demo=1`);
+export async function resetDemo(nu?: string) {
+  // BUG-272: `nu` (JJJJ-MM-DDTuu:mm:ss) laat de demodata rekenen vanaf een vaste datum.
+  await fetch(`${NEP_SUPABASE}/__reset?demo=1${nu ? `&nu=${encodeURIComponent(nu)}` : ""}`);
 }
 
 /**
  * Vaste klok (vandaag om `uur`): Vandaag (WP3) toont 's avonds laat al morgen. Zonder vaste
  * klok zou een test die om 22 u draait iets anders zien dan om 14 u.
  */
-export async function zetKlok(page: Page, uur = 14) {
-  const d = new Date();
+export async function zetKlok(page: Page, uur = 14, datum?: string) {
+  const d = datum ? new Date(`${datum}T12:00:00`) : new Date();
   d.setHours(uur, 0, 0, 0);
   await page.clock.setFixedTime(d);
 }

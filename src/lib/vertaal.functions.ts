@@ -1,16 +1,19 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { begrensdeLijst } from "@/lib/zod-hulp";
-import { KleineCache, VERTAAL_GRENZEN, Venster } from "@/lib/kostrem";
+import { KleineCache, VERTAAL_GRENZEN } from "@/lib/kostrem";
+import { GedeeldVenster } from "@/lib/beveiliging/rem";
+import { AI_MODELLEN, AI_TIJDSLIMIET_MS } from "@/lib/ai/register";
 
 const GATEWAY = "https://ai.gateway.lovable.dev/v1/chat/completions";
-const MODEL = "google/gemini-3.8-flash";
+const MODEL = AI_MODELLEN.tekst;
 
 // Kostenrem (zie masterplan §16): dezelfde interfacetekst is voor iedereen gelijk, dus één keer
 // vertalen volstaat; per bezoeker en per uur een plafond, zodat niemand de rekening kan opdrijven.
 const cache = new KleineCache<string>(VERTAAL_GRENZEN.cache);
-const perBezoeker = new Venster(VERTAAL_GRENZEN.perBezoeker, 10 * 60_000);
-const perUur = new Venster(VERTAAL_GRENZEN.perUur, 60 * 60_000);
+// M11: gedeeld over alle serverinstanties (databank, voorstel 0037), anders in het geheugen.
+const perBezoeker = new GedeeldVenster("vertaal-ip", VERTAAL_GRENZEN.perBezoeker, 10 * 60_000);
+const perUur = new GedeeldVenster("vertaal-alles", VERTAAL_GRENZEN.perUur, 60 * 60_000);
 
 async function meetVertalen(ok: boolean, ms: number, aantal: number, fout?: string) {
   try {
@@ -33,7 +36,8 @@ export const translateTexts = createServerFn({ method: "POST" })
     z
       .object({
         texts: begrensdeLijst(z.string().min(1).max(4000), 80, 1),
-        lang: z.string().min(2).max(8),
+        // M10-D: alleen een taalcode ("en", "fr", "pt-BR"): deze waarde komt in de systeemprompt.
+        lang: z.string().regex(/^[a-z]{2,3}(?:-[A-Za-z]{2,4})?$/),
       })
       .parse(data),
   )
@@ -48,7 +52,7 @@ export const translateTexts = createServerFn({ method: "POST" })
     // Over de grens? Dan blijft de tekst gewoon Nederlands — geen fout, geen kosten.
     const { verzoekInfo } = await import("@/lib/admin-headers.server");
     const bezoeker = verzoekInfo().ip?.split(",")[0]?.trim() || "onbekend";
-    if (!perBezoeker.neem(bezoeker) || !perUur.neem("alles")) {
+    if (!(await perBezoeker.neem(bezoeker)) || !(await perUur.neem("alles"))) {
       void meetVertalen(false, 0, open.length, "KOSTENREM");
       return data.texts.map((t, i) => uit[i] ?? t);
     }
@@ -56,6 +60,8 @@ export const translateTexts = createServerFn({ method: "POST" })
     const start = Date.now();
     const res = await fetch(GATEWAY, {
       method: "POST",
+      // M10-D: nooit eindeloos wachten (de app toont dan gewoon het Nederlands).
+      signal: AbortSignal.timeout(AI_TIJDSLIMIET_MS.vertalen),
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         model: MODEL,
@@ -79,7 +85,10 @@ export const translateTexts = createServerFn({ method: "POST" })
     void meetVertalen(true, Date.now() - start, open.length);
     const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
     const raw = json.choices?.[0]?.message?.content ?? "";
-    const cleaned = raw.replace(/```json/gi, "").replace(/```/g, "").trim();
+    const cleaned = raw
+      .replace(/```json/gi, "")
+      .replace(/```/g, "")
+      .trim();
     const begin = cleaned.indexOf("[");
     let parsed: unknown = null;
     if (begin >= 0) {

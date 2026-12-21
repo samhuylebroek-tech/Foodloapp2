@@ -50,3 +50,13 @@ describe("één winkelbron (D-03)", () => {
     expect(zoekLink(winkelOpId("aldi")!, "melk")).toBeNull();
   });
 });
+
+describe("M10-C C-08 — webwinkel buiten België", () => {
+  it("Jumbo waarschuwt dat het de Nederlandse webshop is; Belgische webwinkels niet", () => {
+    const jumbo = winkelOpId("jumbo")!;
+    expect(jumbo.webwinkelLand).toBe("NL");
+    expect(jumbo.waarschuwing).toMatch(/Nederlandse webshop/);
+    for (const id of ["colruyt", "delhaize", "ah", "carrefour"])
+      expect(winkelOpId(id)!.waarschuwing).toBeUndefined();
+  });
+});

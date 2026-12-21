@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { behoudSysteemTags, zonderSysteemTags } from "@/lib/sponsor-herkomst";
 import { ReceptVoorbeeld } from "@/components/ReceptVoorbeeld";
 import { lijstUitleg, planVervang, receptGewijzigd, wijzigMenu } from "@/lib/kringloop-db";
 import { useNavigate, Link as RouterLink } from "@tanstack/react-router";
@@ -267,7 +268,8 @@ export function RecipeForm({
   // Zodra jij zelf een soort kiest, laten we de automatische gok los.
   const [soortHandmatig, setSoortHandmatig] = useState(Boolean(recipe));
   const [difficulty, setDifficulty] = useState(recipe?.difficulty ?? "makkelijk");
-  const [tags, setTags] = useState((recipe?.tags ?? []).join(", "));
+  // M10 D-01: systeemlabels (bv. "gesponsord" op een kopie) zijn niet bewerkbaar en gaan altijd mee.
+  const [tags, setTags] = useState(zonderSysteemTags(recipe?.tags).join(", "));
   const [eetstijl, setEetstijl] = useState<Eetstijl>(eetstijlUitTags(recipe?.tags ?? []));
   // Eetstijl raden we mee (zoals de soort) tot jij zelf kiest. Vroeger stond een
   // nieuw recept altijd op "vegetarisch", ook stoofvlees (BUG-028).
@@ -1329,11 +1331,14 @@ export function RecipeForm({
         cook_minutes: over ? over.cook : Number(cook) || 0,
         difficulty: over?.difficulty ?? difficulty,
         category: over?.category ?? category,
-        tags: tagsMetEetstijl(
-          over
-            ? over.tags
-            : tags.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean),
-          eetstijl,
+        tags: behoudSysteemTags(
+          tagsMetEetstijl(
+            over
+              ? over.tags
+              : tags.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean),
+            eetstijl,
+          ),
+          recipe?.tags,
         ),
         instructions: over ? over.stappen : stappen,
         step_ingredients: !over && Object.keys(stapKeuze).length ? stapKeuze : null,

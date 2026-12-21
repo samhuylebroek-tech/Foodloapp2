@@ -15,9 +15,11 @@ import {
   alternatief,
   bekendeKost,
   filterVoorDag,
+  houdBinnenBudget,
   legeDagUitleg,
   maakGoedkoper,
   stelMenuSamen,
+  totalen,
   vervangDag,
   type PlanContext,
   type PlanDag,
@@ -410,6 +412,71 @@ describe("planning-engine: alternatieven", () => {
     expect(goedkoper.kost.totaal).toBeLessThanOrEqual(menu.kost.totaal);
     for (const w of wissels) expect(w.besparing).toBeGreaterThan(0);
     for (const i of [2, 6]) expect(VLEES.has(goedkoper.dagen[i]!.keuze!.id)).toBe(false);
+  });
+});
+
+describe("M10-B: budget als harde grens in de planner", () => {
+  it("geen budget of al binnen: niets verandert", () => {
+    const ctx = peeters({ budget: null });
+    const menu = stelMenuSamen(ctx);
+    const r = houdBinnenBudget(ctx, menu);
+    expect(r.binnen).toBe(true);
+    expect(r.wissels).toEqual([]);
+    expect(r.menu).toBe(menu);
+    const ruim = peeters({ budget: 10_000 });
+    const m2 = stelMenuSamen(ruim);
+    expect(houdBinnenBudget(ruim, m2).wissels).toEqual([]);
+  });
+  it("te krap budget: wisselt naar goedkopere, veilige gerechten tot binnen het budget", () => {
+    // Het menu van een ruim budget (≈ € 30), daarna een strakkere grens van € 25.
+    const ruim = stelMenuSamen(peeters({ budget: 120 }));
+    const grens = 25;
+    const ctx = peeters({ budget: grens });
+    const menu = { ...ruim, ...totalen(ruim.dagen, grens) };
+    expect(menu.kost.totaal).toBeGreaterThan(grens);
+    const r = houdBinnenBudget(ctx, menu);
+    expect(r.wissels.length).toBeGreaterThan(0);
+    expect(r.binnen).toBe(true);
+    expect(r.teVeel).toBe(0);
+    expect(r.menu.kost.totaal).toBeLessThanOrEqual(menu.kost.totaal);
+    expect(r.menu.kost.totaal).toBeLessThanOrEqual(grens + 0.005);
+    // Per dag kan een gerecht iets duurder worden (herschikken), samen is het altijd goedkoper.
+    const samen = r.wissels.reduce((t, w) => t + w.besparing, 0);
+    expect(samen).toBeCloseTo(menu.kost.totaal - r.menu.kost.totaal, 1);
+    expect(samen).toBeGreaterThan(0);
+    // Veiligheid wint: geen vlees op de dagen dat Gust (vegetarisch) meeëet.
+    for (const i of [2, 6]) expect(VLEES.has(r.menu.dagen[i]!.keuze?.id ?? "")).toBe(false);
+    // Niet-thuis blijft niet-thuis.
+    expect(r.menu.dagen[1]!.status).toBe("niet-thuis");
+  });
+  it("onhaalbaar budget: eerlijk 'lukt niet' met het bedrag te veel, nooit een leeg of onveilig menu", () => {
+    const ctx = peeters({ budget: 1 });
+    const menu = stelMenuSamen(ctx);
+    const r = houdBinnenBudget(ctx, menu);
+    expect(r.binnen).toBe(false);
+    expect(r.teVeel).toBeGreaterThan(0);
+    expect(r.teVeel).toBeCloseTo(r.menu.kost.totaal - r.menu.budget!.bedrag, 2);
+    // Evenveel dagen gevuld als eerst: de grens maakt geen gaten in je week.
+    const gevuld = (m: typeof menu) => m.dagen.filter((d) => d.keuze).length;
+    expect(gevuld(r.menu)).toBe(gevuld(menu));
+    for (const i of [2, 6]) expect(VLEES.has(r.menu.dagen[i]!.keuze?.id ?? "")).toBe(false);
+    // Nooit goedkoper dan wat een volledige ronde "goedkoper" haalt (het is het goedkoopste).
+    expect(r.menu.kost.totaal).toBeLessThanOrEqual(
+      maakGoedkoper(ctx, menu).menu.kost.totaal + 0.005,
+    );
+  });
+  it("allergie (noten bij Lotte) blijft hard, ook als het notengerecht het goedkoopste is", () => {
+    const goedkoop = RECEPTEN.map((k) =>
+      k.id === "noten"
+        ? {
+            ...k,
+            regels: [{ name: "pasta", quantity: 100, unit: "g" }, ...(k.regels ?? []).slice(1)],
+          }
+        : k,
+    );
+    const ctx = peeters({ budget: 1, kandidaten: goedkoop });
+    const r = houdBinnenBudget(ctx, stelMenuSamen(ctx));
+    for (const d of r.menu.dagen) expect(d.keuze?.id).not.toBe("noten");
   });
 });
 

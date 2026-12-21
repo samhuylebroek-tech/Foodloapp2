@@ -1,4 +1,5 @@
 import type { Recipe } from "@/lib/types";
+import { zonderSysteemTags } from "@/lib/sponsor-herkomst";
 
 /** Vlees, vis of vegetarisch — of "laat Foodlo kiezen" (null). */
 export type Soortkeuze = "vlees" | "vis" | "vega" | null;
@@ -26,9 +27,31 @@ export type Voorstel = {
 export type Weekdoelen = { vlees: number; vis: number; vega: number };
 
 const VIS = [
-  "vis", "zalm", "kabeljauw", "tonijn", "garnaal", "garnalen", "scampi", "mossel", "mosselen",
-  "inktvis", "schol", "tong", "forel", "haring", "makreel", "sardine", "ansjovis", "zeewolf",
-  "pangasius", "tilapia", "krab", "kreeft", "victoriabaars", "heilbot", "coquille",
+  "vis",
+  "zalm",
+  "kabeljauw",
+  "tonijn",
+  "garnaal",
+  "garnalen",
+  "scampi",
+  "mossel",
+  "mosselen",
+  "inktvis",
+  "schol",
+  "tong",
+  "forel",
+  "haring",
+  "makreel",
+  "sardine",
+  "ansjovis",
+  "zeewolf",
+  "pangasius",
+  "tilapia",
+  "krab",
+  "kreeft",
+  "victoriabaars",
+  "heilbot",
+  "coquille",
 ];
 
 /** BUG-128: ook het label "vlees" en Belgische vleesgerechten. */
@@ -44,10 +67,36 @@ const VLEES_EXTRA = [
 ];
 
 const VLEES = [
-  "kip", "rund", "rundvlees", "gehakt", "varken", "varkens", "spek", "ham", "worst", "chorizo",
-  "salami", "lam", "kalkoen", "eend", "kalfs", "biefstuk", "steak", "ribbetjes", "bacon",
-  "braadworst", "shoarma", "kebab", "kipfilet", "vleesbrood", "burger", "balletjes", "konijn",
-  "hesp", "pancetta", "prosciutto",
+  "kip",
+  "rund",
+  "rundvlees",
+  "gehakt",
+  "varken",
+  "varkens",
+  "spek",
+  "ham",
+  "worst",
+  "chorizo",
+  "salami",
+  "lam",
+  "kalkoen",
+  "eend",
+  "kalfs",
+  "biefstuk",
+  "steak",
+  "ribbetjes",
+  "bacon",
+  "braadworst",
+  "shoarma",
+  "kebab",
+  "kipfilet",
+  "vleesbrood",
+  "burger",
+  "balletjes",
+  "konijn",
+  "hesp",
+  "pancetta",
+  "prosciutto",
   ...VLEES_EXTRA,
 ];
 /** Wat wél "vlees" zegt, maar het niet is. */
@@ -57,7 +106,9 @@ const GEEN_VLEES =
 const VEGA_WOORDEN = ["vegetarisch", "vega", "veganistisch", "vegan", "plantaardig", "meatless"];
 
 function tekstVan(r: Recipe, ingredienten: string[]) {
-  return [r.title, r.description, ...(r.tags ?? []), ...ingredienten].join(" ").toLowerCase();
+  return [r.title, r.description, ...zonderSysteemTags(r.tags), ...ingredienten]
+    .join(" ")
+    .toLowerCase();
 }
 
 function bevat(tekst: string, woorden: string[]) {
@@ -87,4 +138,3 @@ export function vermijdWoorden(tekst: string) {
 
 /** Alleen gerechten die je echt als maaltijd op tafel zet. */
 const MAALTIJD_SOORTEN = ["hoofdgerecht", "soep", "salade", "ontbijt", "bijgerecht"];
-

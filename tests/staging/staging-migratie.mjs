@@ -239,6 +239,163 @@ await db.close();
   await api2.stop();
   await db2.close();
 }
+// ---- M10-E: --bundel volledige-reeks (0001 … laatste) ----
+{
+  const { db: db3, fouten: f3 } = await bouwDatabank({ extraNaMigraties: basis });
+  if (f3.length) {
+    console.error(f3);
+    process.exit(2);
+  }
+  const PROD_LIJKEND = "stagingprodstagingpr"; // 20 letters; naam bevat "staging" én "prod"
+  const api3 = await startNepApi({
+    db: db3,
+    projecten: { [STAGING]: "foodlo-staging", [PROD_LIJKEND]: "foodlo-staging-prod" },
+    token: TOKEN,
+  });
+  const vol = ["--bundel", "volledige-reeks"];
+  // 12. Droog (standaard): geen netwerk, het hele plan in volgorde, met de bevestigingsvlag uitgelegd.
+  {
+    const n = verzoeken3();
+    const p = rapport("vol-droog.md");
+    const r = await draai(["--project-ref", STAGING, ...vol, "--rapport", p, "--api", api3.url], {
+      SUPABASE_ACCESS_TOKEN: TOKEN,
+    });
+    const tekst = existsSync(p) ? readFileSync(p, "utf8") : "";
+    const volgorde = [...tekst.matchAll(/up: `(\d{4}[a-z]?)_/g)].map((m) => m[1]);
+    const gesorteerd = [...volgorde].sort();
+    meld(
+      r.code === 0 &&
+        verzoeken3() === n &&
+        volgorde[0] === "0001" &&
+        volgorde.includes("0003b") &&
+        volgorde.includes("0036") &&
+        !volgorde.includes("0002a") &&
+        volgorde.join() === gesorteerd.join() &&
+        /--bevestig/.test(tekst),
+      `volledige reeks droog: exit 0, geen verzoek, ${volgorde.length} voorstellen in volgorde (0001 … ${volgorde.at(-1)}), bevestiging uitgelegd`,
+    );
+  }
+  // 13. --uitvoeren zonder --bevestig: geweigerd vóór enig verzoek.
+  {
+    const n = verzoeken3();
+    const r = await draai(["--project-ref", STAGING, ...vol, "--uitvoeren", "--api", api3.url], {
+      SUPABASE_ACCESS_TOKEN: TOKEN,
+    });
+    meld(
+      r.code === 2 && /--bevestig/.test(r.fout) && verzoeken3() === n,
+      "volledige reeks zonder --bevestig: exit 2, geen verzoek",
+    );
+  }
+  // 14. --bevestig met een andere ref: geweigerd.
+  {
+    const n = verzoeken3();
+    const r = await draai(
+      ["--project-ref", STAGING, ...vol, "--uitvoeren", "--bevestig", ANDER, "--api", api3.url],
+      { SUPABASE_ACCESS_TOKEN: TOKEN },
+    );
+    meld(
+      r.code === 2 && verzoeken3() === n,
+      "volledige reeks met verkeerde bevestiging: exit 2, geen verzoek",
+    );
+  }
+  // 15. Ref staat in een Supabase-adres uit de omgeving (= de app zelf): geweigerd.
+  {
+    const n = verzoeken3();
+    const r = await draai(
+      ["--project-ref", STAGING, ...vol, "--uitvoeren", "--bevestig", STAGING, "--api", api3.url],
+      { SUPABASE_ACCESS_TOKEN: TOKEN, VITE_SUPABASE_URL: `https://${STAGING}.supabase.co` },
+    );
+    meld(
+      r.code === 2 && /VITE_SUPABASE_URL/.test(r.fout) && verzoeken3() === n,
+      "ref in een Supabase-adres uit de omgeving: exit 2, geen verzoek (waarde niet getoond)",
+    );
+    meld(!r.fout.includes(".supabase.co"), "het adres zelf staat niet in de foutmelding");
+  }
+  // 16. Naam met "staging" én "prod": alleen de projectvraag, geen SQL.
+  {
+    const n = verzoeken3();
+    const r = await draai(
+      [
+        "--project-ref",
+        PROD_LIJKEND,
+        ...vol,
+        "--uitvoeren",
+        "--bevestig",
+        PROD_LIJKEND,
+        "--api",
+        api3.url,
+        "--rapport",
+        rapport("vol-prod.md"),
+      ],
+      { SUPABASE_ACCESS_TOKEN: TOKEN },
+    );
+    const nieuw = api3.logboek.slice(n);
+    meld(
+      r.code === 2 && /prod/.test(r.fout) && nieuw.length === 1 && nieuw[0].methode === "GET",
+      'naam met "prod": exit 2, alleen de projectvraag, geen SQL',
+    );
+  }
+  // 17. Echte repetitie van de hele reeks op de nep-staging.
+  {
+    const p = rapport("vol-staging.md");
+    const t = Date.now();
+    const r = await draai(
+      [
+        "--project-ref",
+        STAGING,
+        ...vol,
+        "--uitvoeren",
+        "--bevestig",
+        STAGING,
+        "--api",
+        api3.url,
+        "--rapport",
+        p,
+      ],
+      { SUPABASE_ACCESS_TOKEN: TOKEN },
+    );
+    const tekst = existsSync(p) ? readFileSync(p, "utf8") : "";
+    meld(
+      r.code === 0 && /Resultaat: geslaagd/.test(tekst),
+      `volledige reeks: exit 0 (${Date.now() - t} ms)`,
+    );
+    if (r.code !== 0)
+      console.log(
+        tekst
+          .split("\n")
+          .filter((x) => /✗|FOUT|Gestopt/.test(x))
+          .join("\n"),
+      );
+    meld(
+      /Na down exact gelijk aan vóór .*weg 0, erbij 0/.test(tekst) && /bewuste rest/.test(tekst),
+      "volledige reeks: na down gelijk aan vóór (op de gedocumenteerde resten na)",
+    );
+    meld(/Tweede up exact gelijk aan de eerste/.test(tekst), "volledige reeks: tweede up = eerste");
+    meld(
+      (tekst.match(/✓ na (tweede )?up: /g) ?? []).length === 10,
+      "volledige reeks: 5 controles na up + 5 na tweede up geslaagd",
+    );
+    meld(geenToken(r.uit, r.fout, tekst), "volledige reeks: token nergens in uitvoer of rapport");
+  }
+  // 18. Tweede keer: er staat al een voorstel op → stoppen vóór enige wijziging.
+  {
+    const n = verzoeken3();
+    const r = await draai(
+      ["--project-ref", STAGING, ...vol, "--uitvoeren", "--bevestig", STAGING, "--api", api3.url],
+      { SUPABASE_ACCESS_TOKEN: TOKEN },
+    );
+    const sql = api3.logboek.slice(n).filter((x) => x.methode === "POST");
+    meld(
+      r.code === 1 && /nog_niet_uitgevoerd/.test(r.uit) && sql.length === 1,
+      "volledige reeks al uitgevoerd: exit 1 na alleen de vereistencontrole",
+    );
+  }
+  await api3.stop();
+  await db3.close();
+  function verzoeken3() {
+    return api3.logboek.length;
+  }
+}
 console.log(
   afwijkingen === 0 ? "\nAlle gevallen zoals verwacht." : `\n${afwijkingen} afwijking(en).`,
 );

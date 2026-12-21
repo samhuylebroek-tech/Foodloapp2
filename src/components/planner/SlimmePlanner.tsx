@@ -16,6 +16,7 @@ import {
   Repeat2,
   Soup,
   Sparkles,
+  Undo2,
   Users,
   UtensilsCrossed,
   Zap,
@@ -231,7 +232,14 @@ function plaatsen(menu: MenuVoorstel) {
   return { gevuld, leeg, woord, enkel: woord === "dagen" ? "dag" : "maaltijd" };
 }
 
-export function MenuSamenvatting({ menu }: { menu: MenuVoorstel }) {
+export function MenuSamenvatting({
+  menu,
+  onBinnenBudget,
+}: {
+  menu: MenuVoorstel;
+  /** M10-B: boven budget → knop "Houd me binnen mijn budget" (harde grens in de planner). */
+  onBinnenBudget?: (() => void) | undefined;
+}) {
   const over = menu.budget?.status === "over";
   const { gevuld, leeg, woord } = plaatsen(menu);
   return (
@@ -256,7 +264,7 @@ export function MenuSamenvatting({ menu }: { menu: MenuVoorstel }) {
         {menu.budget ? (
           <p role="status">
             {over
-              ? `${euro(-menu.budget.verschil)} boven je budget. Tik op "Goedkoper" bij een dag.`
+              ? `${euro(-menu.budget.verschil)} boven je budget. Tik op "Goedkoper" bij een dag${onBinnenBudget ? " of laat Foodlo het hele menu binnen je budget houden" : ""}.`
               : `Binnen je budget: nog ongeveer ${euro(menu.budget.verschil)} over.`}
           </p>
         ) : (
@@ -267,6 +275,16 @@ export function MenuSamenvatting({ menu }: { menu: MenuVoorstel }) {
             en Foodlo houdt er rekening mee.
           </p>
         )}
+        {over && onBinnenBudget ? (
+          <Button
+            variant="outline"
+            className="h-auto min-h-12 w-full whitespace-normal py-2 text-base sm:w-auto"
+            onClick={onBinnenBudget}
+            data-testid="binnen-budget"
+          >
+            Houd me binnen mijn budget
+          </Button>
+        ) : null}
         <p className="text-[0.95rem] text-muted-foreground">
           Vaste richtprijzen, geen winkelprijzen.
           {menu.kost.nietGeschat
@@ -343,6 +361,7 @@ export function DagVoorstelKaart({
   melding,
   onAlternatief,
   onVersoepel,
+  onTerug,
   restjes,
   uitleg,
 }: {
@@ -357,6 +376,8 @@ export function DagVoorstelKaart({
   melding: string | null;
   onAlternatief: (soort: AlternatiefSoort) => void;
   onVersoepel: () => void;
+  /** M10-B: na een wissel — "Zet terug" (ongedaan maken van die ene wissel). */
+  onTerug?: (() => void) | undefined;
 }) {
   const k = uitkomst.keuze;
   const gesponsord = useGesponsordeRecepten();
@@ -469,10 +490,25 @@ export function DagVoorstelKaart({
           </div>
         </>
       ) : null}
-      {melding ? (
-        <p role="status" className="text-[0.95rem] text-muted-foreground">
-          {melding}
-        </p>
+      {melding || onTerug ? (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {melding ? (
+            <p role="status" className="min-w-0 flex-1 text-[0.95rem] text-muted-foreground">
+              {melding}
+            </p>
+          ) : null}
+          {onTerug ? (
+            <Button
+              variant="ghost"
+              className="min-h-11 underline underline-offset-4"
+              onClick={onTerug}
+              aria-label={`Zet de wissel terug voor ${labelVoor(uitkomst.datum)}${momentLabel ? ` ${momentLabel}` : ""}`}
+            >
+              <Undo2 className="size-5" aria-hidden />
+              Zet terug
+            </Button>
+          ) : null}
+        </div>
       ) : null}
     </li>
   );

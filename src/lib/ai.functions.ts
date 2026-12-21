@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { hintVoorAI, voorAI } from "@/lib/ai/privacy";
+import { hintVoorAI, titelsVoorAI, voorAI, wensenVoorAI } from "@/lib/ai/privacy";
+import { AI_MODELLEN, AI_TIJDSLIMIET_MS } from "@/lib/ai/register";
 import { z } from "zod";
 import { begrensdeLijst } from "@/lib/zod-hulp";
 import { belgischeMaat, parseIngredientLine } from "@/lib/ingredienten";
@@ -17,8 +18,16 @@ import {
   velden,
   type Platform,
 } from "@/lib/import.server";
-import { leesBeperkt, TeGrootFout, veiligeUrl, veiligOphalen } from "@/lib/veilige-url";
-import { DagBudget, KleineCache, Venster } from "@/lib/kostrem";
+import {
+  leesBeperkt,
+  leesTekstBeperkt,
+  TeGrootFout,
+  veiligeUrl,
+  veiligOphalen,
+} from "@/lib/veilige-url";
+import { MIME, typeKlopt } from "@/lib/beveiliging/upload";
+import { GedeeldVenster } from "@/lib/beveiliging/rem";
+import { DagBudget, KleineCache } from "@/lib/kostrem";
 import { leesMicrodata } from "@/lib/capture/microdata";
 import { receptZonderAi } from "@/lib/capture/link-zonder-ai";
 import {
@@ -42,9 +51,11 @@ import {
 
 const GATEWAY = "https://ai.gateway.lovable.dev/v1/chat/completions";
 
-const MODEL = "google/gemini-3.8-flash";
+// M10-D: modellen centraal in src/lib/ai/register.ts (kleinste geschikte model per taak).
+const MODEL: string = AI_MODELLEN.tekst;
 /** Model voor het zoeken naar gerechten en het uitschrijven ervan. */
-const ZOEK_MODEL = "openai/gpt-6-astra";
+const ZOEK_MODEL: string = AI_MODELLEN.zoek;
+const BEELD_MODEL = AI_MODELLEN.beeld;
 
 async function logAi(kind: string, ok: boolean, ms: number, error?: string, model = MODEL) {
   try {
@@ -68,6 +79,8 @@ async function askAI(messages: unknown[], kind = "chat", meter?: AiMeter, model 
   try {
     const res = await fetch(GATEWAY, {
       method: "POST",
+      // M10-D: nooit eindeloos wachten; na de limiet toont de app de weg zonder AI.
+      signal: AbortSignal.timeout(AI_TIJDSLIMIET_MS.gateway),
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
@@ -129,9 +142,18 @@ async function askAI(messages: unknown[], kind = "chat", meter?: AiMeter, model 
     return antwoord;
   } catch (e) {
     const intern = (e as { intern?: unknown } | null)?.intern;
-    const bericht =
-      typeof intern === "string" ? intern : e instanceof Error ? e.message : String(e);
+    const naam = (e as { name?: unknown } | null)?.name;
+    const teLang = naam === "TimeoutError" || naam === "AbortError";
+    const bericht = teLang
+      ? "TIJDSLIMIET"
+      : typeof intern === "string"
+        ? intern
+        : e instanceof Error
+          ? e.message
+          : String(e);
     void logAi(kind, false, Date.now() - start, bericht, model);
+    if (teLang)
+      throw new Error("De slimme hulp antwoordde niet op tijd. Probeer het straks opnieuw.");
     throw e;
   }
 }
@@ -363,11 +385,19 @@ export function leesStructuurData(html: string, paginaUrl: string): ImportedReci
   };
 }
 
+const importPerGebruiker = new GedeeldVenster("import-link", 60, 60 * 60_000);
+const fotoPerGebruiker = new GedeeldVenster("foto-ophalen", 120, 60 * 60_000);
+
 export const importRecipeFromUrl = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data) => z.object({ url: z.string().url() }).parse(data))
   .handler(async ({ data, context }): Promise<ImportedRecipe> => {
     const start = Date.now();
+    // M11: server haalt externe pagina's op → begrensd per gebruiker, over alle instanties.
+    if (!(await importPerGebruiker.neem(context.userId)))
+      throw new Error(
+        "Je hebt het voorbije uur al veel links ingelezen. Probeer het straks opnieuw.",
+      );
     const url = veiligeUrl(canoniekeUrl(data.url));
     const platform = detecteerPlatform(url);
     const sociaal = isSociaal(platform);
@@ -774,7 +804,14 @@ export const ontdekSuggesties = createServerFn({ method: "POST" })
       })
       .parse(data),
   )
-  .handler(async ({ data, context }): Promise<InternetSuggestie[]> => {
+  .handler(async ({ data: invoer, context }): Promise<InternetSuggestie[]> => {
+    // M10-D: titels met een gezondheids-, dieet- of allergiewoord gaan niet naar de AI.
+    const data = {
+      ...invoer,
+      favorieten: titelsVoorAI(invoer.favorieten).titels,
+      bekend: titelsVoorAI(invoer.bekend).titels,
+      sfeer: voorAI(invoer.sfeer).tekst,
+    };
     const maand = new Date().toLocaleDateString("nl-BE", { month: "long" });
     const heeftSmaak = data.favorieten.length > 0;
     const { resultaat } = await metCredits(
@@ -834,7 +871,7 @@ export const gerechtFoto = createServerFn({ method: "POST" })
           userId: context.userId,
           feature: "foto_maken",
           cacheSleutel: data.titel,
-          model: "openai/gpt-image-2.5-sunburst",
+          model: BEELD_MODEL,
           promptVersie: 2,
         },
         async (meter) => {
@@ -843,9 +880,10 @@ export const gerechtFoto = createServerFn({ method: "POST" })
           const aanvraag = async (stream: boolean) =>
             fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
               method: "POST",
+              signal: AbortSignal.timeout(AI_TIJDSLIMIET_MS.beeld),
               headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
               body: JSON.stringify({
-                model: "openai/gpt-image-2.5-sunburst",
+                model: BEELD_MODEL,
                 prompt,
                 size: "1024x1024",
                 quality: "low",
@@ -1130,8 +1168,13 @@ export const zoekReceptenOpWeb = createServerFn({ method: "POST" })
     const paginas = await Promise.all(
       bronnen.map(async (bron) => {
         try {
-          const res = await fetch(bron, { headers: kop, signal: AbortSignal.timeout(8000) });
-          return res.ok ? await res.text() : "";
+          // M11: ook vaste zoekbronnen via de SSRF-veilige weg, met maximale grootte.
+          const { res } = await veiligOphalen(bron, { headers: kop }, { timeoutMs: 8000 });
+          if (!res.ok) {
+            await res.body?.cancel().catch(() => undefined);
+            return "";
+          }
+          return await leesTekstBeperkt(res, 3_000_000);
         } catch {
           return "";
         }
@@ -1274,7 +1317,13 @@ export const weekmenuIdeeen = createServerFn({ method: "POST" })
   .handler(async ({ data: invoer, context }): Promise<WeekmenuIdee[]> => {
     // BUG-142: "liever niet" kan allergieën of gezondheid bevatten. Alleen neutrale smaakwensen gaan
     // naar de AI en in de cachesleutel; de volledige tekst filtert op het toestel (vermijdWoorden).
-    const data = { ...invoer, vermijd: voorAI(invoer.vermijd).tekst };
+    // M10-D: 'wensen' alleen in vaste vorm ("2x vlees, 1x vis"), bekende titels opgeschoond.
+    const data = {
+      ...invoer,
+      vermijd: voorAI(invoer.vermijd).tekst,
+      wensen: wensenVoorAI(invoer.wensen),
+      bekend: titelsVoorAI(invoer.bekend).titels,
+    };
     const maand = new Date().toLocaleDateString("nl-BE", { month: "long" });
     const { resultaat } = await metCredits(
       {
@@ -1329,8 +1378,10 @@ Niet herhalen: ${data.bekend.slice(0, 60).join(", ") || "(niets)"}`,
  */
 export const haalAfbeelding = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data) => z.object({ url: z.string().min(8) }).parse(data))
-  .handler(async ({ data }) => {
+  .inputValidator((data) => z.object({ url: z.string().min(8).max(2048) }).parse(data))
+  .handler(async ({ data, context }) => {
+    if (!(await fotoPerGebruiker.neem(context.userId)))
+      throw new Error("De foto kon niet worden opgehaald.");
     // Elke omleiding wordt opnieuw gecontroleerd; tijdslimiet en maximale grootte
     // voorkomen dat een trage of enorme foto de server ophoudt.
     let res: Response;
@@ -1358,11 +1409,14 @@ export const haalAfbeelding = createServerFn({ method: "POST" })
       throw new Error("De foto kon niet worden opgehaald.");
     }
     if (!buf.byteLength) throw new Error("De foto is te groot.");
+    // M11: de bytes moeten echt een foto van het opgegeven type zijn (geen SVG/HTML vermomd).
+    const echt = typeKlopt(type, buf);
+    if (!echt) throw new Error("Dit is geen gewone afbeelding.");
     let binair = "";
     for (let i = 0; i < buf.length; i += 8192) {
       binair += String.fromCharCode(...buf.subarray(i, i + 8192));
     }
-    return { dataUrl: `data:${type};base64,${btoa(binair)}` };
+    return { dataUrl: `data:${MIME[echt]};base64,${btoa(binair)}` };
   });
 
 /**
@@ -1405,7 +1459,7 @@ export const verbeterStappen = createServerFn({ method: "POST" })
 // Volgorde: testadapter in demo/tests → echte AI als er een sleutel is → anders "regels" (de app
 // gebruikt dan de vaste tabel). Alle tekst gaat eerst door voorAI(): geen allergie, dieet of
 // gezondheid naar de AI. De vervangers worden op het toestel nog eens getoetst (veiligheid.ts).
-const assistentPerGebruiker = new Venster(30, 24 * 60 * 60_000);
+const assistentPerGebruiker = new GedeeldVenster("assistent", 30, 24 * 60 * 60_000);
 
 export const assistentHulp = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -1432,7 +1486,7 @@ export const assistentHulp = createServerFn({ method: "POST" })
       return { bron: "regels", melding: "De slimme hulp is nog niet aangesloten." };
     if (!tekst)
       return { bron: "regels", melding: "Deze vraag beantwoordt Foodlo alleen met vaste tips." };
-    if (!assistentPerGebruiker.neem(context.userId))
+    if (!(await assistentPerGebruiker.neem(context.userId)))
       return { bron: "regels", melding: "Je hebt vandaag al veel gevraagd. Morgen kan het weer." };
     try {
       const { resultaat } = await metCredits(
@@ -1508,7 +1562,7 @@ class LovableTaalModel implements TaalModelProvider {
   }
 }
 
-const taalPerGebruiker = new Map<number, Venster>();
+const taalPerGebruiker = new Map<number, GedeeldVenster>();
 const taalCache = new KleineCache<AiUitkomst>(500);
 let taalBudget: { eur: number; rem: DagBudget } | null = null;
 
@@ -1559,12 +1613,13 @@ export const vraagFoodloTaalmodel = createServerFn({ method: "POST" })
     }
     const staging = stagingConfig(process.env);
     const max = staging?.perGebruiker ?? 20;
-    const venster = taalPerGebruiker.get(max) ?? new Venster(max, 24 * 60 * 60_000);
+    const venster =
+      taalPerGebruiker.get(max) ?? new GedeeldVenster(`taalhulp-${max}`, max, 24 * 60 * 60_000);
     taalPerGebruiker.set(max, venster);
     const sleutel = `${invoer.scherm}|${invoer.recept ?? ""}|${invoer.zin.toLowerCase()}`;
     const bewaard = taalCache.get(sleutel);
     if (bewaard) return { bron: "ai", omgeving, uitkomst: bewaard, cache: true };
-    if (!venster.neem(context.userId)) return { bron: "geen", reden: "limiet" };
+    if (!(await venster.neem(context.userId))) return { bron: "geen", reden: "limiet" };
     if (staging) {
       if (!taalBudget || taalBudget.eur !== staging.dagbudgetEur)
         taalBudget = { eur: staging.dagbudgetEur, rem: new DagBudget(staging.dagbudgetEur) };

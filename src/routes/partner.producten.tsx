@@ -159,7 +159,8 @@ function Producten() {
                 </p>
               </div>
               {magBewerken ? (
-                <div className="flex gap-2">
+                // BUG-284: bij tekst 200 % mogen de knoppen onder elkaar (anders scrolt de pagina opzij).
+                <div className="flex min-w-0 flex-wrap gap-2">
                   <Button
                     variant="outline"
                     className="min-h-12"

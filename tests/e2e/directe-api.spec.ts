@@ -92,8 +92,12 @@ test("directe aanroep: zonder token, gewone gebruiker, verlopen token → geen c
 });
 
 test("2FA verplicht: met aal2 wel cijfers (controle)", async ({ page, request, extern }) => {
-  await beheerder(true);
+  // Opnemen gebeurt via het scherm met een gewone (aal1) browsersessie. Sinds MFA_AFDWINGEN
+  // aan staat, toont het scherm dan terecht eerst de tweede stap; daarom nemen we op zonder
+  // mfa_required en zetten we 2FA pas daarna verplicht, vóór het afspelen.
+  await beheerder(false);
   const req = await neemFinanceOp(page);
+  await beheerder(true);
   const r = await speelAf(request, req, await token({ sub: EIGENAAR, aal: "aal2" }));
   expect(r.tekst).toContain("omzetVorig");
   void extern;
@@ -104,14 +108,15 @@ test("2FA: sessie zonder 2e stap (aal1) volgt de schakelaar MFA_AFDWINGEN (BUG-0
   request,
   extern,
 }) => {
-  // BUG-095 (fase 8): afdwingen wacht op het akkoord van de eigenaar op het herstelplan; zelf
-  // aanzetten is een autorisatiewijziging (CLAUDE.md) en kan de eigenaar buitensluiten. Deze test
-  // volgt de schakelaar in src/lib/mfa-beleid.ts, zonder test.fail/test.skip:
-  // - UIT (nu): bewijst dat de schakelaar de ENIGE reden is dat aal1 cijfers krijgt (vaststelling);
-  // - AAN: aal1 krijgt geen cijfers en de server meldt waarom.
+  // BUG-095: sinds 21 dec 2026 AAN (akkoord eigenaar, D-2026-12-21-3). Deze test volgt de
+  // schakelaar in src/lib/mfa-beleid.ts, zonder test.fail/test.skip:
+  // - AAN (nu): aal1 met mfa_required krijgt geen cijfers en de server meldt waarom;
+  // - UIT (noodroute): bewijst dat de schakelaar de ENIGE reden is dat aal1 cijfers krijgt.
   // De regel zelf (mfaOntbreekt) is met afdwingen = true getest in admin-rechten.test.ts.
-  await beheerder(true);
+  // Zie hierboven: opnemen zonder mfa_required, daarna 2FA verplicht zetten en pas dan afspelen.
+  await beheerder(false);
   const req = await neemFinanceOp(page);
+  await beheerder(true);
   const r = await speelAf(request, req, await token({ sub: EIGENAAR, aal: "aal1" }));
   if (MFA_AFDWINGEN) {
     expect(r.tekst).not.toContain("omzetVorig");

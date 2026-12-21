@@ -44,3 +44,32 @@ via de interface `BetaalProvider` (`src/lib/betalen/types.ts`) en `kiesBetaalPro
 2. Fiscale review (OSS, facturatie, rol van Foodlo als platform).
 3. Veiligheidsreview van webhooks, geheimen en rechten (`entitlements` blijft alleen door de server te schrijven, voorstel 0012/0023).
 4. Een aparte migratie die `modus = 'live'` toelaat; daarna pas `BETAALPROVIDER_GEKOPPELD = true`.
+
+## M10-D — affiliate-links en kortingscodes (alleen architectuur, testmodus)
+
+Code: `src/lib/betalen/promoties.ts` (puur, geen databank, geen netwerk), getest in
+`promoties.test.ts`. Alles draagt `PROMOTIE_MODUS = "test"`; niets is actief en geen scherm toont
+het al aan klanten.
+
+| Onderdeel | Regel in de code | Wat nog nodig is voor echt gebruik |
+| --- | --- | --- |
+| Affiliate-link | alleen https, geen gebruikersnaam/wachtwoord in de URL, `rel="sponsored noopener noreferrer nofollow"`, zichtbaar label "Affiliate-link (test) · partner", persoonsgebonden parameters (user_id, e-mail, allergie, gclid, fbclid …) worden verwijderd; alleen een vaste makercode `ref=foodlo-<maker>` | contract per affiliate-netwerk, cookie/ePrivacy-review (geen tracking zonder toestemming), migratievoorstel voor links en commissie-overzichten, btw op commissie |
+| Commissieverdeling | `affiliateVerdeling`: makerdeel naar beneden afgerond, platform de rest; som klopt altijd | uitbetaling via dezelfde marketplace-uitbetaling als abonnementen (KYC/KYB bij de provider) |
+| Kortingscode | `pasKortingToe`: vorm `A-Z0-9-` (4–20), per product, geldig van/tot, maximum gebruik, procent (1–100) of vast bedrag, nooit onder € 0, duidelijke reden bij weigering; de verdeling (btw, betaalkosten, platform, maker) loopt via `verdeelOpbrengst` op de prijs ná korting | opslag + teller in de databank (atomisch ophogen, alleen server), misbruikgrens per account, wie de korting draagt (maker of platform) contractueel vastleggen, weergave op de factuur/creditnota |
+
+Grondregels (gelden ook na activatie):
+
+- **Provider-onafhankelijk.** Kortingen worden in Foodlo berekend en als bedrag aan de gehoste
+  checkout meegegeven, of als couponobject van de provider gespiegeld; geen codepad mag van één
+  provider afhangen (`BetaalProvider`-interface).
+- **PCI.** Ook met korting blijft de betaling op de gehoste checkout (SAQ A); Foodlo ziet geen
+  kaartgegevens.
+- **Btw.** Korting gaat van de prijs inclusief btw af; de btw wordt op het verlaagde bedrag
+  berekend (OSS per land na de fiscale review).
+- **Terugbetaling.** Een terugbetaling betaalt terug wat werkelijk betaald is (na korting), en
+  trekt het makerdeel van de volgende uitbetaling af; bij een geschil worden rechten ingetrokken.
+- **Uitbetalingen/KYC.** Makers worden pas uitbetaald na KYC/KYB bij de provider; affiliate-
+  commissie volgt dezelfde weg en hetzelfde schema.
+- **Veiligheid en eerlijkheid.** Affiliate-links en kortingen veranderen nooit allergie- of
+  dieetregels, voorstellen of volgorde; ze zijn altijd gelabeld. Geen persoonsgegevens naar een
+  partner of affiliate-netwerk.

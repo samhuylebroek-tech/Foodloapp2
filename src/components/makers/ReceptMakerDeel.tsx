@@ -2,6 +2,7 @@
  * Op de receptpagina (module B): bronvermelding "Van <maker>", video-link, "Bewaar in…" en een
  * meldknop voor openbare recepten. Zonder de tabellen (productie vóór 0008) toont dit niets.
  */
+import { veiligeExterneLink } from "@/lib/beveiliging/veilige-link";
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
@@ -12,6 +13,7 @@ import { MAKER_PROFIEL_MODULE } from "@/lib/maker-foto";
 import { useModuleBeschikbaar } from "@/lib/module-beschikbaar";
 import { BewaarIn } from "./BewaarIn";
 import { MakerBron, MeldKnop } from "./MakerOnderdelen";
+import { VindIkLeuk } from "./VindIkLeuk";
 
 export function ReceptMakerDeel({
   receptId,
@@ -48,7 +50,7 @@ export function ReceptMakerDeel({
           <MakerBron maker={bron.maker} />
           {video ? (
             <a
-              href={video.url}
+              href={veiligeExterneLink(video.url)}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-11 items-center gap-1.5 text-base font-semibold text-primary underline underline-offset-4"
@@ -60,6 +62,8 @@ export function ReceptMakerDeel({
           ) : null}
         </div>
       ) : null}
+      {/* M10-B: "Vind ik leuk" (voorstel 0033), apart van bewaren; alleen een totaal, nooit wie. */}
+      {bron ? <VindIkLeuk receptId={receptId} eigen={eigen} /> : null}
       <div className="flex flex-wrap items-center gap-2">
         {verzamelingen.beschikbaar ? <BewaarIn receptId={receptId} /> : null}
         {bron && !eigen ? (

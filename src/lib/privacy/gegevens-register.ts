@@ -94,6 +94,15 @@ export const GEGEVENS_REGISTER: readonly RegisterRegel[] = [
     reden: "Toewijzing op de lijst van een ander gezinslid: het product blijft, jouw naam niet.",
   }),
   r("shopping_items", "list_id", "bestaand", { via: viaLijst }),
+  r("shopping_items", "checked_by", "0001", {
+    actie: "anonimiseren",
+    reden: "Afgevinkt op de lijst van een ander gezinslid: het product blijft, jouw naam niet.",
+  }),
+  r("shopping_template_items", "template_id", "0001", {
+    via: { ouder: "shopping_templates", ouderKolom: "user_id" },
+  }),
+  r("shopping_templates", "user_id", "0001"),
+  r("product_voorkeuren", "user_id", "0001"),
   r("shopping_items", "user_id", "bestaand"),
   r("winkel_mandjes", "user_id", "0024"),
   r("shopping_lists", "user_id", "bestaand"),
@@ -148,6 +157,7 @@ export const GEGEVENS_REGISTER: readonly RegisterRegel[] = [
   r("follows", "creator_id", "0008", { via: viaMaker }),
   r("recipe_publicaties", "creator_id", "0008", { via: viaMaker }),
   r("follows", "follower_id", "0008"),
+  r("recept_likes", "user_id", "0033"),
   r("collection_recipes", "collection_id", "0008", {
     via: { ouder: "collections", ouderKolom: "user_id" },
   }),
@@ -213,6 +223,8 @@ export const NIET_PERSOONLIJK: Readonly<Record<string, string>> = {
   maker_weergaven: "Alleen weergaven per recept per dag (voorstel 0031), nooit wie.",
   ai_gebruik_totaal: "Anoniem totaal per dag en soort, nooit wie.",
   plannen: "Prijsplannen van Foodlo, van niemand.",
+  rem_tellers:
+    "Alleen tellers per HMAC-sleutel (servergeheim) en venster (voorstel 0037), nooit een IP-adres of gebruikers-id; na 2 dagen gewist.",
 };
 
 /** Opslagmappen met eigen bestanden in `{userId}/…`. */

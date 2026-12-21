@@ -333,3 +333,37 @@ export function veiligeWebsite(invoer: string): string | null {
     return null;
   }
 }
+
+// ---------- M10-D: consumentenpagina van een partner (/partners/<id>) ----------
+
+/**
+ * Wat een consument van één partner te zien krijgt: alleen items van campagnes van DIE partner die
+ * vandaag lopen (goedgekeurd door het Foodlo-team). Vaste volgorde (oudste start eerst), dus geen
+ * sturing per persoon. Een partner die niet geverifieerd is, krijgt geen pagina.
+ */
+export function partnerAanbod<I extends Pick<GesponsordItem, "campagne_id">>(
+  partner: Pick<Partner, "id" | "verificatie_status"> | null | undefined,
+  campagnes: readonly Pick<Campagne, "id" | "partner_id" | "status" | "start" | "einde">[],
+  items: readonly I[],
+  dag: string,
+): I[] {
+  if (!partner || partner.verificatie_status !== "geverifieerd") return [];
+  const lopend = campagnes
+    .filter((c) => c.partner_id === partner.id && campagneLoopt(c, dag))
+    .sort((a, b) => (a.start ?? "").localeCompare(b.start ?? "") || a.id.localeCompare(b.id));
+  return lopend.flatMap((c) => items.filter((i) => i.campagne_id === c.id));
+}
+
+/**
+ * Mag een partnerproduct getoond worden? Een product heeft geen ingrediëntenlijst om te
+ * controleren: bij allergieën niet (zelfde regel als de plek in Ontdek en het lijstvoorstel).
+ * Daarnaast niets buiten je dieet (op naam).
+ */
+export function productMagTonen(
+  naam: string,
+  wie: { allergieen: readonly string[]; dieet?: Dieet | null | undefined },
+): boolean {
+  if (!naam.trim()) return false;
+  if (wie.allergieen.length) return false;
+  return magGesponsordTonen({ title: naam, tags: [], ingredienten: [naam] }, wie);
+}

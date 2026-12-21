@@ -1,4 +1,4 @@
-# Supermarktintegraties — onderzoek M9 fase A
+# Supermarktintegraties — onderzoek M9 fase A, geactualiseerd in M10-A (§7)
 
 **Datum onderzoek:** 8 december 2026
 **Door:** Claude Code (M9-A), branch `claude/sleepy-euler-eghoc3`
@@ -213,3 +213,99 @@ daar al op voorbereid; een echte partner draait **server-side** met de sleutel o
 
 **Opnieuw controleren vóór bouwen:** elke "onzeker"-regel, de exacte Open Food Facts-limieten, en per winkel of een
 zoeklink publiek en stabiel is. Prijzen, levervoorwaarden en programma's veranderen; dit overzicht veroudert.
+
+## 7. Actualisatie M10-A (10 december 2026)
+**Methode:** opnieuw alleen openbare bronnen via een zoekmachine (samenvattingen van de zoekresultaten; officiële
+pagina's niet allemaal zelf geopend). Geen account, geen sleutel, geen contact met een winkel. Waar niets nieuws
+gevonden werd, blijft §1–§5 gelden. **"Onbekend"** = niet gevonden in openbare bronnen, niet "bestaat niet".
+
+### 7.1 Per winkel — stand 10 december 2026
+Kolommen: officiële API · partnerprogramma · productdata · prijzen · promoties · voorraad · vestigingen ·
+levering/afhalen · mandje · checkout · bevestiging naar derden.
+
+| Winkel | API | Partner­programma | Product­data | Prijzen | Promo's | Voorraad | Vestigingen | Levering / afhalen | Mandje van buitenaf | Checkout | Bevestiging | Wat nieuw is (bron, datum) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Colruyt / Collect&Go | Geen publieke | Onbekend (geen gevonden) | Alleen leverancier → Colruyt via GS1 My Product Manager | Niet voor derden | Niet voor derden | Onbekend | Publiek op de website (geen API gevonden) | Ja: 250+ afhaalpunten (feb. 2026), thuislevering +78 gemeenten (apr. 2026), lockers, onbemand voertuig Leuven (mrt. 2026) | Nee | Alleen eigen webwinkel/app | Nee | RetailDetail 2026-berichten (Collect&Go Wallonië, levering, robots okt. 2026); commerciële scrapers bestaan → **niet toegestaan** |
+| Delhaize (BE) | Geen publieke | Onbekend | EDI voor leveranciers (B2B) | Niet voor derden | SuperPlus-kaart (eigen app) | Onbekend | Publiek op de website | Ja: afhalen (Collect-punten), levering | Nee | Eigen webwinkel | Nee | Online bestellen lag in okt. 2026 tijdelijk stil, sinds 17 okt. 2026 via een alternatief systeem hersteld (tech-insider.org); Click2Cart (SmartCommerce) bij Ahold Delhaize **USA** (apr. 2026) — **niet** voor België bevestigd |
+| Carrefour BE | Geen publieke voor klantmandjes; marketplace (Mirakl) voor verkopers | Onbekend | Onbekend | Niet voor derden | Onbekend | Onbekend | Publiek | Ja: eigen levering, plus Uber Eats/Deliveroo (oudere bronnen) | Nee | Eigen webwinkel | Nee | Zondagsopening alle winkels (RTBF, jan. 2026); niets nieuws over API |
+| Albert Heijn (BE/NL) | Geen publieke (onofficiële app-API's: **niet toegestaan**) | Affiliate: **onzeker** (alleen tussenpersonen) | Onbekend | Niet voor derden | Bonus (eigen app) | Onbekend | Publiek ("winkel zoeken") | Ja: ophalen, bezorgen | **Onzeker**: op ah.nl bestaat een URL-vorm `mijnlijst/add-multiple?p=<product>:<aantal>` (zichtbaar in zoekresultaten). Niet gedocumenteerd voor derden, productnummers zijn AH-intern → **niet bouwen** zonder schriftelijke bevestiging van AH | Eigen webwinkel | Nee | Bestellingen in okt. 2026 ±7 dagen plat na een cyberincident (VRT, tech-insider.org) |
+| Jumbo | Geen publieke; Retail Media (adverteren) | Onbekend | EDI voor leveranciers | Niet voor derden | Eigen app | Onbekend | ±40 winkels in BE | BE-klanten bestellen via de **Nederlandse** webshop (aanbod/prijzen kunnen afwijken); Belgische webshop aangekondigd, datum onbekend | Nee | Eigen webwinkel (NL) | Nee | RetailDetail BE (datum artikel onbekend) |
+| Lidl (BE) | Geen | Onbekend | Onbekend | Niet voor derden | Lidl Plus (eigen app) | Onbekend | Publiek | **Geen online boodschappen gevonden** (alleen non-food webshop, zelfscannen met de app) | Nee | — | — | Zelfscan-app in BE (RetailDetail) |
+| Aldi (BE) | Geen | Onbekend | Onbekend | Niet voor derden | Folder | Onbekend | Publiek; 3 nieuwe winkels op ex-Cora-sites (zomer 2026) | **Geen online boodschappen gevonden** | Nee | — | — | RetailDetail 2026 |
+| Picnic | Geen officiële (onofficiële wrapper: **niet toegestaan**) | Onbekend | — | — | — | — | — | NL/DE/FR; **geen Belgische lancering gevonden** (alleen uitbreiding tot Roosendaal/Bergen op Zoom) | Nee | — | — | RetailDetail |
+| Spar / Okay / Intermarché / Cora | Niets gevonden | Onbekend | — | — | — | — | — | Okay: soms Collect&Go-afhaalpunt; Cora: winkels gesloten/overgenomen (Aldi op 3 sites) | Nee | — | — | — |
+| Open Prices (OFF) | **Ja**, open API (`prices.openfoodfacts.org/api/docs`, testomgeving `prices.openfoodfacts.net`) | — | — | Door gebruikers gemeld, met datum/plaats/bewijs | — | — | — | — | — | — | — | Dekking BE **dun en onbekend** (een externe site toont Belgische prijzen uit één bron, jan. 2026); ODbL 1.0, bewijsfoto's CC-BY-SA 4.0 |
+
+### 7.2 Wat dit verandert voor Foodlo
+- **Niets aan de conclusie:** nog steeds geen enkele BE-winkel met een openbare manier om van buitenaf een mandje te
+  vullen, prijzen op te halen of een bestelling te bevestigen. Echte koppeling = partnercontract (**extern
+  geblokkeerd**). `adapters/winkels.ts` blijft een uitgeschakeld skelet.
+- **Betrouwbaarheid is een productrisico:** zowel AH als Delhaize lagen in oktober 2026 dagen plat. De overdracht
+  (kopiëren/delen/afdrukken/link) moet dus altijd blijven werken zonder de winkel; een toekomstige koppeling moet
+  een "winkel niet bereikbaar"-pad hebben (scenario-10 dekt dat al met de testwinkel).
+- **Jumbo BE:** een link "Open de webwinkel" voor Jumbo leidt naar de Nederlandse webshop; de app moet dat zeggen
+  ("prijzen en aanbod kunnen afwijken van je Belgische winkel") — te controleren in `supermarkt/winkels.ts` (M10-C).
+- **Lidl/Aldi:** alleen lijst en volgorde in de winkel; geen "Open de webwinkel"-knop voor boodschappen.
+- **Open Prices:** eerst de Belgische dekking meten (één leesopdracht op de testomgeving, na akkoord eigenaar);
+  pas bouwen als er genoeg recente BE-prijzen zijn.
+
+### 7.3 Bronnen (geraadpleegd 10 december 2026)
+- https://www.colruytgroup.com/en/suppliers ; https://www.retaildetail.eu/news/food/colruyt-group-wants-to-receive-product-data-exclusively-via-gs1-platform/
+- https://www.retaildetail.eu/news/food/collectgo-expands-delivery-service-in-wallonia/ ; https://www.retaildetail.eu/news/food/colruyt-group-expands-home-delivery-in-belgium/ ; https://www.retaildetail.eu/news/food/colruyt-is-rolling-out-a-driverless-delivery-vehicle-in-leuven/ ; https://www.retaildetail.eu/news/food/in-focus-robots-boost-e-commerce-capacity-at-colruyt-group/
+- https://tech-insider.org/nl/delhaize-weer-online-albert-heijn-7-dagen-plat-2026/ ; https://www.retaildetail.eu/en/news/food/delhaizes-e-commerce-push-features-bolcom-and-franchisers ; https://www.retail-insight-network.com/newsletters/ahold-delhaize-usa-smartcommerce-click2cart ; https://edicomgroup.com/nl/connectors/delhaize
+- https://www.rtbf.be/mot-cle/carrefour ; https://www.lsa-conso.fr/e-commerce-le-groupe-carrefour-signe-un-nouveau-partenariat-tech-avec-food-x-technologie,358193
+- https://www.ah.nl/mijnlijst/add-multiple?p=437260:1 (alleen als bewijs dat de URL-vorm bestaat; niet gedocumenteerd) ; https://www.ah.nl/mediaservices
+- https://www.retaildetail.be/nl/?p=38630 (Jumbo BE online via NL-webshop) ; https://edicomgroup.com/nl/connectors/jumbo
+- https://www.retaildetail.eu/en/news/food/picnic-approaching-antwerp ; https://www.retaildetail.eu/en/news/food/picnic-closing-belgium-expansion-zeeland-and-pas-de-calais
+- https://openfoodfacts.github.io/open-prices/guides/API/ ; https://data.gouv.fr/en/datasets/open-prices ; https://openvan.camp/en/tools/vanbasket/belgium (secundair) ; https://nlnet.nl/project/OpenPrices/
+
+## 8. Stand in de app na M10-C (10 december 2026)
+Geen nieuw winkelonderzoek in M10-C (geen scraping, geen accounts): §7 blijft de bron voor wat elke winkel aanbiedt.
+Hieronder wat **Foodlo** per winkel doet, en wat wacht.
+
+### 8.1 Status per winkel in Foodlo
+| Winkel | Wat werkt nu in Foodlo | Wacht op |
+|---|---|---|
+| Colruyt / Collect&Go | Lijst kopiëren/delen/afdrukken, webwinkel openen (nieuw tabblad), eigen prijzen, vergelijken, budgetmenu per winkel | Officiële partner (productdata, prijzen, mandje, checkout) — G |
+| Delhaize | Idem | Idem — G |
+| Carrefour | Idem | Idem — G |
+| Albert Heijn | Idem | Idem — G (geen onofficiële app-API's) |
+| Jumbo | Idem, **met waarschuwing**: jumbo.com is de Nederlandse webshop (prijzen/aanbod/levering kunnen anders zijn) | Idem — G |
+| Lidl, Aldi | Eigen prijzen en vergelijken; geen webwinkel-link (geen online boodschappen gevonden) | — |
+| Testwinkel (verzonnen) | Volledige mandjeflow in testmodus, overal "Testprijs (verzonnen)" en kenmerk `TEST-…` | Blijft test |
+
+### 8.2 Mandjeflow (masterplan DEEL 4F) stap voor stap
+| Stap | Stand | Waar | Bewijs |
+|---|---|---|---|
+| 1 weekmenu | Werkt | planner | scenario-01 |
+| 2 lijst | Werkt (automatisch) | `kringloop-db.ts` | scenario-01, kringloop-m9.spec |
+| 3 dubbels samenvoegen | Werkt | `ingredient/behoefte.ts` | behoefte-tests, kringloop-m9.spec |
+| 4 voorraad aftrekken | Werkt (als je je voorraad bijhoudt) | `behoefte.ts`, `voorraad-match.ts` | scenario-07 |
+| 5 winkel kiezen | Werkt | `/mandje`, `LijstOverdragen.tsx` | scenario-03, scenario-12 |
+| 6 producten matchen | Testmodus (verzonnen assortiment) | `matching.ts` | matching.test, matching-m10.test |
+| 7 alternatieven kiezen | Testmodus; logica `alternatievenVoor` klaar | `matching.ts` | matching-m10.test |
+| 8 verpakkingen/aantallen | Testmodus; `kiesVerpakking`, overschot in pakmaat (BUG-268) | `matching.ts`, `mandje.ts` | matching-m10.test |
+| 9 prijzen controleren | Elke prijs met label (test/richt/eigen/oud) | `herkomst.ts`, `PrijsLabel.tsx` | scenario-03 |
+| 10 totaal | Testtotaal, gelabeld | `mandje.tsx` | scenario-03 |
+| 11 mandje controleren | Werkt (testmandje) | `mandje.tsx` | scenario-03 |
+| 12 overdragen via officiële integratie | **G** — geen enkele winkel biedt dit; nu: kopiëren/delen/afdrukken/webwinkel openen | `LijstOverdragen.tsx` | scenario-03, scenario-12 |
+| 13 officiële checkout openen | **G** — alleen de startpagina van de webwinkel | `winkels.ts` | scenario-03 |
+| 14 gebruiker bevestigt zelf | Altijd bij de winkel zelf; Foodlo bestelt en betaalt nooit | — | scenario-03/10 ("nooit besteld") |
+| 15 "bevestigd" pas na echte bevestiging | Onmogelijk in deze build: `BEVESTIGING_MOGELIJK = false` | `bestelstatus.ts` | bestelstatus.test, scenario-12 |
+
+### 8.3 Providerarchitectuur
+- `SupermarktProvider` (lokaal + test) via `kiesSupermarkt()`; adapters via `adapters/contract.ts`.
+- `haalJson` heeft een time-out (8 s standaard), volgt 429 + Retry-After, geeft hooguit 50 producten door en logt
+  alleen `{adapter, uitkomst, status, ms}`: geen zoekterm, geen gebruikers-id, geen persoonsgegevens.
+- Bewijs: `adapters/contract-server.test.ts` tegen een echte lokale HTTP-server (nagebootste partner). Dat bewijst
+  het contract, **niet** dat een echte winkel zo antwoordt.
+- Catalogusmodel: `supermarkt/catalogus-model.ts` (zie FUNCTIEMATRIX 4A).
+
+### 8.4 Botsing voorstel 0001 en 0029 op `stores` — OPGELOST in M10-E (alleen voorstel, niet uitgevoerd)
+Vroeger maakten 0001 en 0029 allebei `public.stores` aan. In volgorde uitgevoerd gaf dat een mengvorm (gezin weg =
+winkels weg via 0001, twee updated_at-triggers) en `0029.down` liep vast op de verwijzingen van 0001.
+Nu: **0029 is de enige eigenaar van `stores`**; 0001 bevat alleen sjablonen, productvoorkeuren en extra velden op een
+boodschap; het nieuwe voorstel **0036_boodschappen_winkelkoppeling** legt na 0029 de `store_id`-verwijzingen en
+`kleur`/`loyalty_store_slug`. 0001.down wist `stores` niet meer. Bewijs: `tests/rls/migratie-repetitie.mjs --bundel
+volledige-reeks` (0001 … 0036 heen, terug, opnieuw heen op PGlite; exit 0). Volgorde en risico's:
+`docs/foodloapp-v2/migratie-voorstel/VOLGORDE.md`.

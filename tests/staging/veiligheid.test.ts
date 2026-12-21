@@ -4,8 +4,13 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   BASISLIJN,
+  BEWUSTE_RESTEN,
   BUNDEL_STAGING_GO,
   basisControles,
+  bundelBestanden,
+  controleerBevestiging,
+  controleerGeenProductieNaam,
+  controleerGeenProductieUrl,
   controleerApi,
   controleerLeeg,
   controleerNietProductie,
@@ -110,5 +115,43 @@ describe("staging-veiligheid", () => {
     expect(c[0].sql).toContain("'groups','recipes'");
     expect(c[0].ok([])).toBe(true);
     expect(c[0].ok([{ ontbreekt: "groups" }])).toBe(false);
+  });
+
+  it("M10-E: volledige reeks = elk voorstel op nummer, zonder 0002a, elk met een .down", () => {
+    const repo = path.resolve(import.meta.dirname, "../..");
+    const reeks = bundelBestanden("volledige-reeks", repo);
+    const nrs = reeks.map((n: string) => n.slice(0, n.indexOf("_")));
+    expect(nrs[0]).toBe("0001");
+    expect(nrs).toContain("0003b");
+    expect(nrs.indexOf("0003b")).toBe(nrs.indexOf("0003") + 1);
+    expect(nrs).not.toContain("0002a");
+    expect(nrs.indexOf("0036")).toBeGreaterThan(nrs.indexOf("0029"));
+    expect([...nrs].sort()).toEqual(nrs);
+    expect(bundelBestanden("staging-go", repo)).toEqual(BUNDEL_STAGING_GO);
+    expect(() => bundelBestanden("alles-snel", repo)).toThrow(/Onbekende bundel/);
+  });
+
+  it("M10-E: bevestiging, productienaam en productie-adres uit de omgeving", () => {
+    expect(controleerBevestiging("abcdefghijklmnopqrst", undefined)).toMatch(/--bevestig/);
+    expect(controleerBevestiging("abcdefghijklmnopqrst", "abcdefghijklmnopqrsx")).toMatch(
+      /Geweigerd/,
+    );
+    expect(controleerBevestiging("abcdefghijklmnopqrst", "abcdefghijklmnopqrst")).toBeNull();
+    expect(controleerGeenProductieNaam("foodlo-staging")).toBeNull();
+    expect(controleerGeenProductieNaam("foodlo-staging-prod")).toMatch(/productie/);
+    expect(controleerGeenProductieNaam("Foodlo LIVE staging")).toMatch(/productie/);
+    const ref = "abcdefghijklmnopqrst";
+    expect(controleerGeenProductieUrl(ref, {})).toBeNull();
+    expect(
+      controleerGeenProductieUrl(ref, {
+        SUPABASE_URL: "https://andersandersandersand.supabase.co",
+      }),
+    ).toBeNull();
+    const fout = controleerGeenProductieUrl(ref, {
+      DATABASE_URL: `postgresql://postgres:geheim@db.${ref}.supabase.co:5432/postgres`,
+    });
+    expect(fout).toMatch(/DATABASE_URL/);
+    expect(fout).not.toMatch(/geheim|supabase\.co/);
+    expect(BEWUSTE_RESTEN["staging-go"]).toEqual([]);
   });
 });

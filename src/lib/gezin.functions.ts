@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { GedeeldVenster } from "@/lib/beveiliging/rem";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -71,7 +72,9 @@ async function naamVan(supabase: { from: (t: string) => any }, userId: string) {
   return (data?.display_name as string | undefined) || "Iemand";
 }
 
-/** Een actief gezinslid nodigt een bestaande gebruiker uit voor het gezin. */
+const uitnodigenPerGebruiker = new GedeeldVenster("gezin-uitnodigen", 30, 60 * 60_000);
+
+/** De beheerder van het gezin nodigt een bestaande gebruiker uit (M11: enkel de beheerder). */
 export const nodigUitGezin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { groupId: string; doelId: string }) =>
@@ -80,13 +83,30 @@ export const nodigUitGezin = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     if (!data.groupId || !data.doelId) return { ok: false as const, reden: "ongeldig" as const };
+    // M11: uitnodigingen begrensd per gebruiker (spam), gedeeld over alle serverinstanties.
+    if (!(await uitnodigenPerGebruiker.neem(userId)))
+      return { ok: false as const, reden: "mislukt" as const };
 
     const { data: groep } = await supabase
       .from("groups")
-      .select("id, naam")
+      .select("id, naam, owner_id")
       .eq("id", data.groupId)
       .maybeSingle();
     if (!groep) return { ok: false as const, reden: "ongeldig" as const };
+    // M11 (beslissing eigenaar 21 dec 2026): enkel de beheerder van het gezin nodigt uit. Ook al
+    // vóór voorstel 0032 in de databank staat: hier op de server, niet alleen in het scherm.
+    if (groep.owner_id !== userId) {
+      const { data: rij } = await supabase
+        .from("group_members")
+        .select("rol")
+        .eq("group_id", data.groupId)
+        .eq("user_id", userId)
+        .eq("status", "actief")
+        .maybeSingle();
+      const rol = (rij as { rol?: string } | null)?.rol;
+      if (rol !== "eigenaar" && rol !== "beheerder")
+        return { ok: false as const, reden: "geen-beheerder" as const };
+    }
 
     const { error } = await supabase.rpc("nodig_gezinslid", {
       _group: data.groupId,
@@ -95,6 +115,9 @@ export const nodigUitGezin = createServerFn({ method: "POST" })
     if (error) {
       if (error.message.includes("al uitgenodigd")) {
         return { ok: false as const, reden: "bestaat" as const };
+      }
+      if (error.message.includes("alleen de beheerder")) {
+        return { ok: false as const, reden: "geen-beheerder" as const };
       }
       return { ok: false as const, reden: "mislukt" as const };
     }

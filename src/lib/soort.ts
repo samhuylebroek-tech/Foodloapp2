@@ -1,4 +1,5 @@
 import { CATEGORIES } from "@/lib/types";
+import { zonderSysteemTags } from "@/lib/sponsor-herkomst";
 
 export type Soort = (typeof CATEGORIES)[number];
 
@@ -58,7 +59,7 @@ export function raadSoort(
   tags: string[] = [],
   ingredientNamen: string[] = [],
 ): Soort {
-  const tagTekst = tags.join(" ");
+  const tagTekst = zonderSysteemTags(tags).join(" ");
   const ingTekst = ingredientNamen.join(" ");
 
   let beste: Soort = "hoofdgerecht";

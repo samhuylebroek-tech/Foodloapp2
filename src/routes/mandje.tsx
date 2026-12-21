@@ -468,7 +468,11 @@ function MandjePagina() {
                     return (
                       <li
                         key={k.regel.id}
-                        className={cn("paneel space-y-3 p-4", !c.mee && "opacity-75")}
+                        className={cn(
+                          "paneel space-y-3 p-4",
+                          // BUG-282: niet doorzichtig maken (contrast); een stippelrand toont "niet mee".
+                          !c.mee && "outline-dashed outline-2 -outline-offset-2 outline-border",
+                        )}
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <p className="min-w-0 text-lg font-semibold">
@@ -476,6 +480,11 @@ function MandjePagina() {
                               Op je lijst
                             </span>
                             {regelTekst(k.regel)}
+                            {!c.mee ? (
+                              <span className="block text-[0.95rem] font-semibold">
+                                Neem je niet mee: telt niet mee in het mandje
+                              </span>
+                            ) : null}
                             {inHuis.has(k.regel.id) ? (
                               <span className="block text-[0.95rem] font-normal text-muted-foreground">
                                 Staat in je voorraad

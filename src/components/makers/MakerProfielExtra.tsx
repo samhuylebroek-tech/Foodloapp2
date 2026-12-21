@@ -4,6 +4,7 @@
  * - Links: alleen https, gecontroleerd (makers-links.ts), getoond met rel="noopener nofollow".
  * Zonder 0031 tonen de schermen deze onderdelen niet (het profiel werkt zoals voorheen).
  */
+import { veiligeExterneLink } from "@/lib/beveiliging/veilige-link";
 import { ExternalLink, ImagePlus, Loader2, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -181,7 +182,7 @@ export function SocialeLinksLijst({ links }: { links: SocialeLink[] }) {
       {links.map((l) => (
         <li key={l.url} className="min-w-0 max-w-full">
           <a
-            href={l.url}
+            href={veiligeExterneLink(l.url)}
             target="_blank"
             rel={LINK_REL}
             className="inline-flex min-h-12 max-w-full items-center gap-2 rounded-full border border-border px-3.5 text-base font-medium underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-ring"

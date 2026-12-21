@@ -6,7 +6,7 @@
  */
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { isAfbeelding, verkleinFoto } from "@/lib/photos";
+import { maakFotoKlaar } from "@/lib/photos";
 
 export const MAKER_FOTO_BUCKET = "maker-fotos";
 /** Tabel uit voorstel 0031: bestaat ze, dan bestaan ook de bucket en de kolom social_links. */
@@ -25,14 +25,15 @@ export async function uploadMakerFoto(
   userId: string,
   soort: "foto" | "omslag",
 ): Promise<string> {
-  if (!isAfbeelding(file)) throw new Error("GEEN_AFBEELDING");
-  const klein = await verkleinFoto(file, soort === "omslag" ? 1600 : 600);
+  // M11: echte foto (bytes), metadata gewist; alleen jpg/png/webp mogen in deze map.
+  const { bestand: klein, type, ext } = await maakFotoKlaar(file, soort === "omslag" ? 1600 : 600);
   if (klein.size > MAX_BYTES) throw new Error("TE_GROOT");
-  const pad = `${userId}/${crypto.randomUUID()}.jpg`;
+  if (!["jpg", "png", "webp"].includes(ext)) throw new Error("GEEN_AFBEELDING");
+  const pad = `${userId}/${crypto.randomUUID()}.${ext}`;
   const { error } = await supabase.storage.from(MAKER_FOTO_BUCKET).upload(pad, klein, {
     cacheControl: "3600",
     upsert: false,
-    contentType: klein.type || "image/jpeg",
+    contentType: type,
   });
   if (error) throw error;
   return pad;
