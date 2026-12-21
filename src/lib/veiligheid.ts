@@ -24,7 +24,69 @@ export type AllergieOordeel =
   | { status: "onbekend" };
 
 /** Dierlijke producten die niet in een veganistisch gerecht horen (naast vlees, vis, melk, ei). */
-const NIET_VEGAN = ["honing", "gelatine", "ansjovis", "vissaus", "oestersaus", "lardon"];
+const NIET_VEGAN = [
+  "honing",
+  "gelatine",
+  "ansjovis",
+  "vissaus",
+  "oestersaus",
+  "lardon",
+  // A-Z-test 21 dec 2026: melkbestanddelen die de melkregel niet herkende.
+  "casein",
+  "caseine",
+  "lactose",
+  "wei",
+  "weipoeder",
+  "wei-eiwit",
+];
+/**
+ * A-Z-test 21 dec 2026: vlees dat de soortregel niet herkende. Niet voor vegetariërs, veganisten
+ * én pescotariërs (die eten vis, geen vlees).
+ */
+const ONHERKEND_VLEES = [
+  "reuzel",
+  "ossenstaart",
+  "osso buco",
+  "merguez",
+  "herten",
+  "reerug",
+  "reefilet",
+  "reevlees",
+  "reeragout",
+  "wildzwijn",
+  "everzwijn",
+  "fazant",
+  "patrijs",
+  "duif",
+  "kwartel",
+  "struisvogel",
+  "paard",
+  "geitenvlees",
+  "bokkenvlees",
+  "zwezerik",
+  "pens",
+  "levertje",
+  "leverworst",
+  "leverpastei",
+  "leverkaas",
+  "kalfslever",
+  "kippenlever",
+  "runderlever",
+  "varkenslever",
+  "eendenlever",
+  "ganzenlever",
+  "foie gras",
+  "niertjes",
+  "tong van het rund",
+  "beenmerg",
+  "runderfond",
+  "kalfsfond",
+  "kippenfond",
+  "vleesfond",
+  "wildfond",
+  "escargot",
+  "kikkerbil",
+];
 /** Ook niet vegetarisch, al herkent de soortregel ze niet altijd als vlees of vis. */
 const NIET_VEGETARISCH = ["gelatine", "ansjovis", "vissaus", "oestersaus", "lardon", "spekjes"];
 
@@ -150,6 +212,14 @@ function dieetVolgensWoorden(g: Gerecht, dieet: Dieet | undefined | null): boole
   if (samen === "vlees") return false;
   if (samen === "vis" && dieet !== "pescotarisch") return false;
   const tekst = normaliseerTekst([g.title, ...ingr].join(" "));
+  if (heeft(tekst, ONHERKEND_VLEES)) return false;
+  // Vis, schaal- en weekdieren die de soortregel mist (worcestershiresaus, surimi, …): de
+  // allergenenregels kennen ze wél. Niet voor vegetariërs en veganisten.
+  if (
+    dieet !== "pescotarisch" &&
+    allergenenIn([...ingr, g.title], ["vis", "schaaldieren", "weekdieren"]).length
+  )
+    return false;
   if (dieet === "vegetarisch" && heeft(tekst, NIET_VEGETARISCH)) return false;
   if (dieet === "veganistisch") {
     if (heeft(tekst, NIET_VEGAN)) return false;
