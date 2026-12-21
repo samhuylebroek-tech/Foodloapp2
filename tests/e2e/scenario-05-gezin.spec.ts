@@ -128,6 +128,15 @@ test("scenario 5: uitnodigen → aannemen → samen plannen → taak → lijst s
       )
       .toBe("actief");
 
+    // M11 (beslissing eigenaar): enkel de beheerder nodigt uit. Sofie is nu gewoon lid: geen
+    // zoekveld, geen link of QR, wel de uitleg.
+    await sofie.p.reload();
+    await expect(sofie.p.getByTestId("alleen-beheerder")).toHaveText(
+      "Alleen de beheerder van het gezin kan iemand uitnodigen.",
+    );
+    await expect(sofie.p.getByLabel("Naam, Foodlo-naam of e-mailadres")).toHaveCount(0);
+    await expect(sofie.p.getByRole("button", { name: "Kopiëren" })).toHaveCount(0);
+
     // 3. Samen plannen: Sofie ziet het gezinsmenu van vandaag.
     await sofie.p.goto("/planner?weergave=gezin");
     await expect(

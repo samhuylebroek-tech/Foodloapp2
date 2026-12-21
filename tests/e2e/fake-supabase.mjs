@@ -659,6 +659,21 @@ const server = http.createServer((req, res) => {
           (m) => m.group_id === body?._group && m.user_id === ik && m.status === "actief",
         );
         if (!magUitnodigen) return stuur(res, 403, { message: "geen lid van dit gezin" });
+        // M11 (voorstel 0032, beslissing eigenaar): enkel de beheerder van het gezin nodigt uit.
+        const isBeheerder =
+          db.t("groups").some((g) => g.id === body?._group && g.owner_id === ik) ||
+          leden.some(
+            (m) =>
+              m.group_id === body?._group &&
+              m.user_id === ik &&
+              m.status === "actief" &&
+              (m.rol === "eigenaar" || m.rol === "beheerder"),
+          );
+        if (!isBeheerder)
+          return stuur(res, 403, {
+            code: "42501",
+            message: "alleen de beheerder van het gezin kan uitnodigen",
+          });
         if (leden.some((m) => m.group_id === body?._group && m.user_id === body?._user))
           return stuur(res, 400, { message: "al uitgenodigd of al lid" });
         const id = randomUUID();

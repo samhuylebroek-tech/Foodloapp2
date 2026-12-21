@@ -346,7 +346,7 @@ export const ARTIKELS: Artikel[] = [
       "Met een gezin plan je samen, deel je een gezinslijst en zie je elkaars voorraad.",
     stappen: [
       'Tik op "Meer" en kies "Vrienden en gezin".',
-      'Onder "Iemand uitnodigen" zoek je op naam, Foodlo-naam of e-mailadres. Of tik op "Uitnodiging delen" en stuur de link zelf.',
+      'Alleen de beheerder van het gezin kan iemand uitnodigen. Onder "Iemand uitnodigen" zoek je op naam, Foodlo-naam of e-mailadres. Of tik op "Uitnodiging delen" en stuur de link zelf.',
       'Wie nog niet geantwoord heeft, staat onder "Wacht op antwoord". Je kan de uitnodiging daar intrekken.',
     ],
     functies: ["gezin.uitnodigen"],

@@ -2,8 +2,10 @@
  * Test van voorstel 0032 (M10-A punt 6): zoek_gebruiker, nodig_gezinslid en accepteer_gezin
  * reproduceerbaar en strenger. PGlite uit alle repo-migraties (supabase + drizzle, waar de huidige
  * definities staan), dan 0032 heen → terug → heen.
- * A is eigenaar van gezin G; B is actief lid; U is uitgenodigd; X is een buitenstaander;
- * Y heeft een account maar zit nergens in. H is een tweede gezin van X.
+ * A is eigenaar (beheerder) van gezin G; B is actief lid; K is een actieve kijker (lijst alleen
+ * lezen); U is uitgenodigd; X is een buitenstaander; Y heeft een account maar zit nergens in.
+ * H is een tweede gezin van X.
+ * M11 (beslissing eigenaar 21 dec 2026): na 0032 mag ENKEL de beheerder van het gezin uitnodigen.
  *
  *   PGLITE_DIR=<map> node tests/rls/gezin-uitnodigen-0032.mjs
  * Exitcode 0 = alles zoals verwacht; 1 = afwijking; 2 = opbouw mislukt.
@@ -24,6 +26,7 @@ const B = "b3200000-0000-4000-8000-00000000000b";
 const U = "d3200000-0000-4000-8000-00000000000d";
 const X = "c3200000-0000-4000-8000-00000000000c";
 const Y = "e3200000-0000-4000-8000-00000000000e";
+const K = "e3200000-0000-4000-8000-0000000000aa";
 const G = "f3200000-0000-4000-8000-000000000001";
 const H = "f3200000-0000-4000-8000-000000000002";
 
@@ -38,14 +41,17 @@ await db.exec(`
     ('${B}','jan@voorbeeld.test','{}'),
     ('${U}','sofie@voorbeeld.test','{}'),
     ('${X}','xavier@voorbeeld.test','{}'),
-    ('${Y}','yasmine@voorbeeld.test','{"full_name":"Yasmine Claes"}');
+    ('${Y}','yasmine@voorbeeld.test','{"full_name":"Yasmine Claes"}'),
+    ('${K}','oma@voorbeeld.test','{}');
   INSERT INTO public.profiles (id, display_name, handle) VALUES
     ('${A}','Marie','marie'),('${B}','Jan','jan'),('${U}','Sofie','sofie'),
-    ('${X}','Xavier','xavier'),('${Y}','yasmine','yas')
+    ('${X}','Xavier','xavier'),('${Y}','yasmine','yas'),('${K}','Oma','oma')
   ON CONFLICT (id) DO UPDATE SET display_name = EXCLUDED.display_name, handle = EXCLUDED.handle;
   INSERT INTO public.groups (id, owner_id, naam) VALUES ('${G}', '${A}', 'Thuis'), ('${H}', '${X}', 'Elders');
   INSERT INTO public.group_members (group_id, user_id, rol, status) VALUES
     ('${G}','${B}','lid','actief'), ('${G}','${U}','lid','uitgenodigd') ON CONFLICT DO NOTHING;
+  INSERT INTO public.group_members (group_id, user_id, rol, status, shopping_edit) VALUES
+    ('${G}','${K}','lid','actief', false) ON CONFLICT DO NOTHING;
 `);
 
 const resultaten = [];
@@ -69,7 +75,7 @@ const status = async (g, u) =>
   ).rows[0].s;
 const reset = () =>
   db.exec(`
-    DELETE FROM public.group_members WHERE group_id = '${G}' AND user_id NOT IN ('${A}','${B}');
+    DELETE FROM public.group_members WHERE group_id = '${G}' AND user_id NOT IN ('${A}','${B}','${K}');
     INSERT INTO public.group_members (group_id, user_id, rol, status) VALUES ('${G}','${U}','lid','uitgenodigd');
   `);
 const vingerafdruk = async () =>
@@ -86,7 +92,7 @@ const vingerafdruk = async () =>
   );
 
 /** Het contract dat de app verwacht; draait op de repo-stand én na 0032. */
-async function contract(fase) {
+async function contract(fase, alleenBeheerder = false) {
   await reset();
   // ---------- zoek_gebruiker ----------
   check(
@@ -153,23 +159,59 @@ async function contract(fase) {
   );
   check(
     `${fase}: jezelf uitnodigen kan niet`,
-    await begint(B, `SELECT public.nodig_gezinslid('${G}','${B}')`, "geweigerd"),
+    await begint(A, `SELECT public.nodig_gezinslid('${G}','${A}')`, "geweigerd"),
     "geweigerd",
   );
   check(
     `${fase}: onbestaande gebruiker kan niet`,
     await begint(
-      B,
+      A,
       `SELECT public.nodig_gezinslid('${G}','00000000-0000-4000-8000-000000000099')`,
       "geweigerd",
     ),
     "geweigerd",
   );
-  check(
-    `${fase}: actief lid B nodigt Y uit`,
-    await fout(B, `SELECT public.nodig_gezinslid('${G}','${Y}')`),
-    "gelukt",
-  );
+  if (alleenBeheerder) {
+    // M11: alleen de beheerder. Gewoon lid, kijker en buitenstaander krijgen een nette weigering.
+    check(
+      `${fase}: gewoon actief lid B kan NIET uitnodigen (alleen de beheerder)`,
+      await begint(
+        B,
+        `SELECT public.nodig_gezinslid('${G}','${Y}')`,
+        "geweigerd: alleen de beheerder van het gezin kan uitnodigen",
+      ),
+      "geweigerd: alleen de beheerder van het gezin kan uitnodigen",
+    );
+    check(
+      `${fase}: kijker K kan NIET uitnodigen`,
+      await begint(
+        K,
+        `SELECT public.nodig_gezinslid('${G}','${Y}')`,
+        "geweigerd: alleen de beheerder van het gezin kan uitnodigen",
+      ),
+      "geweigerd: alleen de beheerder van het gezin kan uitnodigen",
+    );
+    check(
+      `${fase}: buitenstaander X krijgt "geen lid van dit gezin" (geen info over wie beheerder is)`,
+      await begint(
+        X,
+        `SELECT public.nodig_gezinslid('${G}','${Y}')`,
+        "geweigerd: geen lid van dit gezin",
+      ),
+      "geweigerd: geen lid van dit gezin",
+    );
+    check(`${fase}: na de weigeringen is Y nergens uitgenodigd`, await status(G, Y), "geen");
+    check(
+      `${fase}: beheerder A nodigt Y uit`,
+      await fout(A, `SELECT public.nodig_gezinslid('${G}','${Y}')`),
+      "gelukt",
+    );
+  } else
+    check(
+      `${fase}: actief lid B nodigt Y uit`,
+      await fout(B, `SELECT public.nodig_gezinslid('${G}','${Y}')`),
+      "gelukt",
+    );
   check(`${fase}: Y staat op 'uitgenodigd'`, await status(G, Y), "uitgenodigd");
   check(
     `${fase}: Y heeft rol 'lid'`,
@@ -221,11 +263,27 @@ async function contract(fase) {
     await begint(B, `SELECT public.accepteer_gezin('${G}')`, "geweigerd"),
     "geweigerd",
   );
-  check(
-    `${fase}: nu actief, nodigt U zelf iemand uit (X)`,
-    await fout(U, `SELECT public.nodig_gezinslid('${G}','${X}')`),
-    "gelukt",
-  );
+  if (alleenBeheerder) {
+    check(
+      `${fase}: nu actief, maar gewoon lid: U kan X niet uitnodigen`,
+      await begint(
+        U,
+        `SELECT public.nodig_gezinslid('${G}','${X}')`,
+        "geweigerd: alleen de beheerder van het gezin kan uitnodigen",
+      ),
+      "geweigerd: alleen de beheerder van het gezin kan uitnodigen",
+    );
+    check(
+      `${fase}: beheerder A nodigt X uit`,
+      await fout(A, `SELECT public.nodig_gezinslid('${G}','${X}')`),
+      "gelukt",
+    );
+  } else
+    check(
+      `${fase}: nu actief, nodigt U zelf iemand uit (X)`,
+      await fout(U, `SELECT public.nodig_gezinslid('${G}','${X}')`),
+      "gelukt",
+    );
   check(
     `${fase}: weigeren = eigen rij verwijderen (zoals de app)`,
     (
@@ -243,7 +301,7 @@ await contract("repo (drizzle)");
 
 // ---------- 0032 heen ----------
 await db.exec(UP);
-await contract("na 0032");
+await contract("na 0032", true);
 const na = (
   await db.query(`
     SELECT p.proname, p.prosecdef, coalesce(array_to_string(p.proconfig, ','), '') cfg
@@ -352,7 +410,7 @@ check(
 );
 await contract("na terugdraaien");
 await db.exec(UP);
-await contract("opnieuw heen");
+await contract("opnieuw heen", true);
 
 for (const r of resultaten)
   console.log(`${r.ok ? "OK  " : "FOUT"}  ${r.naam}: gemeten ${r.gemeten}, verwacht ${r.verwacht}`);

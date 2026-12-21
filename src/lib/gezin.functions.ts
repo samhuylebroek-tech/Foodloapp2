@@ -74,7 +74,7 @@ async function naamVan(supabase: { from: (t: string) => any }, userId: string) {
 
 const uitnodigenPerGebruiker = new GedeeldVenster("gezin-uitnodigen", 30, 60 * 60_000);
 
-/** Een actief gezinslid nodigt een bestaande gebruiker uit voor het gezin. */
+/** De beheerder van het gezin nodigt een bestaande gebruiker uit (M11: enkel de beheerder). */
 export const nodigUitGezin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { groupId: string; doelId: string }) =>
@@ -89,10 +89,24 @@ export const nodigUitGezin = createServerFn({ method: "POST" })
 
     const { data: groep } = await supabase
       .from("groups")
-      .select("id, naam")
+      .select("id, naam, owner_id")
       .eq("id", data.groupId)
       .maybeSingle();
     if (!groep) return { ok: false as const, reden: "ongeldig" as const };
+    // M11 (beslissing eigenaar 21 dec 2026): enkel de beheerder van het gezin nodigt uit. Ook al
+    // vóór voorstel 0032 in de databank staat: hier op de server, niet alleen in het scherm.
+    if (groep.owner_id !== userId) {
+      const { data: rij } = await supabase
+        .from("group_members")
+        .select("rol")
+        .eq("group_id", data.groupId)
+        .eq("user_id", userId)
+        .eq("status", "actief")
+        .maybeSingle();
+      const rol = (rij as { rol?: string } | null)?.rol;
+      if (rol !== "eigenaar" && rol !== "beheerder")
+        return { ok: false as const, reden: "geen-beheerder" as const };
+    }
 
     const { error } = await supabase.rpc("nodig_gezinslid", {
       _group: data.groupId,
@@ -101,6 +115,9 @@ export const nodigUitGezin = createServerFn({ method: "POST" })
     if (error) {
       if (error.message.includes("al uitgenodigd")) {
         return { ok: false as const, reden: "bestaat" as const };
+      }
+      if (error.message.includes("alleen de beheerder")) {
+        return { ok: false as const, reden: "geen-beheerder" as const };
       }
       return { ok: false as const, reden: "mislukt" as const };
     }

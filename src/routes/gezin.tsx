@@ -225,7 +225,9 @@ function GezinPage() {
         toast.info(
           res.reden === "bestaat"
             ? "Deze persoon is al uitgenodigd of hoort er al bij."
-            : "De uitnodiging lukte niet.",
+            : res.reden === "geen-beheerder"
+              ? "Alleen de beheerder van het gezin kan iemand uitnodigen."
+              : "De uitnodiging lukte niet.",
         );
         return;
       }
@@ -270,6 +272,10 @@ function GezinPage() {
 
   const ikBenEigenaar = data?.groep.owner_id === user?.id;
   const mijnRij = data?.leden.find((l) => l.user_id === user?.id);
+  // M11 (beslissing eigenaar 21 dec 2026): enkel de beheerder van het gezin nodigt uit.
+  const magUitnodigen =
+    ikBenEigenaar ||
+    (mijnRij?.status === "actief" && (mijnRij.rol === "eigenaar" || mijnRij.rol === "beheerder"));
 
   const actieveLeden = data?.leden.filter((l) => l.status === "actief") ?? [];
   const naamVan = (id: string) =>
@@ -503,115 +509,123 @@ function GezinPage() {
               </Groep>
             )}
 
-            <Groep
-              titel="Iemand uitnodigen"
-              voet="Deel deze link met wie erbij hoort. Wie erop klikt, komt in jullie gezin."
-            >
-              <div className="space-y-3 p-4">
-                <div className="flex gap-2">
-                  <div className="relative min-w-0 flex-1">
-                    <Search
-                      aria-hidden
-                      className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
-                    />
-                    <Input
-                      type="search"
-                      value={zoek}
-                      onChange={(e) => setZoek(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && zoek.trim().length >= 2) setGezocht(zoek.trim());
-                      }}
-                      aria-label="Naam, Foodlo-naam of e-mailadres"
-                      placeholder="Sofie of @sofie"
-                      className="pl-11"
-                    />
+            {magUitnodigen ? (
+              <Groep
+                titel="Iemand uitnodigen"
+                voet="Deel deze link met wie erbij hoort. Wie erop klikt, komt in jullie gezin."
+              >
+                <div className="space-y-3 p-4">
+                  <div className="flex gap-2">
+                    <div className="relative min-w-0 flex-1">
+                      <Search
+                        aria-hidden
+                        className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
+                      />
+                      <Input
+                        type="search"
+                        value={zoek}
+                        onChange={(e) => setZoek(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && zoek.trim().length >= 2) setGezocht(zoek.trim());
+                        }}
+                        aria-label="Naam, Foodlo-naam of e-mailadres"
+                        placeholder="Sofie of @sofie"
+                        className="pl-11"
+                      />
+                    </div>
+                    <Button
+                      variant="secondary"
+                      onClick={() => setGezocht(zoek.trim())}
+                      disabled={zoek.trim().length < 2}
+                      className="shrink-0 px-5"
+                    >
+                      Zoeken
+                    </Button>
                   </div>
-                  <Button
-                    variant="secondary"
-                    onClick={() => setGezocht(zoek.trim())}
-                    disabled={zoek.trim().length < 2}
-                    className="shrink-0 px-5"
-                  >
-                    Zoeken
-                  </Button>
+                  {gezocht.trim().length >= 2 &&
+                    (zoekt ? (
+                      <p role="status" className="text-base text-muted-foreground">
+                        Even zoeken…
+                      </p>
+                    ) : zoekMislukt ? (
+                      <p role="alert" className="text-base text-destructive">
+                        Zoeken lukte even niet.
+                      </p>
+                    ) : gevonden.length === 0 ? (
+                      <p role="status" className="text-base text-muted-foreground">
+                        Niemand gevonden. Probeer het volledige e-mailadres of de @naam, of deel de
+                        link of QR-code hieronder.
+                      </p>
+                    ) : (
+                      <ul className="space-y-2">
+                        {gevonden.map((g) => {
+                          const lid = data.leden.find((l) => l.user_id === g.id);
+                          return (
+                            <li
+                              key={g.id}
+                              className="flex min-h-16 items-center gap-3 rounded-2xl bg-muted p-3"
+                            >
+                              <Avatar naam={g.display_name} sleutel={g.id} className="size-11" />
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-base font-semibold">{g.display_name}</p>
+                                {g.handle ? (
+                                  <p className="truncate text-[0.95rem] text-muted-foreground">
+                                    @{g.handle}
+                                  </p>
+                                ) : null}
+                              </div>
+                              {lid ? (
+                                <span className="shrink-0 rounded-full bg-card px-3 py-1.5 text-[0.95rem] font-semibold text-muted-foreground">
+                                  {lid.status === "actief" ? "Hoort erbij" : "Uitgenodigd"}
+                                </span>
+                              ) : (
+                                <Button
+                                  size="sm"
+                                  onClick={() => nodigUit.mutate(g.id)}
+                                  disabled={nodigUit.isPending}
+                                  className="shrink-0"
+                                >
+                                  <UserPlus className="size-5" /> Uitnodigen
+                                </Button>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    ))}
                 </div>
-                {gezocht.trim().length >= 2 &&
-                  (zoekt ? (
-                    <p role="status" className="text-base text-muted-foreground">
-                      Even zoeken…
-                    </p>
-                  ) : zoekMislukt ? (
-                    <p role="alert" className="text-base text-destructive">
-                      Zoeken lukte even niet.
-                    </p>
-                  ) : gevonden.length === 0 ? (
-                    <p role="status" className="text-base text-muted-foreground">
-                      Niemand gevonden. Probeer het volledige e-mailadres of de @naam, of deel de
-                      link of QR-code hieronder.
-                    </p>
-                  ) : (
-                    <ul className="space-y-2">
-                      {gevonden.map((g) => {
-                        const lid = data.leden.find((l) => l.user_id === g.id);
-                        return (
-                          <li
-                            key={g.id}
-                            className="flex min-h-16 items-center gap-3 rounded-2xl bg-muted p-3"
-                          >
-                            <Avatar naam={g.display_name} sleutel={g.id} className="size-11" />
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-base font-semibold">{g.display_name}</p>
-                              {g.handle ? (
-                                <p className="truncate text-[0.95rem] text-muted-foreground">
-                                  @{g.handle}
-                                </p>
-                              ) : null}
-                            </div>
-                            {lid ? (
-                              <span className="shrink-0 rounded-full bg-card px-3 py-1.5 text-[0.95rem] font-semibold text-muted-foreground">
-                                {lid.status === "actief" ? "Hoort erbij" : "Uitgenodigd"}
-                              </span>
-                            ) : (
-                              <Button
-                                size="sm"
-                                onClick={() => nodigUit.mutate(g.id)}
-                                disabled={nodigUit.isPending}
-                                className="shrink-0"
-                              >
-                                <UserPlus className="size-5" /> Uitnodigen
-                              </Button>
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  ))}
-              </div>
-              <div className="flex flex-col items-center gap-4 p-4 sm:flex-row sm:items-center">
-                {qr ? (
-                  <img
-                    src={qr}
-                    alt="QR-code van de gezinsuitnodiging"
-                    className="size-40 shrink-0 rounded-2xl bg-white p-2 ring-1 ring-border"
-                  />
-                ) : null}
-                <div className="grid w-full gap-2">
-                  <Button onClick={() => void deelLink()} className="w-full">
-                    <Share2 className="size-5" /> Uitnodiging delen
-                  </Button>
-                  <Button
-                    variant="zacht"
-                    onClick={async () => {
-                      await navigator.clipboard.writeText(link);
-                      toast.success("Link gekopieerd");
-                    }}
-                    className="w-full"
-                  >
-                    <Copy className="size-5" /> Kopiëren
-                  </Button>
+                <div className="flex flex-col items-center gap-4 p-4 sm:flex-row sm:items-center">
+                  {qr ? (
+                    <img
+                      src={qr}
+                      alt="QR-code van de gezinsuitnodiging"
+                      className="size-40 shrink-0 rounded-2xl bg-white p-2 ring-1 ring-border"
+                    />
+                  ) : null}
+                  <div className="grid w-full gap-2">
+                    <Button onClick={() => void deelLink()} className="w-full">
+                      <Share2 className="size-5" /> Uitnodiging delen
+                    </Button>
+                    <Button
+                      variant="zacht"
+                      onClick={async () => {
+                        await navigator.clipboard.writeText(link);
+                        toast.success("Link gekopieerd");
+                      }}
+                      className="w-full"
+                    >
+                      <Copy className="size-5" /> Kopiëren
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            </Groep>
+              </Groep>
+            ) : (
+              <Groep titel="Iemand uitnodigen">
+                <p className="p-4 text-base text-muted-foreground" data-testid="alleen-beheerder">
+                  Alleen de beheerder van het gezin kan iemand uitnodigen.
+                </p>
+              </Groep>
+            )}
 
             {mijnRij && (
               <Groep titel="Wat deel ik met het gezin?">

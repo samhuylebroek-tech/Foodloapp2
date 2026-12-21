@@ -11,7 +11,7 @@
 -- Wat de app verwacht (contract, ongewijzigd door dit voorstel):
 --   zoek_gebruiker(_term text) → TABLE(id uuid, display_name text, handle text), max. 10 rijen,
 --     nooit jezelf, pas vanaf 2 tekens; zoekt op naam, @naam of exact e-mailadres.
---   nodig_gezinslid(_group uuid, _user uuid) → uuid (het gezin); maakt een rij in group_members
+--   nodig_gezinslid(_group uuid, _user uuid) → uuid (het gezin), alleen voor de beheerder (M11); maakt een rij in group_members
 --     met rol 'lid' en status 'uitgenodigd'. Bij een dubbele uitnodiging MOET de foutmelding
 --     "al uitgenodigd" bevatten (gezin.functions.ts zet die om naar "bestaat"); elke andere fout
 --     wordt "De uitnodiging lukte niet.".
@@ -30,8 +30,9 @@
 --   6. Rechten exact zoals nu: niet voor PUBLIC en anon; zoek_gebruiker voor authenticated en
 --      service_role, de andere twee voor authenticated. Alle drie SECURITY DEFINER.
 -- Wat dit voorstel NIET verandert (open vragen voor de eigenaar, zie FUNCTIEMATRIX-M10 §6):
---   - wie mag uitnodigen: elk ACTIEF gezinslid, zoals de app vandaag toont ("Iemand uitnodigen"
---     staat voor elk lid; de link/QR is ook voor elk lid zichtbaar). Alleen de eigenaar = beslissing.
+--   (M11: de vraag "wie mag uitnodigen" is beslist door de eigenaar op 21 dec 2026: ENKEL de
+--    beheerder van het gezin. nodig_gezinslid weigert nu elk ander lid met de melding "alleen de
+--    beheerder van het gezin kan uitnodigen"; de app toont niet-beheerders geen uitnodigknop.)
 --   - zoek_gebruiker vindt elke gebruiker op 2 letters van de naam en bevestigt of een exact
 --     e-mailadres een account heeft. Strenger maken (bv. 3 tekens, of alleen @naam) = beslissing.
 --
@@ -97,6 +98,18 @@ BEGIN
   END IF;
   IF NOT public.in_groep(_ik, _group) THEN
     RAISE EXCEPTION 'geen lid van dit gezin' USING ERRCODE = '42501';
+  END IF;
+  -- M11 (beslissing eigenaar 21 dec 2026): ENKEL de beheerder van het gezin nodigt uit
+  -- (de eigenaar in groups.owner_id, of een actief lid met de rol eigenaar/beheerder).
+  IF NOT (
+    EXISTS (SELECT 1 FROM public.groups g WHERE g.id = _group AND g.owner_id = _ik)
+    OR EXISTS (
+      SELECT 1 FROM public.group_members m
+       WHERE m.group_id = _group AND m.user_id = _ik AND m.status = 'actief'
+         AND m.rol IN ('eigenaar', 'beheerder')
+    )
+  ) THEN
+    RAISE EXCEPTION 'alleen de beheerder van het gezin kan uitnodigen' USING ERRCODE = '42501';
   END IF;
   IF _user = _ik THEN RAISE EXCEPTION 'dat ben je zelf'; END IF;
   IF NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = _user) THEN
