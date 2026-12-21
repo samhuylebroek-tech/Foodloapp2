@@ -49,6 +49,15 @@ fi
 groot=$(git log --format='' --name-only "$bereik" | sort -u | while read -r f; do [ -f "$f" ] && [ "$(wc -c <"$f")" -gt 5000000 ] && echo "$f"; done)
 [ -z "$groot" ] && ok "geen bestanden groter dan 5 MB" || meld "grote bestanden: $groot"
 
+# M11 (BUG-298): de lint-ratchet hoort bij elke push; zonder origin/v2/dev valt hij weg.
+if git rev-parse -q --verify origin/v2/dev >/dev/null && [ -f scripts/lint-ratchet.mjs ]; then
+  if node scripts/lint-ratchet.mjs origin/v2/dev >/dev/null 2>&1; then
+    ok "lint-ratchet tegen origin/v2/dev: geen bestand slechter"
+  else
+    meld "lint-ratchet faalt: node scripts/lint-ratchet.mjs origin/v2/dev"
+  fi
+fi
+
 echo
 [ $fout = 0 ] && echo "Klaar om te pushen (alleen na schriftelijk akkoord): git push origin $tak" || echo "Niet pushen: los eerst de punten met ✗ op."
 exit $fout
