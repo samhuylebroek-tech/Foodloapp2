@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { GedeeldVenster } from "@/lib/beveiliging/rem";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -71,6 +72,8 @@ async function naamVan(supabase: { from: (t: string) => any }, userId: string) {
   return (data?.display_name as string | undefined) || "Iemand";
 }
 
+const uitnodigenPerGebruiker = new GedeeldVenster("gezin-uitnodigen", 30, 60 * 60_000);
+
 /** Een actief gezinslid nodigt een bestaande gebruiker uit voor het gezin. */
 export const nodigUitGezin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -80,6 +83,9 @@ export const nodigUitGezin = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     if (!data.groupId || !data.doelId) return { ok: false as const, reden: "ongeldig" as const };
+    // M11: uitnodigingen begrensd per gebruiker (spam), gedeeld over alle serverinstanties.
+    if (!(await uitnodigenPerGebruiker.neem(userId)))
+      return { ok: false as const, reden: "mislukt" as const };
 
     const { data: groep } = await supabase
       .from("groups")

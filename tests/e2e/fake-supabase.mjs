@@ -867,6 +867,27 @@ const server = http.createServer((req, res) => {
       }
       // Voorstel 0025: public.mijn_aanmeldingen / public.meld_aanmelding_af — je eigen sessies
       // (auth.sessions) zien en er één afmelden. Nooit die van een ander.
+      // M11 — gedeelde rem (voorstel 0037_rem): alleen de service-rol, vast venster per sleutel.
+      if (naam === "rem_neem") {
+        if (req.headers["apikey"] !== NEP_BEHEERSLEUTEL)
+          return stuur(res, 401, {
+            code: "42501",
+            message: "permission denied for function rem_neem",
+          });
+        const sleutel = String(body?.p_sleutel ?? "");
+        const max = Number(body?.p_max ?? 0);
+        const venster = Math.max(1, Number(body?.p_venster_sec ?? 60));
+        if (!sleutel || sleutel.length > 200 || !(max > 0)) return stuur(res, 200, false);
+        const start = Math.floor(Date.now() / 1000 / venster) * venster;
+        const tellers = db.t("__rem");
+        let rij = tellers.find((x) => x.sleutel === sleutel && x.venster_start === start);
+        if (!rij) {
+          rij = { sleutel, venster_start: start, aantal: 0 };
+          tellers.push(rij);
+        }
+        rij.aantal += 1;
+        return stuur(res, 200, rij.aantal <= max);
+      }
       if (naam === "mijn_aanmeldingen" || naam === "meld_aanmelding_af") {
         const c = geldigToken(auth) ? claims(auth) : null;
         if (!c?.sub) return stuur(res, 401, { message: "niet aangemeld" });

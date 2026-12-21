@@ -25,7 +25,9 @@ import {
   veiligeUrl,
   veiligOphalen,
 } from "@/lib/veilige-url";
-import { DagBudget, KleineCache, Venster } from "@/lib/kostrem";
+import { MIME, typeKlopt } from "@/lib/beveiliging/upload";
+import { GedeeldVenster } from "@/lib/beveiliging/rem";
+import { DagBudget, KleineCache } from "@/lib/kostrem";
 import { leesMicrodata } from "@/lib/capture/microdata";
 import { receptZonderAi } from "@/lib/capture/link-zonder-ai";
 import {
@@ -383,11 +385,19 @@ export function leesStructuurData(html: string, paginaUrl: string): ImportedReci
   };
 }
 
+const importPerGebruiker = new GedeeldVenster("import-link", 60, 60 * 60_000);
+const fotoPerGebruiker = new GedeeldVenster("foto-ophalen", 120, 60 * 60_000);
+
 export const importRecipeFromUrl = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data) => z.object({ url: z.string().url() }).parse(data))
   .handler(async ({ data, context }): Promise<ImportedRecipe> => {
     const start = Date.now();
+    // M11: server haalt externe pagina's op → begrensd per gebruiker, over alle instanties.
+    if (!(await importPerGebruiker.neem(context.userId)))
+      throw new Error(
+        "Je hebt het voorbije uur al veel links ingelezen. Probeer het straks opnieuw.",
+      );
     const url = veiligeUrl(canoniekeUrl(data.url));
     const platform = detecteerPlatform(url);
     const sociaal = isSociaal(platform);
@@ -1368,8 +1378,10 @@ Niet herhalen: ${data.bekend.slice(0, 60).join(", ") || "(niets)"}`,
  */
 export const haalAfbeelding = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data) => z.object({ url: z.string().min(8) }).parse(data))
-  .handler(async ({ data }) => {
+  .inputValidator((data) => z.object({ url: z.string().min(8).max(2048) }).parse(data))
+  .handler(async ({ data, context }) => {
+    if (!(await fotoPerGebruiker.neem(context.userId)))
+      throw new Error("De foto kon niet worden opgehaald.");
     // Elke omleiding wordt opnieuw gecontroleerd; tijdslimiet en maximale grootte
     // voorkomen dat een trage of enorme foto de server ophoudt.
     let res: Response;
@@ -1397,11 +1409,14 @@ export const haalAfbeelding = createServerFn({ method: "POST" })
       throw new Error("De foto kon niet worden opgehaald.");
     }
     if (!buf.byteLength) throw new Error("De foto is te groot.");
+    // M11: de bytes moeten echt een foto van het opgegeven type zijn (geen SVG/HTML vermomd).
+    const echt = typeKlopt(type, buf);
+    if (!echt) throw new Error("Dit is geen gewone afbeelding.");
     let binair = "";
     for (let i = 0; i < buf.length; i += 8192) {
       binair += String.fromCharCode(...buf.subarray(i, i + 8192));
     }
-    return { dataUrl: `data:${type};base64,${btoa(binair)}` };
+    return { dataUrl: `data:${MIME[echt]};base64,${btoa(binair)}` };
   });
 
 /**
@@ -1444,7 +1459,7 @@ export const verbeterStappen = createServerFn({ method: "POST" })
 // Volgorde: testadapter in demo/tests → echte AI als er een sleutel is → anders "regels" (de app
 // gebruikt dan de vaste tabel). Alle tekst gaat eerst door voorAI(): geen allergie, dieet of
 // gezondheid naar de AI. De vervangers worden op het toestel nog eens getoetst (veiligheid.ts).
-const assistentPerGebruiker = new Venster(30, 24 * 60 * 60_000);
+const assistentPerGebruiker = new GedeeldVenster("assistent", 30, 24 * 60 * 60_000);
 
 export const assistentHulp = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -1471,7 +1486,7 @@ export const assistentHulp = createServerFn({ method: "POST" })
       return { bron: "regels", melding: "De slimme hulp is nog niet aangesloten." };
     if (!tekst)
       return { bron: "regels", melding: "Deze vraag beantwoordt Foodlo alleen met vaste tips." };
-    if (!assistentPerGebruiker.neem(context.userId))
+    if (!(await assistentPerGebruiker.neem(context.userId)))
       return { bron: "regels", melding: "Je hebt vandaag al veel gevraagd. Morgen kan het weer." };
     try {
       const { resultaat } = await metCredits(
@@ -1547,7 +1562,7 @@ class LovableTaalModel implements TaalModelProvider {
   }
 }
 
-const taalPerGebruiker = new Map<number, Venster>();
+const taalPerGebruiker = new Map<number, GedeeldVenster>();
 const taalCache = new KleineCache<AiUitkomst>(500);
 let taalBudget: { eur: number; rem: DagBudget } | null = null;
 
@@ -1598,12 +1613,13 @@ export const vraagFoodloTaalmodel = createServerFn({ method: "POST" })
     }
     const staging = stagingConfig(process.env);
     const max = staging?.perGebruiker ?? 20;
-    const venster = taalPerGebruiker.get(max) ?? new Venster(max, 24 * 60 * 60_000);
+    const venster =
+      taalPerGebruiker.get(max) ?? new GedeeldVenster(`taalhulp-${max}`, max, 24 * 60 * 60_000);
     taalPerGebruiker.set(max, venster);
     const sleutel = `${invoer.scherm}|${invoer.recept ?? ""}|${invoer.zin.toLowerCase()}`;
     const bewaard = taalCache.get(sleutel);
     if (bewaard) return { bron: "ai", omgeving, uitkomst: bewaard, cache: true };
-    if (!venster.neem(context.userId)) return { bron: "geen", reden: "limiet" };
+    if (!(await venster.neem(context.userId))) return { bron: "geen", reden: "limiet" };
     if (staging) {
       if (!taalBudget || taalBudget.eur !== staging.dagbudgetEur)
         taalBudget = { eur: staging.dagbudgetEur, rem: new DagBudget(staging.dagbudgetEur) };

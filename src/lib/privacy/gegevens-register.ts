@@ -223,6 +223,8 @@ export const NIET_PERSOONLIJK: Readonly<Record<string, string>> = {
   maker_weergaven: "Alleen weergaven per recept per dag (voorstel 0031), nooit wie.",
   ai_gebruik_totaal: "Anoniem totaal per dag en soort, nooit wie.",
   plannen: "Prijsplannen van Foodlo, van niemand.",
+  rem_tellers:
+    "Alleen tellers per HMAC-sleutel (servergeheim) en venster (voorstel 0037), nooit een IP-adres of gebruikers-id; na 2 dagen gewist.",
 };
 
 /** Opslagmappen met eigen bestanden in `{userId}/…`. */
