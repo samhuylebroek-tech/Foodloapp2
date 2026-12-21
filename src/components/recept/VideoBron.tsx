@@ -3,6 +3,7 @@
  * en klikbare tijden bij stappen ("0:45"). Geen ingesloten speler: de video blijft bij het
  * platform, Foodlo laadt niets van buiten.
  */
+import { veiligeExterneLink } from "@/lib/beveiliging/veilige-link";
 import { ExternalLink, Play, Video } from "lucide-react";
 import {
   tijdcodeUit,
@@ -34,7 +35,7 @@ export function VideoBronKaart({
           {maker ? `Video van ${maker} op ${video.platform}` : `Video op ${video.platform}`}
         </p>
         <a
-          href={video.url}
+          href={veiligeExterneLink(video.url)}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex min-h-12 items-center gap-1.5 text-base font-semibold text-primary underline underline-offset-4"
@@ -83,7 +84,7 @@ export function StapMetTijd({
     <>
       {href ? (
         <a
-          href={href}
+          href={veiligeExterneLink(href)}
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`Bekijk ${tijdVoluit(tijd.seconden)} in de video (opent buiten Foodlo)`}

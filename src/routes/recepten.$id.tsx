@@ -1,3 +1,4 @@
+import { veiligeExterneLink } from "@/lib/beveiliging/veilige-link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { WaaromNu } from "@/components/WaaromNu";
 import { meldVerwijderd, verwijderReceptZacht, zetReceptTerug } from "@/lib/recept-verwijderen";
@@ -1785,7 +1786,7 @@ function ReceptPage() {
           <SterrenKiezer waarde={mijnScore} onKies={zetScore} label={t("Jouw score")} />
           {recipe.source_url && !video ? (
             <a
-              href={recipe.source_url}
+              href={veiligeExterneLink(recipe.source_url)}
               target="_blank"
               rel="noreferrer"
               className="block text-base text-primary underline underline-offset-4"

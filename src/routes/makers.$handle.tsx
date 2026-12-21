@@ -1,3 +1,4 @@
+import { veiligeExterneLink } from "@/lib/beveiliging/veilige-link";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, Lock, Play, Share2 } from "lucide-react";
@@ -321,7 +322,7 @@ function MakerPagina() {
                         {recept.title}
                       </Link>
                       <a
-                        href={video.url}
+                        href={veiligeExterneLink(video.url)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex min-h-12 items-center gap-2 text-base font-semibold text-primary underline underline-offset-4"

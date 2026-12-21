@@ -3,6 +3,7 @@
  * Niets hiervan gaat naar buiten: push en e-mail staan apart op /meldingen en vragen eerst
  * toestemming. Kiezen welke soorten je wilt: Instellingen › Suggesties en meldingen.
  */
+import { veiligInternPad } from "@/lib/beveiliging/veilige-link";
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
@@ -102,7 +103,7 @@ export function MeldingenBel() {
                           onClick={() => {
                             void m.markeer([x.id]);
                             setOpen(false);
-                            if (x.link) void navigate({ href: x.link });
+                            if (x.link) void navigate({ href: veiligInternPad(x.link) });
                           }}
                           className={cn(
                             "flex min-h-16 w-full items-start gap-3 rounded-2xl p-3 text-left hover:bg-muted",

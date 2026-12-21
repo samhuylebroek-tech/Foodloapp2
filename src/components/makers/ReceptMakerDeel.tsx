@@ -2,6 +2,7 @@
  * Op de receptpagina (module B): bronvermelding "Van <maker>", video-link, "Bewaar in…" en een
  * meldknop voor openbare recepten. Zonder de tabellen (productie vóór 0008) toont dit niets.
  */
+import { veiligeExterneLink } from "@/lib/beveiliging/veilige-link";
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
@@ -49,7 +50,7 @@ export function ReceptMakerDeel({
           <MakerBron maker={bron.maker} />
           {video ? (
             <a
-              href={video.url}
+              href={veiligeExterneLink(video.url)}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-11 items-center gap-1.5 text-base font-semibold text-primary underline underline-offset-4"

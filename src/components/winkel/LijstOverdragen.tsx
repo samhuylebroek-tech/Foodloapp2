@@ -3,6 +3,7 @@
  * openen. Werkt zonder netwerk (kopiëren, afdrukken). Foodlo bestelt nooit zelf: de tekst zegt
  * dat altijd, en "besteld" verschijnt nergens.
  */
+import { veiligeExterneLink } from "@/lib/beveiliging/veilige-link";
 import { ChevronDown, Copy, ExternalLink, Printer, Share2 } from "lucide-react";
 import { useId, useState } from "react";
 import { toast } from "sonner";
@@ -138,7 +139,7 @@ export function LijstOverdragen({
               ) : null}
               <Button asChild className="h-14 w-full text-lg">
                 <a
-                  href={winkel.webwinkel}
+                  href={veiligeExterneLink(winkel.webwinkel)}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => onOvergedragen?.(winkel.naam)}
@@ -168,7 +169,7 @@ export function LijstOverdragen({
                     <span className="min-w-0 break-words text-base">{l.tekst}</span>
                     {l.link ? (
                       <a
-                        href={l.link}
+                        href={veiligeExterneLink(l.link)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex min-h-11 items-center gap-1 font-semibold text-primary underline underline-offset-4"

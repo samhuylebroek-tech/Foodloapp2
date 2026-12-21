@@ -8,6 +8,7 @@
  * - Geen tracking: deze pagina telt niets en stuurt niets over jou naar de partner.
  * - "Zet op mijn lijst" vraagt eerst bevestiging; niets gebeurt stil.
  */
+import { veiligeExterneLink } from "@/lib/beveiliging/veilige-link";
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -213,7 +214,7 @@ function PartnerPagina() {
             ) : null}
             {website ? (
               <a
-                href={website}
+                href={veiligeExterneLink(website)}
                 target="_blank"
                 rel="noopener noreferrer nofollow"
                 className="inline-flex min-h-11 items-center gap-1 text-base font-semibold text-primary underline underline-offset-4"

@@ -2,6 +2,8 @@
  * Kleine brug naar de iPhone/Android-app (Capacitor).
  * In de browser doet dit niets.
  */
+import { veiligInternPad } from "@/lib/beveiliging/veilige-link";
+
 export async function startNatief(navigeer: (pad: string) => void) {
   if (typeof window === "undefined") return;
   const { Capacitor } = await import("@capacitor/core");
@@ -18,7 +20,8 @@ export async function startNatief(navigeer: (pad: string) => void) {
   App.addListener("appUrlOpen", ({ url }) => {
     try {
       const u = new URL(url);
-      navigeer(u.pathname + u.search);
+      // M11: alleen een eigen pad (nooit "//andere-site" via een gemanipuleerde app-link).
+      navigeer(veiligInternPad(u.pathname + u.search));
     } catch {
       /* ongeldige link negeren */
     }
