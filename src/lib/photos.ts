@@ -1,17 +1,21 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { gerechtFoto } from "@/lib/ai.functions";
+import { controleerFoto, MIME, type BeeldType } from "@/lib/beveiliging/upload";
 
 const BUCKET = "recipe-photos";
 
+/** Snelle eerste controle op het opgegeven type (SVG nooit). De echte controle: controleerFoto. */
 export function isAfbeelding(file: File) {
-  return file.type.startsWith("image/");
+  return file.type.startsWith("image/") && !/svg|xml|html/i.test(file.type);
 }
 
 /**
  * Foto's van een telefoon zijn snel enkele megabytes. We verkleinen ze naar
- * maximaal 1600 pixels en bewaren als JPEG. Lukt dat niet, dan gebruiken we
- * gewoon het origineel.
+ * maximaal 1600 pixels en bewaren als JPEG (PNG blijft PNG, voor doorzichtigheid).
+ * M11: ook een kleine foto wordt altijd opnieuw getekend, zodat EXIF/GPS (waar de foto
+ * genomen is) en andere metadata nooit mee opgeslagen worden. GIF blijft origineel.
+ * Lukt tekenen niet (bv. HEIC in een browser die dat niet kent), dan het origineel.
  */
 export async function verkleinFoto(file: File, maxZijde = 1600): Promise<File> {
   try {
@@ -23,10 +27,6 @@ export async function verkleinFoto(file: File, maxZijde = 1600): Promise<File> {
       img.src = URL.createObjectURL(file);
     });
     const schaal = Math.min(1, maxZijde / Math.max(bron.width, bron.height));
-    if (schaal >= 1 && file.size < 1_500_000) {
-      URL.revokeObjectURL(bron.src);
-      return file;
-    }
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(bron.width * schaal);
     canvas.height = Math.round(bron.height * schaal);
@@ -34,25 +34,57 @@ export async function verkleinFoto(file: File, maxZijde = 1600): Promise<File> {
     if (!ctx) return file;
     ctx.drawImage(bron, 0, 0, canvas.width, canvas.height);
     URL.revokeObjectURL(bron.src);
+    const png = file.type === "image/png";
     const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, "image/jpeg", 0.82),
+      canvas.toBlob(resolve, png ? "image/png" : "image/jpeg", 0.82),
     );
-    if (!blob || blob.size >= file.size) return file;
-    return new File([blob], "foto.jpg", { type: "image/jpeg" });
+    if (!blob) return file;
+    return new File([blob], png ? "foto.png" : "foto.jpg", {
+      type: png ? "image/png" : "image/jpeg",
+    });
   } catch {
     return file;
   }
 }
 
-export async function uploadRecipePhoto(file: File, userId: string) {
+const EXT: Record<BeeldType, string> = {
+  jpeg: "jpg",
+  png: "png",
+  webp: "webp",
+  gif: "gif",
+  avif: "avif",
+  heic: "heic",
+};
+
+/**
+ * M11: maakt een foto klaar om te bewaren. Controleert de echte bytes (geen SVG/HTML/…
+ * vermomd als foto), verkleint en wist metadata, en geeft het juiste type en de extensie.
+ * Gooit "GEEN_AFBEELDING" of "TE_GROOT" (zelfde codes als voorheen).
+ */
+export async function maakFotoKlaar(
+  file: File,
+  maxZijde = 1600,
+): Promise<{ bestand: File; type: string; ext: string }> {
   if (!isAfbeelding(file)) throw new Error("GEEN_AFBEELDING");
-  const klein = await verkleinFoto(file);
-  const ext = klein.type === "image/jpeg" ? "jpg" : klein.name.split(".").pop()?.toLowerCase() || "jpg";
+  try {
+    await controleerFoto(file);
+  } catch (e) {
+    throw new Error((e as { code?: string }).code ?? "GEEN_AFBEELDING");
+  }
+  const klein = await verkleinFoto(file, maxZijde);
+  // Wat we echt uploaden, nog eens op de bytes controleren.
+  const type = await controleerFoto(klein).catch(() => null);
+  if (!type) throw new Error("GEEN_AFBEELDING");
+  return { bestand: klein, type: MIME[type], ext: EXT[type] };
+}
+
+export async function uploadRecipePhoto(file: File, userId: string) {
+  const { bestand: klein, type, ext } = await maakFotoKlaar(file);
   const path = `${userId}/${crypto.randomUUID()}.${ext}`;
   const { error } = await supabase.storage.from(BUCKET).upload(path, klein, {
     cacheControl: "3600",
     upsert: false,
-    contentType: klein.type || "image/jpeg",
+    contentType: type,
   });
   if (error) throw error;
   return path;
@@ -115,9 +147,10 @@ export async function zorgVoorReceptFoto(recipeId: string, titel: string, userId
   if (!dataUrl) return null;
   const pad = await uploadDataUrl(dataUrl, userId);
   const wijzig = supabase.from("recipes").update({ image_url: pad }).eq("id", recipeId);
-  const { data: bewaard, error } = recept.image_url === ""
-    ? await wijzig.eq("image_url", "").select("image_url").maybeSingle()
-    : await wijzig.is("image_url", null).select("image_url").maybeSingle();
+  const { data: bewaard, error } =
+    recept.image_url === ""
+      ? await wijzig.eq("image_url", "").select("image_url").maybeSingle()
+      : await wijzig.is("image_url", null).select("image_url").maybeSingle();
   if (error || !bewaard?.image_url) {
     await supabase.storage.from(BUCKET).remove([pad]);
     return null;

@@ -6,7 +6,7 @@
  */
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { isAfbeelding, verkleinFoto } from "@/lib/photos";
+import { maakFotoKlaar } from "@/lib/photos";
 
 export const COMMUNITY_BUCKET = "community-fotos";
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -19,14 +19,15 @@ export function isCommunityFotoPad(pad: unknown, userId?: string): pad is string
 }
 
 export async function uploadCommunityFoto(file: File, userId: string): Promise<string> {
-  if (!isAfbeelding(file)) throw new Error("GEEN_AFBEELDING");
-  const klein = await verkleinFoto(file, 1200);
+  // M11: echte foto (bytes), metadata gewist; alleen jpg/png/webp mogen in deze map.
+  const { bestand: klein, type, ext } = await maakFotoKlaar(file, 1200);
   if (klein.size > MAX_BYTES) throw new Error("TE_GROOT");
-  const pad = `${userId}/${crypto.randomUUID()}.jpg`;
+  if (!["jpg", "png", "webp"].includes(ext)) throw new Error("GEEN_AFBEELDING");
+  const pad = `${userId}/${crypto.randomUUID()}.${ext}`;
   const { error } = await supabase.storage.from(COMMUNITY_BUCKET).upload(pad, klein, {
     cacheControl: "3600",
     upsert: false,
-    contentType: klein.type || "image/jpeg",
+    contentType: type,
   });
   if (error) throw error;
   return pad;
