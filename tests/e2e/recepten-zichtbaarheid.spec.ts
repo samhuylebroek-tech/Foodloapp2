@@ -113,9 +113,9 @@ for (const id of ["00000000-0000-4000-8000-000000000999", "bestaat-niet"]) {
     extern,
   }) => {
     await page.goto(`/recepten/${id}`);
-    await expect(
-      page.getByRole("heading", { name: "Dit recept is niet beschikbaar" }),
-    ).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole("heading", { name: "Dit recept is niet beschikbaar" })).toBeVisible(
+      { timeout: 5000 },
+    );
     await expect(page.getByRole("button", { name: "Opnieuw proberen" })).toHaveCount(0);
     void extern;
   });

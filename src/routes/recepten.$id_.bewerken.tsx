@@ -11,7 +11,10 @@ export const Route = createFileRoute("/recepten/$id_/bewerken")({
   head: () => ({
     meta: [
       { title: "Recept aanpassen – Foodlo" },
-      { name: "description", content: "Pas dit recept aan: ingrediënten, stappen, foto en tijden." },
+      {
+        name: "description",
+        content: "Pas dit recept aan: ingrediënten, stappen, foto en tijden.",
+      },
       { property: "og:title", content: "Recept aanpassen – Foodlo" },
       { property: "og:description", content: "Werk je recept bij in Foodlo." },
     ],
@@ -65,7 +68,9 @@ function BewerkenPage() {
       ) : isError ? (
         <div className="rounded-3xl border border-border bg-card p-6 text-center">
           <p className="text-lg font-semibold">Dit recept kon niet laden</p>
-          <p className="mt-2 text-muted-foreground">Controleer je verbinding en probeer het opnieuw.</p>
+          <p className="mt-2 text-muted-foreground">
+            Controleer je verbinding en probeer het opnieuw.
+          </p>
           <button
             type="button"
             onClick={() => void refetch()}
