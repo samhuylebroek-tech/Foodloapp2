@@ -209,6 +209,19 @@ function PlannerPage() {
   // P6: bij grote tekst (≥ 150 %) zou een vaste weekband een groot deel van het scherm bedekken
   // (en knoppen eronder onbereikbaar maken); dan schuift ze gewoon mee.
   const [grootTekst, setGrootTekst] = useState(false);
+  // M11 (WCAG 2.4.11): hoogte van de plakkende weekband, zodat focus er nooit onder verdwijnt.
+  const weekband = useRef<HTMLElement>(null);
+  const [bandHoogte, setBandHoogte] = useState(0);
+  useEffect(() => {
+    const el = weekband.current;
+    if (!el || grootTekst || typeof ResizeObserver === "undefined") {
+      setBandHoogte(0);
+      return;
+    }
+    const kijker = new ResizeObserver(() => setBandHoogte(Math.round(el.offsetHeight)));
+    kijker.observe(el);
+    return () => kijker.disconnect();
+  });
   useEffect(() => {
     const meet = () =>
       setGrootTekst(parseFloat(getComputedStyle(document.documentElement).fontSize) >= 24);
@@ -1634,7 +1647,10 @@ function PlannerPage() {
         </Button>
       }
     >
-      <div className="space-y-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-x-6 lg:gap-y-6 lg:space-y-0">
+      <div
+        className={`space-y-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-x-6 lg:gap-y-6 lg:space-y-0 ${grootTekst ? "" : "focus-onder-plakband"}`}
+        style={{ "--weekband": `${bandHoogte}px` } as React.CSSProperties}
+      >
         {/* Kopregel: welke planning en opties (desktop: rechts naast de weekkeuze) */}
         {gezin ? (
           <div className="-my-3 flex items-center gap-2 lg:col-start-2 lg:row-start-1 lg:my-0 lg:self-center">
@@ -1667,7 +1683,7 @@ function PlannerPage() {
 
         {/* Week kiezen: duidelijke titel met datums, grote pijlen, rustige dagkeuze */}
         {/* Mobiel: één compacte weekband die bovenaan blijft staan (dag wisselen kan altijd). */}
-        <section aria-label="Week kiezen" className={`paneel @container ${grootTekst ? "" : "sticky top-[calc(4rem+env(safe-area-inset-top))] z-20"} p-2.5 shadow-kaart md:static md:p-3 md:shadow-none lg:col-start-1 lg:row-start-1 lg:w-full lg:max-w-lg lg:p-4`}>
+        <section ref={weekband} aria-label="Week kiezen" className={`paneel @container ${grootTekst ? "" : "sticky top-[calc(4rem+env(safe-area-inset-top))] z-20"} p-2.5 shadow-kaart md:static md:p-3 md:shadow-none lg:col-start-1 lg:row-start-1 lg:w-full lg:max-w-lg lg:p-4`}>
           <div className="flex items-center gap-2">
             <Button
               variant="outline"

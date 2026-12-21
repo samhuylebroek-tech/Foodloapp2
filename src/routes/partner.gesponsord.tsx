@@ -160,7 +160,7 @@ function Gesponsord() {
                 <ul className="space-y-2">
                   {eigen.map((i) => (
                     <li key={i.id} className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-base">
+                      <span className="min-w-0 text-base [overflow-wrap:anywhere]">
                         <span className="mr-2 rounded-full bg-amber-100 px-2 py-0.5 text-[0.9rem] font-semibold text-amber-950">
                           {i.label_tekst}
                         </span>
