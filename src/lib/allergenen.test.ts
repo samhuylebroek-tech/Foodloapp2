@@ -131,3 +131,15 @@ describe("M9 C-01 (BUG-250): Grana Padano", () => {
     expect(allergenenIn(["Parmigiano Reggiano"], ["melk"]).map((t) => t.id)).toEqual(["melk"]);
   });
 });
+
+describe("A-Z-test 21 dec 2026: verborgen allergenen die gemist werden", () => {
+  it.each([
+    ["eierpasta", "eieren"],
+    ["eiersalade", "eieren"],
+    ["sint-jakobsschelpen", "weekdieren"],
+    ["jakobsvruchten", "weekdieren"],
+    ["gedroogde abrikozen", "sulfiet"],
+  ])("%s → %s", (ingredient, allergeen) => {
+    expect(allergenenIn([ingredient], [allergeen]).map((t) => t.id)).toEqual([allergeen]);
+  });
+});
