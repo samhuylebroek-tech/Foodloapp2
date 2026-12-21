@@ -1,11 +1,49 @@
 import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
-import { renderErrorPage } from "./lib/error-page";
+import { maakFoutId, renderErrorPage } from "./lib/error-page";
+import { maakNonce, metBeveiligingsheaders, type HeaderOpties } from "./lib/beveiliging/headers";
 
 type ServerEntry = {
-  fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
+  fetch: (
+    request: Request,
+    opts?: { context?: { nonce?: string } },
+  ) => Promise<Response> | Response;
 };
+
+/** M11: beveiligingsheaders (CSP met nonce per verzoek, HSTS, …) op élke respons. */
+function headerOpties(request: Request, nonce: string): HeaderOpties {
+  let origin: string | undefined;
+  let pad: string | undefined;
+  try {
+    const u = new URL(request.url);
+    origin = u.origin;
+    pad = u.pathname;
+  } catch {
+    origin = undefined;
+  }
+  return {
+    nonce,
+    origin,
+    pad,
+    supabaseUrls: [
+      process.env["SUPABASE_URL"],
+      import.meta.env?.["VITE_SUPABASE_URL"] as string | undefined,
+    ],
+    ontwikkeling: process.env["NODE_ENV"] !== "production",
+    frameAncestors: (process.env["FOODLO_FRAME_ANCESTORS"] ?? "").split(/[\s,]+/).filter(Boolean),
+  };
+}
+
+function foutAntwoord(error: unknown): Response {
+  const id = maakFoutId();
+  // Het volledige detail alleen in het serverlog, met het fout-id; nooit naar de bezoeker.
+  console.error(`[${id}]`, error);
+  return new Response(renderErrorPage(id), {
+    status: 500,
+    headers: { "content-type": "text/html; charset=utf-8", "x-foodlo-fout-id": id },
+  });
+}
 
 let serverEntryPromise: Promise<ServerEntry> | undefined;
 
@@ -28,11 +66,7 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
   const body = await response.clone().text();
   if (!isH3SwallowedErrorBody(body)) return response;
 
-  console.error(consumeLastCapturedError() ?? new Error(`h3 swallowed SSR error: ${body}`));
-  return new Response(renderErrorPage(), {
-    status: 500,
-    headers: { "content-type": "text/html; charset=utf-8" },
-  });
+  return foutAntwoord(consumeLastCapturedError() ?? new Error(`h3 swallowed SSR error: ${body}`));
 }
 
 function isH3SwallowedErrorBody(body: string): boolean {
@@ -45,17 +79,16 @@ function isH3SwallowedErrorBody(body: string): boolean {
 }
 
 export default {
-  async fetch(request: Request, env: unknown, ctx: unknown) {
+  async fetch(request: Request) {
+    const nonce = maakNonce();
+    const opties = headerOpties(request, nonce);
     try {
       const handler = await getServerEntry();
-      const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      // TanStack Start geeft context.nonce door aan de router (src/router.tsx → ssr.nonce).
+      const response = await handler.fetch(request, { context: { nonce } });
+      return metBeveiligingsheaders(await normalizeCatastrophicSsrResponse(response), opties);
     } catch (error) {
-      console.error(error);
-      return new Response(renderErrorPage(), {
-        status: 500,
-        headers: { "content-type": "text/html; charset=utf-8" },
-      });
+      return metBeveiligingsheaders(foutAntwoord(error), opties);
     }
   },
 };

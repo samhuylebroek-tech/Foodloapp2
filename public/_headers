@@ -1,0 +1,14 @@
+# GEGENEREERD door scripts/maak-headers-bestand.mjs uit src/lib/beveiliging/headers.ts.
+# Niet met de hand aanpassen: de unit-test controleert dat dit bestand gelijk is aan de bron.
+# Geldt voor statische bestanden op Cloudflare; pagina's en API krijgen dezelfde set via src/server.ts.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; child-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), serial=(), hid=(), midi=(), magnetometer=(), gyroscope=(), accelerometer=(), display-capture=(), browsing-topics=(), screen-wake-lock=(self), fullscreen=(self)
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-site
+  X-Frame-Options: DENY
+  X-Permitted-Cross-Domain-Policies: none
+  Origin-Agent-Cluster: ?1
+  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload

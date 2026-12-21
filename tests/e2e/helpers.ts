@@ -7,7 +7,32 @@ export const NEP_SUPABASE = "http://127.0.0.1:54439";
  * Elke test krijgt een pagina waarop alle externe requests geblokkeerd zijn.
  * Een poging om een echte Supabase/Lovable-host te bereiken laat de test falen.
  */
-export const test = basis.extend<{ extern: string[] }>({
+export const test = basis.extend<{ extern: string[]; cspSchendingen: string[] }>({
+  // M11: elke test faalt als de browser een CSP-schending meldt (script, stijl, verbinding,
+  // frame, …). Zo bewaakt de volledige E2E-regressie dat de strikte CSP niets breekt.
+  cspSchendingen: [
+    async ({ page }, gebruik) => {
+      const schendingen: string[] = [];
+      await page.exposeFunction("__meldCsp", (s: string) => schendingen.push(s));
+      await page.addInitScript(() => {
+        document.addEventListener("securitypolicyviolation", (e) => {
+          const meld = (window as unknown as { __meldCsp?: (s: string) => void }).__meldCsp;
+          meld?.(
+            `${e.effectiveDirective} blokkeerde ${e.blockedURI || "inline"} (${e.sourceFile}:${e.lineNumber})`,
+          );
+        });
+      });
+      page.on("console", (m) => {
+        const t = m.text();
+        if (/Content Security Policy|Permissions-Policy|Permissions policy violation/i.test(t)) {
+          schendingen.push(t.slice(0, 300));
+        }
+      });
+      await gebruik(schendingen);
+      expect(schendingen, "CSP- of Permissions-Policy-schending in de browser").toEqual([]);
+    },
+    { auto: true },
+  ],
   extern: async ({ page }, gebruik) => {
     const extern: string[] = [];
     await page.route("**/*", (route) => {

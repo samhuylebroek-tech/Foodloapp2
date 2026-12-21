@@ -1,0 +1,11 @@
+# Beveiligingsprobleem gevonden in Foodlo? Dank je om het te melden.
+# Meld het vertrouwelijk via het adres hieronder; we antwoorden binnen 5 werkdagen.
+# Test nooit met gegevens van andere gebruikers en verstoor de dienst niet.
+#
+# EIGENAAR: vervang het contactadres en verleng "Expires" (maximaal 1 jaar vooruit).
+# Zie docs/foodlo/BEVEILIGING-INSTELLINGEN-EIGENAAR.md, stap "security.txt".
+Contact: mailto:security@foodloapp.com
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: nl, en, fr
+Canonical: https://app.foodloapp.com/.well-known/security.txt
+Policy: https://app.foodloapp.com/info

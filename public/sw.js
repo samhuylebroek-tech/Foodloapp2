@@ -3,6 +3,8 @@
 const CACHE = "foodlo-offline-v6";
 // Offline-scherm (ronde 3): vooraf bewaard, getoond als een pagina niet laadt en niet in de cache zit.
 const OFFLINE = "/offline.html";
+// M11: de knop "Opnieuw proberen" werkt via een eigen scriptbestand (de CSP verbiedt onclick).
+const OFFLINE_JS = "/offline.js";
 // A-056 (M6): een foto die via het deelmenu binnenkomt, blijft even op dit toestel (nooit op de
 // server) tot "Nieuw recept" ze ophaalt en wist. Zelfde namen als src/lib/capture/gedeelde-foto.ts.
 const GEDEELD = "foodlo-gedeeld-v1";
@@ -33,7 +35,14 @@ self.addEventListener("push", (e) => {
 
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
-  const doel = (e.notification.data && e.notification.data.url) || "/";
+  // M11: alleen een pad op Foodlo zelf openen, nooit een andere site.
+  let doel = (e.notification.data && e.notification.data.url) || "/";
+  try {
+    const u = new URL(doel, self.location.origin);
+    doel = u.origin === self.location.origin ? u.pathname + u.search + u.hash : "/";
+  } catch {
+    doel = "/";
+  }
   e.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((lijst) => {
       for (const c of lijst) {
@@ -48,7 +57,12 @@ self.addEventListener("install", (e) => {
   e.waitUntil(
     caches
       .open(CACHE)
-      .then((c) => c.add(new Request(OFFLINE, { cache: "reload" })))
+      .then((c) =>
+        c.addAll([
+          new Request(OFFLINE, { cache: "reload" }),
+          new Request(OFFLINE_JS, { cache: "reload" }),
+        ]),
+      )
       .catch(() => undefined),
   );
   self.skipWaiting();
