@@ -18,7 +18,13 @@ import {
   velden,
   type Platform,
 } from "@/lib/import.server";
-import { leesBeperkt, TeGrootFout, veiligeUrl, veiligOphalen } from "@/lib/veilige-url";
+import {
+  leesBeperkt,
+  leesTekstBeperkt,
+  TeGrootFout,
+  veiligeUrl,
+  veiligOphalen,
+} from "@/lib/veilige-url";
 import { DagBudget, KleineCache, Venster } from "@/lib/kostrem";
 import { leesMicrodata } from "@/lib/capture/microdata";
 import { receptZonderAi } from "@/lib/capture/link-zonder-ai";
@@ -1152,8 +1158,13 @@ export const zoekReceptenOpWeb = createServerFn({ method: "POST" })
     const paginas = await Promise.all(
       bronnen.map(async (bron) => {
         try {
-          const res = await fetch(bron, { headers: kop, signal: AbortSignal.timeout(8000) });
-          return res.ok ? await res.text() : "";
+          // M11: ook vaste zoekbronnen via de SSRF-veilige weg, met maximale grootte.
+          const { res } = await veiligOphalen(bron, { headers: kop }, { timeoutMs: 8000 });
+          if (!res.ok) {
+            await res.body?.cancel().catch(() => undefined);
+            return "";
+          }
+          return await leesTekstBeperkt(res, 3_000_000);
         } catch {
           return "";
         }

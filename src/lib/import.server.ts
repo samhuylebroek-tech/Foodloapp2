@@ -5,7 +5,13 @@
  * -> metadata/bijschrift -> pas dan AI. Elke poging wordt gelogd voor het Control Center.
  */
 
-import { leesTekstBeperkt, OnveiligeUrlFout, TeGrootFout, veiligOphalen } from "@/lib/veilige-url";
+import {
+  isPaginaType,
+  leesTekstBeperkt,
+  OnveiligeUrlFout,
+  TeGrootFout,
+  veiligOphalen,
+} from "@/lib/veilige-url";
 import { fixtureAdres } from "@/lib/capture/link-zonder-ai";
 
 /** Recepten-HTML is zelden groter dan 2 MB; 5 MB laat ruime marge. */
@@ -225,7 +231,14 @@ export async function haalPagina(url: string, agents: string[]): Promise<string>
         },
         { timeoutMs: 12_000 },
       );
-      if (res.ok) return await leesTekstBeperkt(res, MAX_PAGINA_BYTES);
+      if (res.ok) {
+        // M11: alleen webpagina's/tekst inlezen, geen video, archief of programma.
+        if (!isPaginaType(res.headers.get("content-type"))) {
+          await res.body?.cancel().catch(() => undefined);
+          throw new OnveiligeUrlFout("Deze link is geen webpagina.");
+        }
+        return await leesTekstBeperkt(res, MAX_PAGINA_BYTES);
+      }
       await res.body?.cancel().catch(() => undefined);
       laatste = `status ${res.status}`;
     } catch (e) {
