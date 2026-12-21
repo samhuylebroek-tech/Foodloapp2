@@ -620,8 +620,7 @@ function VriendenPage() {
               <p className="text-base text-destructive">Zoeken lukte even niet. Probeer opnieuw.</p>
             ) : gevonden.length === 0 ? (
               <p className="text-base text-muted-foreground">
-                Niemand gevonden. Probeer het volledige e-mailadres of de @naam, of deel een
-                uitnodigingslink.
+                Niemand gevonden. Probeer het volledige e-mailadres of de @naam, of deel een uitnodigingslink.
               </p>
             ) : (
               <div className="space-y-2">
