@@ -1,4 +1,5 @@
 import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/react-start";
+import { isNotFound, isRedirect } from "@tanstack/react-router";
 
 import { renderErrorPage } from "./lib/error-page";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
@@ -9,6 +10,7 @@ import {
   optiesVoorPad,
   vraagtHerkomstControle,
 } from "@/lib/beveiliging/herkomst";
+import { veiligeFout } from "@/lib/beveiliging/fouten";
 
 /** Extra toegestane origin: het eigen app-adres (bv. achter een proxy met een ander intern adres). */
 const extraOrigins = () => [process.env["VITE_FOODLO_APP_URL"], process.env["FOODLO_APP_URL"]];
@@ -59,7 +61,21 @@ const herkomstMiddleware = createMiddleware().server(async ({ next, request, han
   return next();
 });
 
+/**
+ * M11 werkpunt 10: een serverfunctie die faalt, stuurt nooit ruwe databank-, netwerk- of
+ * programmeerfouten naar de browser; wel een algemene boodschap met foutcode (zie fouten.ts).
+ * Eigen boodschappen voor de gebruiker, doorverwijzingen en "niet gevonden" gaan ongewijzigd door.
+ */
+const foutAfschermMiddleware = createMiddleware({ type: "function" }).server(async ({ next }) => {
+  try {
+    return await next();
+  } catch (fout) {
+    if (fout instanceof Response || isRedirect(fout) || isNotFound(fout)) throw fout;
+    throw veiligeFout(fout);
+  }
+});
+
 export const startInstance = createStart(() => ({
-  functionMiddleware: [attachSupabaseAuth, attachToestemmingen],
+  functionMiddleware: [foutAfschermMiddleware, attachSupabaseAuth, attachToestemmingen],
   requestMiddleware: [errorMiddleware, csrfMiddleware, herkomstMiddleware],
 }));

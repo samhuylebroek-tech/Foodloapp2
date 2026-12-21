@@ -4,7 +4,7 @@
  * scanner met nepcamera, service worker, Supabase-verkeer naar de nep-databank).
  * CSP-schendingen laten élke E2E-test falen (auto-fixture `cspSchendingen` in helpers.ts).
  */
-import { expect, meldAan, NEP_SUPABASE, nepDb, resetDemo, test } from "./helpers";
+import { expect, meldAan, NEP_SUPABASE, nepDb, resetDemo, storing, test } from "./helpers";
 
 const VERPLICHT = {
   "x-content-type-options": "nosniff",
@@ -179,4 +179,32 @@ test("nep-databank volgt voorstel 0038: orakels alleen over jezelf, zoeken op vo
   // Een onbestaand volledig adres: niets, en geen opsomming van "bijna"-treffers.
   const onbekend = await rpc("zoek_gebruiker", { _term: "niemand@voorbeeld.test" }, ik);
   expect(await onbekend.json()).toEqual([]);
+});
+
+test("een databankfout in een serverfunctie bereikt de browser alleen als algemene boodschap met foutcode", async ({
+  page,
+}) => {
+  await resetDemo();
+  await meldAan(page);
+  const antwoorden: string[] = [];
+  page.on("response", async (r) => {
+    if (r.url().includes("/_serverFn/")) antwoorden.push(await r.text().catch(() => ""));
+  });
+  await page.goto("/meldingen");
+  const schakelaar = page.getByRole("switch", { name: "Menu van vandaag" });
+  await expect(schakelaar).toBeVisible();
+  // De databank kent de tabel (nog) niet: PostgREST antwoordt met tabelnaam en "schema cache".
+  await storing({
+    pad: "/rest/v1/notification_preferences",
+    soort: "ontbreekt",
+    methode: "POST",
+    keer: 5,
+  });
+  await schakelaar.click();
+  await expect(page.getByText("Bewaren lukte niet")).toBeVisible();
+  await expect.poll(() => antwoorden.some((a) => a.includes("foutcode"))).toBe(true);
+  const tekst = antwoorden.join("\n");
+  expect(tekst).toMatch(/foutcode F-[0-9a-f]{12}/);
+  expect(tekst).not.toMatch(/schema cache|notification_preferences|PGRST|public\./);
+  expect(tekst).not.toMatch(/\bat\s+\S+\s+\(|node_modules|\.ts:\d+/);
 });
