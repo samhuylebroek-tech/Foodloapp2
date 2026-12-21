@@ -24,6 +24,7 @@ import {
   type HerkenContext,
   type Herkenning,
   type Opdracht,
+  vraagMetIngredient,
 } from "./opdrachten";
 
 // ---------------------------------------------------------------- typen
@@ -596,7 +597,9 @@ export function herkenVraag(zin: string, ctx: VraagContext): VraagHerkenning {
   // M9 C-10: "Wat kost mijn week?", "hoeveel geef ik deze week uit?" (niet "maak … goedkoper").
   if (weekKostVraag(tekst)) return ok({ soort: "week-kost" });
 
-  const voorkeur = voorkeurIn(tekst, w) ?? dagTijdIn(tekst, w);
+  // A-Z-test 21 dec 2026: "wat kan ik vanavond snel koken met kip?" — het ingrediënt gaat voor
+  // de tijdsvoorkeur (vroeger: Griekse salade voorgesteld, de kip genegeerd).
+  const voorkeur = voorkeurIn(tekst, w) ?? (vraagMetIngredient(tekst) ? null : dagTijdIn(tekst, w));
   if (voorkeur) return ok(voorkeur);
 
   const feedback = feedbackIn(tekst, ctx);

@@ -448,12 +448,30 @@ export function herkenOpdracht(zin: string, ctx: HerkenContext): Herkenning {
     return { ok: true, opdracht: { soort: "niet-thuis", datum: eersteDag } };
 
   // 5. Weinig tijd: "ik heb morgen 15 minuten", "morgen snel iets", "morgen weinig tijd".
+  //    Niet als er een ingrediënt gevraagd wordt ("snel koken met kip" → wat-met, A-Z-test).
   const minuten = minutenIn(tekst);
   const snel =
     /\bweinig tijd\b/.test(tekst) ||
     /\bgeen tijd\b/.test(tekst) ||
-    heeft(w, "snel", "snelle", "sneller", "vlug", "haast", "rap", "rappe");
-  if (eersteDag && (minuten !== null || snel) && !heeft(w, "goedkoper"))
+    heeft(
+      w,
+      "snel",
+      "snelle",
+      "sneller",
+      "snels",
+      "vlug",
+      "vlugs",
+      "haast",
+      "rap",
+      "rappe",
+      "raps",
+    );
+  if (
+    eersteDag &&
+    (minuten !== null || snel) &&
+    !heeft(w, "goedkoper") &&
+    !vraagMetIngredient(tekst)
+  )
     return {
       ok: true,
       opdracht: { soort: "weinig-tijd", datum: eersteDag, minuten: minuten ?? 30 },
@@ -611,4 +629,14 @@ export function omschrijf(o: Opdracht, dagNaam: (datum: string) => string): stri
     case "feedback":
       return "Je reactie op een gerecht";
   }
+}
+
+/**
+ * "Wat kan ik (vanavond snel) koken met kip?": een vraag naar gerechten met een ingrediënt.
+ * Gaat voor op een tijdsvoorkeur (A-Z-test 21 dec 2026: de kip werd genegeerd).
+ */
+export function vraagMetIngredient(tekst: string): boolean {
+  return /\b(?:wat|iets|idee|ideeen)\b.*\b(?:maken|koken|klaarmaken|eten)\b.*\bmet\s+(?!wat\b|mijn voorraad|de voorraad)[a-z]{3,}/.test(
+    tekst,
+  );
 }

@@ -602,9 +602,10 @@ function vervang(
     waarschuwingen.push(
       `Geen ${SOORT_TEKST[o.gewenst]} gerecht dat voor iedereen past; dit past wel.`,
     );
-  const uitleg = snel
-    ? `Klaar in ${keuze.minuten} min · ${redenVan(keuze, eters)}`
-    : redenVan(keuze, eters);
+  // Geen "Klaar in 15 min · Klaar in 15 min" als de reden zelf al over de tijd gaat (A-Z-test).
+  const reden = redenVan(keuze, eters);
+  const uitleg =
+    snel && !/^klaar in\b/i.test(reden) ? `Klaar in ${keuze.minuten} min · ${reden}` : reden;
   const menu: MenuVerschil[] = [
     {
       datum: o.datum,
