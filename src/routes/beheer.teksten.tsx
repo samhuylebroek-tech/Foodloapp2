@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { datumNl } from "@/lib/datum-nl";
 
 export const Route = createFileRoute("/beheer/teksten")({ component: Teksten });
 
@@ -29,11 +30,14 @@ function Teksten() {
   const teksten = useQuery({ queryKey: ["admin-teksten"], queryFn: () => tekstenFn() });
   const aankondigingen = useQuery({ queryKey: ["admin-aankondigingen"], queryFn: () => annFn() });
 
-  const [concept, setConcept] = useState<Record<string, { title: string; body: string; published: boolean }>>({});
+  const [concept, setConcept] = useState<
+    Record<string, { title: string; body: string; published: boolean }>
+  >({});
   const [nieuw, setNieuw] = useState({ title: "", body: "", level: "info" as const });
 
   const bewaar = useMutation({
-    mutationFn: (v: { key: string; title: string; body: string; published: boolean }) => tekstZetFn({ data: v }),
+    mutationFn: (v: { key: string; title: string; body: string; published: boolean }) =>
+      tekstZetFn({ data: v }),
     onSuccess: () => {
       toast.success("Tekst opgeslagen");
       qc.invalidateQueries({ queryKey: ["admin-teksten"] });
@@ -52,7 +56,10 @@ function Teksten() {
   });
 
   return (
-    <AdminShell titel="Teksten & aankondigingen" omschrijving="Pas teksten in de app aan zonder code">
+    <AdminShell
+      titel="Teksten & aankondigingen"
+      omschrijving="Pas teksten in de app aan zonder code"
+    >
       <div className="grid gap-4 xl:grid-cols-2">
         <div className="space-y-4">
           {(teksten.data ?? []).map((t: any) => {
@@ -62,13 +69,17 @@ function Teksten() {
                 <p className="text-xs uppercase tracking-wide text-slate-400">{t.key}</p>
                 <Input
                   value={c.title}
-                  onChange={(e) => setConcept((p) => ({ ...p, [t.key]: { ...c, title: e.target.value } }))}
+                  onChange={(e) =>
+                    setConcept((p) => ({ ...p, [t.key]: { ...c, title: e.target.value } }))
+                  }
                   className="mt-2 border-white/10 bg-slate-950 text-slate-100"
                 />
                 <Textarea
                   value={c.body}
                   rows={4}
-                  onChange={(e) => setConcept((p) => ({ ...p, [t.key]: { ...c, body: e.target.value } }))}
+                  onChange={(e) =>
+                    setConcept((p) => ({ ...p, [t.key]: { ...c, body: e.target.value } }))
+                  }
                   className="mt-2 border-white/10 bg-slate-950 text-slate-100"
                 />
                 <div className="mt-3 flex items-center justify-between">
@@ -76,7 +87,9 @@ function Teksten() {
                     Zichtbaar in de app
                     <Switch
                       checked={c.published}
-                      onCheckedChange={(v) => setConcept((p) => ({ ...p, [t.key]: { ...c, published: v } }))}
+                      onCheckedChange={(v) =>
+                        setConcept((p) => ({ ...p, [t.key]: { ...c, published: v } }))
+                      }
                     />
                   </label>
                   <Button size="sm" onClick={() => bewaar.mutate({ key: t.key, ...c })}>
@@ -133,7 +146,7 @@ function Teksten() {
                   <p className="text-sm font-medium">{a.title}</p>
                   <p className="text-sm text-slate-300">{a.body}</p>
                   <p className="mt-1 text-xs text-slate-500">
-                    {a.level} · {new Date(a.created_at).toLocaleDateString("nl-BE")}
+                    {a.level} · {datumNl(a.created_at)}
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-2">

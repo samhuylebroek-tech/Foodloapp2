@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { adminAi } from "@/lib/admin.functions";
 import { AdminShell, Kaart, PeriodeKiezer, type Periode } from "@/components/AdminShell";
+import { datumNl } from "@/lib/datum-nl";
 
 export const Route = createFileRoute("/beheer/ai")({ component: AiBeheer });
 
@@ -22,7 +23,6 @@ function AiBeheer() {
       omschrijving="Kwaliteit en betrouwbaarheid van de AI-functies"
       acties={<PeriodeKiezer waarde={periode} onKies={setPeriode} />}
     >
-
       {isLoading || !data ? (
         <p className="text-slate-400">Laden…</p>
       ) : (
@@ -37,7 +37,9 @@ function AiBeheer() {
                 </p>
               </Kaart>
             ))}
-            {data.samenvatting.length === 0 ? <p className="text-slate-400">Nog geen AI-gebruik gemeten.</p> : null}
+            {data.samenvatting.length === 0 ? (
+              <p className="text-slate-400">Nog geen AI-gebruik gemeten.</p>
+            ) : null}
           </div>
 
           <Kaart>
@@ -60,7 +62,7 @@ function AiBeheer() {
                       {r.stappen}
                       {r.verdacht ? " · nakijken" : ""}
                     </td>
-                    <td className="text-slate-400">{new Date(r.created_at).toLocaleDateString("nl-BE")}</td>
+                    <td className="text-slate-400">{datumNl(r.created_at)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -76,7 +78,7 @@ function AiBeheer() {
                     {e.kind} · {e.ok ? "ok" : e.error}
                   </span>
                   <span className="shrink-0 text-slate-500">
-                    {e.duration_ms} ms · {new Date(e.created_at).toLocaleString("nl-BE")}
+                    {e.duration_ms} ms · {datumNl(e.created_at, true)}
                   </span>
                 </li>
               ))}

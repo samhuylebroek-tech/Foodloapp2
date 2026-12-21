@@ -8,6 +8,7 @@ import { AdminShell, Kaart } from "@/components/AdminShell";
 import { useAdmin } from "@/hooks/useAdmin";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { datumNl } from "@/lib/datum-nl";
 
 export const Route = createFileRoute("/beheer/support")({ component: Support });
 
@@ -39,7 +40,12 @@ function Support() {
     <AdminShell titel="Support" omschrijving="Vragen en meldingen van gebruikers">
       <div className="mb-4 flex flex-wrap gap-2">
         {STATUSSEN.map((s) => (
-          <Button key={s} size="sm" variant={status === s ? "default" : "secondary"} onClick={() => setStatus(s)}>
+          <Button
+            key={s}
+            size="sm"
+            variant={status === s ? "default" : "secondary"}
+            onClick={() => setStatus(s)}
+          >
             {s}
           </Button>
         ))}
@@ -60,7 +66,7 @@ function Support() {
                   </p>
                   <p className="mt-1 whitespace-pre-wrap text-sm text-slate-300">{t.message}</p>
                   <p className="mt-1 text-xs text-slate-500">
-                    {t.page ?? "—"} · {new Date(t.created_at).toLocaleString("nl-BE")}
+                    {t.page ?? "—"} · {datumNl(t.created_at, true)}
                     {t.rating ? ` · ${t.rating}/5` : ""}
                   </p>
                 </div>
@@ -81,7 +87,11 @@ function Support() {
                       size="sm"
                       variant="secondary"
                       onClick={() =>
-                        update.mutate({ id: t.id, status: s, admin_note: notities[t.id] ?? t.admin_note ?? "" })
+                        update.mutate({
+                          id: t.id,
+                          status: s,
+                          admin_note: notities[t.id] ?? t.admin_note ?? "",
+                        })
                       }
                     >
                       {s}

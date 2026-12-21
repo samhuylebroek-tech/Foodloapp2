@@ -13,6 +13,7 @@ import { AdminShell, Kaart, Kpi } from "@/components/AdminShell";
 import { useAdmin } from "@/hooks/useAdmin";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { datumNl } from "@/lib/datum-nl";
 
 export const Route = createFileRoute("/beheer/credits")({ component: CreditsBeheer });
 
@@ -24,8 +25,12 @@ function CreditsBeheer() {
   const { data, isLoading } = useQuery({ queryKey: ["admin-credits"], queryFn: () => lezen() });
 
   const zet = useMutation({
-    mutationFn: (v: { feature: string; credit_cost?: number; enabled?: boolean; max_per_dag?: number }) =>
-      zetten({ data: v }),
+    mutationFn: (v: {
+      feature: string;
+      credit_cost?: number;
+      enabled?: boolean;
+      max_per_dag?: number;
+    }) => zetten({ data: v }),
     onSuccess: () => {
       toast.success("Opgeslagen");
       qc.invalidateQueries({ queryKey: ["admin-credits"] });
@@ -34,16 +39,35 @@ function CreditsBeheer() {
   });
 
   return (
-    <AdminShell titel="Credits & kosten" omschrijving="Verbruik, kosten per functie en hergebruik van resultaten">
+    <AdminShell
+      titel="Credits & kosten"
+      omschrijving="Verbruik, kosten per functie en hergebruik van resultaten"
+    >
       {isLoading || !data ? (
         <p className="text-slate-400">Laden…</p>
       ) : (
         <div className="space-y-4">
           <div className="grid gap-4 md:grid-cols-4">
-            <Kpi label="Saldo alle gebruikers" waarde={data.saldoTotaal} extra={`${data.gebruikers} gebruikers`} />
-            <Kpi label="Verbruikt (totaal)" waarde={data.verbruikt} extra={`${data.verbruiktPerGebruiker} per gebruiker`} />
-            <Kpi label="AI-verzoeken (30 d)" waarde={data.aiVerzoeken} extra={`${data.teruggestort} teruggestort`} />
-            <Kpi label="Uit de cache" waarde={`${data.cachePercentage}%`} extra={`${data.cacheTreffers} keer gratis`} />
+            <Kpi
+              label="Saldo alle gebruikers"
+              waarde={data.saldoTotaal}
+              extra={`${data.gebruikers} gebruikers`}
+            />
+            <Kpi
+              label="Verbruikt (totaal)"
+              waarde={data.verbruikt}
+              extra={`${data.verbruiktPerGebruiker} per gebruiker`}
+            />
+            <Kpi
+              label="AI-verzoeken (30 d)"
+              waarde={data.aiVerzoeken}
+              extra={`${data.teruggestort} teruggestort`}
+            />
+            <Kpi
+              label="Uit de cache"
+              waarde={`${data.cachePercentage}%`}
+              extra={`${data.cacheTreffers} keer gratis`}
+            />
           </div>
 
           <Kaart>
@@ -103,7 +127,9 @@ function CreditsBeheer() {
                         />
                       </td>
                       <td className="text-slate-400">
-                        {stat ? `${stat.aantal} × · ${stat.credits} credits · ${stat.cache} uit cache` : "—"}
+                        {stat
+                          ? `${stat.aantal} × · ${stat.credits} credits · ${stat.cache} uit cache`
+                          : "—"}
                       </td>
                     </tr>
                   );
@@ -115,7 +141,9 @@ function CreditsBeheer() {
           <Aanvragen magBeheren={mag("users.manage")} />
 
           <Kaart>
-            <p className="mb-3 text-sm font-medium">Creditpakketten (verkoop staat uit tot betalingen actief zijn)</p>
+            <p className="mb-3 text-sm font-medium">
+              Creditpakketten (verkoop staat uit tot betalingen actief zijn)
+            </p>
             <ul className="space-y-1 text-sm text-slate-300">
               {(data.pakketten as any[]).map((p) => (
                 <li key={p.id} className="flex justify-between border-b border-white/5 py-1">
@@ -141,7 +169,8 @@ function Aanvragen({ magBeheren }: { magBeheren: boolean }) {
   const [bedrag, setBedrag] = useState<Record<string, number>>({});
 
   const behandel = useMutation({
-    mutationFn: (v: { id: string; toekennen: number; afwijzen: boolean }) => afhandelen({ data: { ...v, note: "" } }),
+    mutationFn: (v: { id: string; toekennen: number; afwijzen: boolean }) =>
+      afhandelen({ data: { ...v, note: "" } }),
     onSuccess: () => {
       toast.success("Afgehandeld");
       qc.invalidateQueries({ queryKey: ["admin-credit-aanvragen"] });
@@ -164,8 +193,12 @@ function Aanvragen({ magBeheren }: { magBeheren: boolean }) {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-medium">{a.naam}</span>
                 <span className="text-xs text-slate-400">
-                  saldo {a.saldo} · {new Date(a.created_at).toLocaleDateString("nl-BE")} ·{" "}
-                  {a.status === "open" ? "open" : a.status === "toegekend" ? `+${a.toegekend}` : "afgewezen"}
+                  saldo {a.saldo} · {datumNl(a.created_at)} ·{" "}
+                  {a.status === "open"
+                    ? "open"
+                    : a.status === "toegekend"
+                      ? `+${a.toegekend}`
+                      : "afgewezen"}
                 </span>
               </div>
               {a.bericht ? <p className="mt-1 text-slate-300">{a.bericht}</p> : null}
@@ -183,7 +216,9 @@ function Aanvragen({ magBeheren }: { magBeheren: boolean }) {
                   <button
                     type="button"
                     disabled={behandel.isPending}
-                    onClick={() => behandel.mutate({ id: a.id, toekennen: bedrag[a.id] ?? 50, afwijzen: false })}
+                    onClick={() =>
+                      behandel.mutate({ id: a.id, toekennen: bedrag[a.id] ?? 50, afwijzen: false })
+                    }
                     className="h-8 rounded-md bg-emerald-600 px-3 text-xs font-medium text-white disabled:opacity-60"
                   >
                     Credits geven

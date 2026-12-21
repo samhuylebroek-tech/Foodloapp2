@@ -7,6 +7,7 @@ import { auditOmschrijving, rolNaam } from "@/lib/bcc";
 import { AdminShell, Kaart } from "@/components/AdminShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { datumNl } from "@/lib/datum-nl";
 
 export const Route = createFileRoute("/beheer/logboek")({ component: Logboek });
 
@@ -53,7 +54,7 @@ function Logboek() {
                 {(data?.rijen ?? []).map((r: any) => (
                   <tr key={r.id} className="border-t border-white/5 align-top">
                     <td className="py-2 whitespace-nowrap text-slate-400">
-                      {new Date(r.created_at).toLocaleString("nl-BE")}
+                      {datumNl(r.created_at, true)}
                     </td>
                     {/* BUG-182: de server geeft `naam` en `entity_type`; die bleven leeg. */}
                     <td>{r.naam ?? r.actor_naam}</td>
@@ -78,7 +79,12 @@ function Logboek() {
         <div className="mt-3 flex items-center justify-between text-xs text-slate-400">
           <span>{data?.totaal ?? 0} regels</span>
           <div className="flex gap-2">
-            <Button size="sm" variant="secondary" disabled={pagina === 0} onClick={() => setPagina((p) => p - 1)}>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={pagina === 0}
+              onClick={() => setPagina((p) => p - 1)}
+            >
               Vorige
             </Button>
             <Button

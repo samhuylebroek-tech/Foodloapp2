@@ -7,6 +7,7 @@ import { adminLoyalty, adminLoyaltyWinkel } from "@/lib/admin.functions";
 import { AdminShell, Kaart, Kpi } from "@/components/AdminShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { datumNl } from "@/lib/datum-nl";
 
 export const Route = createFileRoute("/beheer/kaarten")({ component: LoyaltyBeheer });
 
@@ -130,7 +131,12 @@ function LoyaltyBeheer() {
                 />
                 <Button
                   onClick={() => {
-                    bewaar.mutate({ ...nieuw, standaard_formaat: "CODE128", actief: true, volgorde: 100 });
+                    bewaar.mutate({
+                      ...nieuw,
+                      standaard_formaat: "CODE128",
+                      actief: true,
+                      volgorde: 100,
+                    });
                     setNieuw({ slug: "", naam: "", kleur: "#475569" });
                   }}
                 >
@@ -173,7 +179,7 @@ function LoyaltyBeheer() {
                       <span className={s.ok ? "text-emerald-300" : "text-red-300"}>
                         {s.ok ? "gelukt" : "afgebroken"} · {s.methode} · {s.formaat ?? "—"}
                       </span>
-                      <span className="text-slate-500">{new Date(s.created_at).toLocaleString("nl-BE")}</span>
+                      <span className="text-slate-500">{datumNl(s.created_at, true)}</span>
                     </li>
                   ))}
                 </ul>
@@ -189,7 +195,7 @@ function LoyaltyBeheer() {
                       {k.winkel} · {k.gemaskeerd} · {k.formaat}
                       {k.gedeeld ? " · gedeeld" : ""}
                     </span>
-                    <span className="text-slate-500">{new Date(k.created_at).toLocaleDateString("nl-BE")}</span>
+                    <span className="text-slate-500">{datumNl(k.created_at)}</span>
                   </li>
                 ))}
               </ul>
