@@ -627,7 +627,7 @@ function ReceptPage() {
           <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-secondary text-primary">
             <Lock className="size-8" aria-hidden />
           </span>
-          <h1 className="text-sectietitel">Dit recept is voor abonnees van {m.naam}</h1>
+          <h2 className="text-sectietitel">Dit recept is voor abonnees van {m.naam}</h2>
           <p className="mx-auto max-w-prose text-base text-muted-foreground">
             {m.naam} deelt dit recept alleen met abonnees. In testmodus kan je abonneren zonder dat
             er iets aangerekend wordt.
@@ -665,7 +665,7 @@ function ReceptPage() {
     return (
       <AppShell title="Recept">
         <div className="rounded-2xl border border-border bg-card p-6 text-center">
-          <h1 className="text-lg font-semibold">Dit recept is niet beschikbaar</h1>
+          <h2 className="text-lg font-semibold">Dit recept is niet beschikbaar</h2>
           <p className="mt-2 text-base text-muted-foreground">
             Het bestaat niet meer, of het is niet met jou gedeeld.
           </p>
