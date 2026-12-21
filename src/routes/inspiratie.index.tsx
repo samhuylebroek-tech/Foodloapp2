@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Search, SlidersHorizontal, Shuffle, Clock3, X, Plus, TriangleAlert } from "lucide-react";
+import { Search, SlidersHorizontal, Shuffle, Clock3, X, Plus } from "lucide-react";
 import { Sprout } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
@@ -20,11 +20,13 @@ import {
   haalInspiratieLijst,
   filterInspiratie,
   inspiratieCategorieen,
-  LEGE_FILTERS, EETSTIJLEN,
+  LEGE_FILTERS,
+  EETSTIJLEN,
   type InspiratieFilters,
   type InspiratieRecept,
 } from "@/lib/inspiratie";
 import { RecipePhoto } from "@/components/RecipePhoto";
+import { AllergieLabel } from "@/components/AllergieLabel";
 import { themas as maakThemas, type Thema } from "@/lib/themas";
 import { ThemaRij } from "@/components/ontdek/ThemaRij";
 import { MakersRij } from "@/components/makers/MakersRij";
@@ -90,21 +92,6 @@ function ReceptFoto({
   );
 }
 
-/** Kort label op een kaartje: mogelijk allergeen, of niet te controleren (geen ingrediënten). */
-function AllergieLabel({ oordeel }: { oordeel: AllergieOordeel | null }) {
-  if (!oordeel || (oordeel.status !== "allergeen" && oordeel.status !== "onbekend")) return null;
-  const tekst =
-    oordeel.status === "allergeen"
-      ? `Mogelijk ${oordeel.treffers.map((t) => t.naam.toLowerCase()).join(", ")}`
-      : "Niet gecontroleerd op allergieën";
-  return (
-    <p className="flex items-start gap-1 text-[0.9rem] font-semibold text-[oklch(0.42_0.1_55)] dark:text-[oklch(0.85_0.09_75)]">
-      <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-      <span className="min-w-0 [overflow-wrap:anywhere]">{tekst}</span>
-    </p>
-  );
-}
-
 function InspiratiePage() {
   const navigate = useNavigate();
   const { zoek: startZoek } = Route.useSearch();
@@ -114,7 +101,11 @@ function InspiratiePage() {
   }));
   const [filterOpen, setFilterOpen] = useState(false);
 
-  const { data: alleRecepten = [], isLoading, isError } = useQuery({
+  const {
+    data: alleRecepten = [],
+    isLoading,
+    isError,
+  } = useQuery({
     queryKey: ["inspiratie"],
     queryFn: haalInspiratieLijst,
     staleTime: 5 * 60 * 1000,
@@ -141,7 +132,9 @@ function InspiratiePage() {
     if (!eigenRecepten.length) return alleRecepten;
     const eigenTitels = new Set(eigenRecepten.map((r) => normaliseerTekst(r.title)));
     const gekoppeldeIdeeen = new Set(eigenRecepten.map((r) => r.inspiration_id).filter(Boolean));
-    return alleRecepten.filter((r) => !gekoppeldeIdeeen.has(r.id) && !eigenTitels.has(normaliseerTekst(r.title)));
+    return alleRecepten.filter(
+      (r) => !gekoppeldeIdeeen.has(r.id) && !eigenTitels.has(normaliseerTekst(r.title)),
+    );
   }, [alleRecepten, eigenRecepten]);
 
   const categorieen = useMemo(() => inspiratieCategorieen(recepten), [recepten]);
@@ -153,9 +146,7 @@ function InspiratiePage() {
   const maand = new Date().getMonth();
 
   const actieveFilters =
-    (filters.categorie ? 1 : 0) +
-    (filters.maxTijd !== null ? 1 : 0) +
-    (filters.eetstijl ? 1 : 0);
+    (filters.categorie ? 1 : 0) + (filters.maxTijd !== null ? 1 : 0) + (filters.eetstijl ? 1 : 0);
 
   // Allergieën en dieet (alleen op dit toestel): dezelfde harde regel als Vandaag en Week.
   const { user } = useAuth();
@@ -185,7 +176,9 @@ function InspiratiePage() {
     ingredienten: namenPerIdee?.get(r.id) ?? [],
   });
   const oordeelVan = (r: InspiratieRecept): AllergieOordeel | null =>
-    kennis.allergieen.length && namenKlaar ? allergieOordeel(gerechtVan(r), kennis.allergieen) : null;
+    kennis.allergieen.length && namenKlaar
+      ? allergieOordeel(gerechtVan(r), kennis.allergieen)
+      : null;
   // Verras mij stelt iets voor: dat mag pas als de controle kan gebeuren.
   const verrasKlaar = !beperkt || namenKlaar;
   const verrasbaar = useMemo(
@@ -219,10 +212,7 @@ function InspiratiePage() {
   }
 
   return (
-    <AppShell
-      title="Ontdek"
-      ondertitel="Ideeën om te koken"
-    >
+    <AppShell title="Ontdek" ondertitel="Ideeën om te koken">
       <div className="space-y-4">
         <div className="relative">
           <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
@@ -380,7 +370,11 @@ function InspiratiePage() {
         <DialogContent className="max-w-sm p-0 overflow-hidden">
           {verrassing ? (
             <div>
-              <ReceptFoto pad={verrassing.image_url} titel={verrassing.title} soort={verrassing.category} />
+              <ReceptFoto
+                pad={verrassing.image_url}
+                titel={verrassing.title}
+                soort={verrassing.category}
+              />
               <div className="space-y-4 p-5">
                 <DialogHeader className="text-left">
                   <DialogTitle className="text-xl leading-snug">{verrassing.title}</DialogTitle>
@@ -407,7 +401,11 @@ function InspiratiePage() {
                   <Button variant="outline" className="h-14 text-base" onClick={kiesVerrassing}>
                     <Shuffle className="size-4" /> Nog een suggestie
                   </Button>
-                  <Button variant="ghost" className="h-12 text-base" onClick={() => setVerrassing(null)}>
+                  <Button
+                    variant="ghost"
+                    className="h-12 text-base"
+                    onClick={() => setVerrassing(null)}
+                  >
                     Sluiten
                   </Button>
                 </div>
@@ -430,7 +428,9 @@ function InspiratiePage() {
                   <Button
                     key={c}
                     variant={filters.categorie === c ? "default" : "outline"}
-                    onClick={() => setFilters((f) => ({ ...f, categorie: f.categorie === c ? "" : c }))}
+                    onClick={() =>
+                      setFilters((f) => ({ ...f, categorie: f.categorie === c ? "" : c }))
+                    }
                     aria-pressed={filters.categorie === c}
                     className="h-12 px-4 text-base"
                   >
@@ -446,7 +446,9 @@ function InspiratiePage() {
                   <Button
                     key={min}
                     variant={filters.maxTijd === min ? "default" : "outline"}
-                    onClick={() => setFilters((f) => ({ ...f, maxTijd: f.maxTijd === min ? null : min }))}
+                    onClick={() =>
+                      setFilters((f) => ({ ...f, maxTijd: f.maxTijd === min ? null : min }))
+                    }
                     aria-pressed={filters.maxTijd === min}
                     className="h-12 px-4 text-base"
                   >
@@ -462,7 +464,12 @@ function InspiratiePage() {
                   <Button
                     key={e.waarde}
                     variant={filters.eetstijl === e.waarde ? "default" : "outline"}
-                    onClick={() => setFilters((f) => ({ ...f, eetstijl: f.eetstijl === e.waarde ? "" : e.waarde }))}
+                    onClick={() =>
+                      setFilters((f) => ({
+                        ...f,
+                        eetstijl: f.eetstijl === e.waarde ? "" : e.waarde,
+                      }))
+                    }
                     aria-pressed={filters.eetstijl === e.waarde}
                     className="h-12 px-4 text-base"
                   >
