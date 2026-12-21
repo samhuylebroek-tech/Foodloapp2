@@ -546,7 +546,8 @@ function GezinPage() {
                     </p>
                   ) : gevonden.length === 0 ? (
                     <p role="status" className="text-base text-muted-foreground">
-                      Niemand gevonden. Deel anders de link of QR-code hieronder.
+                      Niemand gevonden. Probeer het volledige e-mailadres of de @naam, of deel de
+                      link of QR-code hieronder.
                     </p>
                   ) : (
                     <ul className="space-y-2">

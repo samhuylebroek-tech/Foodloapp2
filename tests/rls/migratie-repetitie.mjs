@@ -17,7 +17,7 @@
  *   staging-aanbevolen 0009, 0010, 0026, 0027, 0028    (0026/0028: nog geen akkoord)
  *   volledig          0008 … laatste                   (alles wat sinds de marathon voorgesteld is)
  *   alle-voorstellen  0002, 0004, 0006, 0007, 0008 … laatste (ook de oudere voorstellen)
- *   volledige-reeks   0001, 0002, 0003, 0003b, 0004, 0006 … laatste (M10-E: alles in volgorde, incl. 0036)
+ *   volledige-reeks   0001, 0002, 0003, 0003b, 0004, 0006 … laatste (M10-E: alles in volgorde, incl. 0036; M11: 0037, 0038)
  *
  *   PGLITE_DIR=<map> node tests/rls/migratie-repetitie.mjs [--bundel staging-go] [--snel]
  * --snel slaat stap 5 over. Exitcode 0 = alles zoals verwacht; 1 = afwijking; 2 = opbouw mislukt.

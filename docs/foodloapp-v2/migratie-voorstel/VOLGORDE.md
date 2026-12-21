@@ -8,7 +8,7 @@
 ## Bewijs (10 dec 2026, branch `claude/sleepy-euler-eghoc3`)
 | Wat | Commando | Uitkomst |
 |---|---|---|
-| Hele reeks 0001 … 0036 heen, alle downs omgekeerd, opnieuw heen; schema- en gegevensvergelijking; RLS-tests op de eindstand | `PGLITE_DIR=<map> node tests/rls/migratie-repetitie.mjs --bundel volledige-reeks` | exit 0 |
+| Hele reeks 0001 … 0038 heen, alle downs omgekeerd, opnieuw heen; schema- en gegevensvergelijking; RLS-tests op de eindstand | `PGLITE_DIR=<map> node tests/rls/migratie-repetitie.mjs --bundel volledige-reeks` | exit 0 |
 | Zelfde reeks via het staging-script tegen een **nep**-Management API (droog, weigeringen, echte run, tweede run stopt) | `PGLITE_DIR=<map> node tests/staging/staging-migratie.mjs` | exit 0 |
 | Alle RLS-/voorstel-tests samen | `PGLITE_DIR=<map> node tests/rls/alles.mjs` | exit 0 |
 | Live schema vergelijken met de repo (tool, getest met PGlite-dumps) | `node scripts/staging/schema-vergelijk.mjs --dump <bestand>` | zie `SCHEMA-VERGELIJKEN.md` |
@@ -70,6 +70,8 @@ eigenaar; **H (GO staging)** = eigenaar gaf op 2 dec 2026 GO voor staging alleen
 | 0034 | wie kookt | 0010 | ja | laag | keuze kok weg | H |
 | 0035 | populair | 0008, 0033 | functie | laag | functie weg, likes blijven | H |
 | 0036 | winkelkoppeling (store_id, kleur) | **0001 én 0029** | nee | laag | koppelingen weg; winkels en sjablonen blijven | H |
+| 0037 | gedeelde rem (`rem_tellers`, `rem_neem`) — M11 | repo | nee (alleen service_role) | laag | tabel + functies weg; app valt terug op geheugenrem | H |
+| 0038 | orakels dicht (BUG-266), `zoek_gebruiker` alleen volledig e-mail of @naam — M11 | **0032 én 0037** | functies | middel (zoeken op naam valt weg = beslissing) | omhullingen weg, originelen terug naar public, `zoek_gebruiker` = tekst 0032 | H |
 
 Bewuste resten na alle downs (in de `.down`-bestanden uitgelegd, in de test als uitzondering benoemd):
 enumwaarde `admin_role.finance` (0002), ingetrokken schrijfrechten op `admin_audit_log` (0022), buckets

@@ -4,7 +4,7 @@
  * scanner met nepcamera, service worker, Supabase-verkeer naar de nep-databank).
  * CSP-schendingen laten élke E2E-test falen (auto-fixture `cspSchendingen` in helpers.ts).
  */
-import { expect, meldAan, resetDemo, test } from "./helpers";
+import { expect, meldAan, NEP_SUPABASE, nepDb, resetDemo, test } from "./helpers";
 
 const VERPLICHT = {
   "x-content-type-options": "nosniff",
@@ -142,4 +142,41 @@ test("de app werkt met de strikte CSP: aanmelden, recept, kookstand, service wor
     )
     .toBeGreaterThan(0);
   void extern;
+});
+
+test("nep-databank volgt voorstel 0038: orakels alleen over jezelf, zoeken op volledig e-mailadres", async ({
+  request,
+}) => {
+  await resetDemo();
+  const db = await nepDb();
+  const ik = "11111111-1111-4111-8111-111111111111";
+  const ander = (db["profiles"] ?? []).find((p) => p["id"] !== ik)?.["id"] as string | undefined;
+  expect(ander, "de demo heeft een tweede profiel").toBeTruthy();
+  const token = (sub: string) =>
+    `x.${Buffer.from(JSON.stringify({ sub, role: "authenticated" })).toString("base64url")}.y`;
+  const rpc = (naam: string, body: unknown, sub?: string) =>
+    request.post(`${NEP_SUPABASE}/rest/v1/rpc/${naam}`, {
+      data: body,
+      headers: sub ? { authorization: `Bearer ${token(sub)}` } : {},
+    });
+  const groep = (db["groups"] ?? [])[0]?.["id"] ?? "00000000-0000-4000-8000-000000000000";
+  // Over iemand anders: altijd onwaar/NULL, wat de echte uitkomst ook is.
+  for (const [naam, body] of [
+    ["in_groep", { _user: ander, _group: groep }],
+    ["samen_in_groep", { _a: ander, _b: "22222222-2222-4222-8222-222222222222" }],
+    ["is_admin", { _user_id: ander }],
+    ["campagne_partner", { _campagne: groep }],
+  ] as const) {
+    const r = await rpc(naam, body, ik);
+    expect(r.status(), naam).toBe(200);
+    expect(["", "null", "false"], naam).toContain((await r.text()).trim());
+  }
+  // Zonder aanmelding: geweigerd.
+  expect((await rpc("in_groep", { _user: ander, _group: groep })).status()).toBe(401);
+  // zoek_gebruiker: een volledig e-mailadres van jezelf geeft niets (nooit jezelf).
+  const zelf = await rpc("zoek_gebruiker", { _term: "marie@example.com" }, ik);
+  expect(await zelf.json()).toEqual([]);
+  // Een onbestaand volledig adres: niets, en geen opsomming van "bijna"-treffers.
+  const onbekend = await rpc("zoek_gebruiker", { _term: "niemand@voorbeeld.test" }, ik);
+  expect(await onbekend.json()).toEqual([]);
 });

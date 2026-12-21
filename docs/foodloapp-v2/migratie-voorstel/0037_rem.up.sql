@@ -9,7 +9,8 @@
 --
 -- Wat er komt:
 --   - tabel public.rem_tellers (sleutel, venster_start, aantal): vast tijdvenster per sleutel.
---     De sleutel is "soort:sha256(...)": nooit een IP-adres of e-mailadres in klare tekst.
+--     De sleutel is "soort:HMAC-SHA-256(servergeheim, ...)": nooit een IP-adres of e-mailadres in
+--     klare tekst, en zonder het geheim niet terug te rekenen.
 --     RLS aan, GEEN enkele policy: anon en authenticated lezen of schrijven er niets.
 --   - functie public.rem_neem(p_sleutel, p_max, p_venster_sec) → boolean: telt +1 en zegt of het
 --     nog binnen de grens is. Atomair (INSERT … ON CONFLICT … RETURNING), dus ook bij gelijktijdige
@@ -81,6 +82,6 @@ GRANT EXECUTE ON FUNCTION public.rem_neem(text, integer, integer) TO service_rol
 GRANT EXECUTE ON FUNCTION public.rem_opruimen() TO service_role;
 
 COMMENT ON TABLE public.rem_tellers IS
-  'M11: gedeelde rem (rate limiting). Sleutels zijn gehasht; alleen de server (service_role).';
+  'M11: gedeelde rem (rate limiting). Sleutels zijn HMAC-gehasht; alleen de server (service_role).';
 
 COMMIT;

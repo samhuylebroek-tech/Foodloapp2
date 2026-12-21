@@ -254,6 +254,12 @@ const gevallen = [
     "voorstel 0037 (M11): gedeelde rem — anon/authenticated kunnen tabel en functie niet aanraken, telling per venster, ongeldige invoer geweigerd, opruimen, heen+terug+heen",
   ],
   [
+    "orakels-0038.mjs",
+    null,
+    0,
+    "voorstel 0038 (M11, BUG-266): orakels geven buitenstaanders onwaar/NULL, over jezelf/beheerder/server exact hetzelfde, zichtbaarheid van 8 rollen in 20 tabellen identiek, zoek_gebruiker alleen volledig e-mail of @naam met rem, definities exact terug, heen+terug+heen",
+  ],
+  [
     "likes-0033.mjs",
     null,
     0,

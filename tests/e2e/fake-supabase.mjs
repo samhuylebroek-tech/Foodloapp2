@@ -614,12 +614,25 @@ const server = http.createServer((req, res) => {
       // (M10-A, BUG-264); niet in supabase/migrations. Dit is een eenvoudige nabootsing van dat
       // contract (zelfde foutteksten en terugkeerwaarde), zodat schermen en servercode testbaar zijn.
       if (naam === "zoek_gebruiker") {
-        const term = String(body?._term ?? "")
+        const ruw = String(body?._term ?? "")
           .trim()
-          .replace(/^@/, "")
           .toLowerCase();
-        if (term.length < 2) return stuur(res, 200, []);
+        const term = ruw.replace(/^@/, "");
+        if (term.length < 2 || ruw.length > 100) return stuur(res, 200, []);
         const ik = claims(auth)?.sub ?? TEST_USER.id;
+        // Exact e-mailadres (live contract én voorstel 0038): precies die ene persoon.
+        if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(ruw)) {
+          const acc =
+            ruw === TEST_USER.email
+              ? { id: TEST_USER.id }
+              : db.t("__accounts").find((a) => a.email === ruw);
+          const pr = acc && acc.id !== ik ? db.t("profiles").find((x) => x.id === acc.id) : null;
+          return stuur(
+            res,
+            200,
+            pr ? [{ id: pr.id, display_name: pr.display_name, handle: pr.handle ?? null }] : [],
+          );
+        }
         return stuur(
           res,
           200,
@@ -867,6 +880,40 @@ const server = http.createServer((req, res) => {
       }
       // Voorstel 0025: public.mijn_aanmeldingen / public.meld_aanmelding_af — je eigen sessies
       // (auth.sessions) zien en er één afmelden. Nooit die van een ander.
+      // M11 — voorstel 0038 (BUG-266): de orakels antwoorden een app-gebruiker alleen over zichzelf.
+      // De app roept ze nooit rechtstreeks aan; een rechtstreekse oproep krijgt "onwaar" (of NULL).
+      const ORAKELS_0038 = {
+        in_groep: ["_user"],
+        samen_in_groep: ["_a", "_b"],
+        groep_recht: ["_owner", "_viewer"],
+        has_share: ["_owner", "_viewer"],
+        is_actieve_gebruiker: ["_user"],
+        is_admin: ["_user_id"],
+        has_admin_role: ["_user_id"],
+        is_gezinslijst: [],
+        campagne_is_concept: [],
+        campagne_loopt: [],
+        campagne_partner: [],
+      };
+      if (Object.hasOwn(ORAKELS_0038, naam)) {
+        if (!claims(auth)?.sub)
+          return stuur(res, 401, { code: "42501", message: "permission denied" });
+        const ik = claims(auth).sub;
+        const overMij = ORAKELS_0038[naam].some((k) => body?.[k] === ik);
+        if (!overMij) return stuur(res, 200, naam === "campagne_partner" ? null : false);
+        if (naam === "is_admin" || naam === "has_admin_role") return stuur(res, 200, false);
+        if (naam === "in_groep")
+          return stuur(
+            res,
+            200,
+            db
+              .t("group_members")
+              .some(
+                (m) => m.group_id === body?._group && m.user_id === ik && m.status === "actief",
+              ) || db.t("groups").some((g) => g.id === body?._group && g.owner_id === ik),
+          );
+        return stuur(res, 200, false);
+      }
       // M11 — gedeelde rem (voorstel 0037_rem): alleen de service-rol, vast venster per sleutel.
       if (naam === "rem_neem") {
         if (req.headers["apikey"] !== NEP_BEHEERSLEUTEL)
