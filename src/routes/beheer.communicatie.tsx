@@ -14,9 +14,12 @@ import { AdminShell, Kaart } from "@/components/AdminShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { datumNl } from "@/lib/datum-nl";
 
 export const Route = createFileRoute("/beheer/communicatie")({
-  validateSearch: (s: Record<string, unknown>) => ({ gebruiker: typeof s["gebruiker"] === "string" ? s["gebruiker"] : "" }),
+  validateSearch: (s: Record<string, unknown>) => ({
+    gebruiker: typeof s["gebruiker"] === "string" ? s["gebruiker"] : "",
+  }),
   component: Communicatie,
 });
 
@@ -25,7 +28,9 @@ type Doelgroep = "gebruiker" | "groep" | "segment" | "iedereen";
 function Communicatie() {
   const zoekParam = useSearch({ from: "/beheer/communicatie" });
   const qc = useQueryClient();
-  const [doelgroep, setDoelgroep] = useState<Doelgroep>(zoekParam.gebruiker ? "gebruiker" : "iedereen");
+  const [doelgroep, setDoelgroep] = useState<Doelgroep>(
+    zoekParam.gebruiker ? "gebruiker" : "iedereen",
+  );
   const [doelId, setDoelId] = useState(zoekParam.gebruiker);
   const [segment, setSegment] = useState("inactief");
   const [onderwerp, setOnderwerp] = useState("");
@@ -96,7 +101,10 @@ function Communicatie() {
   const mailKlaar = geschiedenis.data?.mailAanbieder && geschiedenis.data.mailAanbieder !== "geen";
 
   return (
-    <AdminShell titel="Communicatie" omschrijving="Bericht één persoon, een gezin of een hele groep gebruikers">
+    <AdminShell
+      titel="Communicatie"
+      omschrijving="Bericht één persoon, een gezin of een hele groep gebruikers"
+    >
       <div className="grid gap-4 xl:grid-cols-[1fr_420px]">
         <Kaart>
           <div className="space-y-4">
@@ -117,7 +125,9 @@ function Communicatie() {
                     onClick={() => setDoelgroep(w)}
                     aria-pressed={doelgroep === w}
                     className={`rounded-full px-3 py-1.5 text-sm ${
-                      doelgroep === w ? "bg-emerald-500/20 text-emerald-300" : "border border-white/10 text-slate-300"
+                      doelgroep === w
+                        ? "bg-emerald-500/20 text-emerald-300"
+                        : "border border-white/10 text-slate-300"
                     }`}
                   >
                     {l}
@@ -141,7 +151,9 @@ function Communicatie() {
                       onClick={() => setDoelId(p.id)}
                       aria-pressed={doelId === p.id}
                       className={`block w-full rounded-md px-3 py-2 text-left text-sm ${
-                        doelId === p.id ? "bg-emerald-500/20 text-emerald-300" : "text-slate-300 hover:bg-white/5"
+                        doelId === p.id
+                          ? "bg-emerald-500/20 text-emerald-300"
+                          : "text-slate-300 hover:bg-white/5"
                       }`}
                     >
                       {p.naam}
@@ -185,7 +197,9 @@ function Communicatie() {
                   onClick={() => setKanaal("in_app")}
                   aria-pressed={kanaal === "in_app"}
                   className={`rounded-full px-3 py-1.5 text-sm ${
-                    kanaal === "in_app" ? "bg-emerald-500/20 text-emerald-300" : "border border-white/10 text-slate-300"
+                    kanaal === "in_app"
+                      ? "bg-emerald-500/20 text-emerald-300"
+                      : "border border-white/10 text-slate-300"
                   }`}
                 >
                   In de app (+ pushmelding)
@@ -196,7 +210,9 @@ function Communicatie() {
                   aria-pressed={kanaal === "email"}
                   disabled={!mailKlaar}
                   className={`rounded-full px-3 py-1.5 text-sm disabled:opacity-40 ${
-                    kanaal === "email" ? "bg-emerald-500/20 text-emerald-300" : "border border-white/10 text-slate-300"
+                    kanaal === "email"
+                      ? "bg-emerald-500/20 text-emerald-300"
+                      : "border border-white/10 text-slate-300"
                   }`}
                 >
                   E-mail
@@ -209,7 +225,11 @@ function Communicatie() {
               ) : null}
             </div>
 
-            <Input value={onderwerp} onChange={(e) => setOnderwerp(e.target.value)} placeholder="Onderwerp" />
+            <Input
+              value={onderwerp}
+              onChange={(e) => setOnderwerp(e.target.value)}
+              placeholder="Onderwerp"
+            />
             {kanaal === "email" ? (
               <div className="flex gap-2">
                 {(
@@ -224,7 +244,9 @@ function Communicatie() {
                     onClick={() => setHtmlModus(w)}
                     aria-pressed={htmlModus === w}
                     className={`rounded-full px-3 py-1.5 text-sm ${
-                      htmlModus === w ? "bg-emerald-500/20 text-emerald-300" : "border border-white/10 text-slate-300"
+                      htmlModus === w
+                        ? "bg-emerald-500/20 text-emerald-300"
+                        : "border border-white/10 text-slate-300"
                     }`}
                   >
                     {l}
@@ -262,17 +284,23 @@ function Communicatie() {
               />
             )}
             <p className="text-xs text-slate-400">
-              Slimme tekens: <code>{"{voornaam}"}</code> en <code>{"{naam}"}</code> worden per persoon automatisch
-              ingevuld, bv. "Dag {"{voornaam}"}, …"
+              Slimme tekens: <code>{"{voornaam}"}</code> en <code>{"{naam}"}</code> worden per
+              persoon automatisch ingevuld, bv. "Dag {"{voornaam}"}, …"
             </p>
 
             <div className="rounded-lg border border-white/10 bg-white/5 p-3 text-sm">
-              <p className="font-medium">Voorbeeld{voorbeeldNaam ? ` voor ${voorbeeldNaam}` : ""}</p>
+              <p className="font-medium">
+                Voorbeeld{voorbeeldNaam ? ` voor ${voorbeeldNaam}` : ""}
+              </p>
               <p className="mt-1 text-slate-300">{persoonlijk(onderwerp) || "(onderwerp)"}</p>
-              <p className="whitespace-pre-wrap text-slate-400">{persoonlijk(bericht) || "(bericht)"}</p>
+              <p className="whitespace-pre-wrap text-slate-400">
+                {persoonlijk(bericht) || "(bericht)"}
+              </p>
               <p className="mt-2 text-xs text-slate-400">
                 Ontvangers: {ontvangers.data?.aantal ?? "…"}
-                {ontvangers.data?.voorbeeld?.length ? ` · ${ontvangers.data.voorbeeld.join(", ")}…` : ""}
+                {ontvangers.data?.voorbeeld?.length
+                  ? ` · ${ontvangers.data.voorbeeld.join(", ")}…`
+                  : ""}
               </p>
             </div>
 
@@ -297,7 +325,7 @@ function Communicatie() {
               <div key={r.id} className="rounded-lg border border-white/10 p-3">
                 <p className="font-medium">{r.onderwerp}</p>
                 <p className="text-xs text-slate-400">
-                  {new Date(r.created_at).toLocaleString("nl-BE")} · {r.doelgroep} · {r.kanaal}
+                  {datumNl(r.created_at, true)} · {r.doelgroep} · {r.kanaal}
                 </p>
                 <p className="text-xs text-slate-400">
                   {r.verzonden} verzonden · {r.mislukt} mislukt van {r.ontvangers}

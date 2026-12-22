@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { adminFinance } from "@/lib/finance.functions";
 import { AdminShell, Kaart, Kpi } from "@/components/AdminShell";
+import { datumNl } from "@/lib/datum-nl";
 
 export const Route = createFileRoute("/beheer/finance")({ component: Finance });
 
@@ -154,7 +155,7 @@ function Finance() {
                           params={{ id: t.user_id }}
                           className="text-emerald-300 hover:underline"
                         >
-                          {new Date(t.created_at).toLocaleDateString("nl-BE")}
+                          {datumNl(t.created_at)}
                         </Link>
                       </td>
                       <td>{t.soort}</td>

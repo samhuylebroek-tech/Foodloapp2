@@ -163,3 +163,25 @@ test.describe("Beveiligde pagina's", () => {
     });
   }
 });
+
+// A-Z-test 21 dec 2026: wie typt vóór de pagina interactief is (trage telefoon), verloor
+// zijn e-mailadres en wachtwoord bij het opstarten. Nu blijft de tekst staan en telt mee.
+test.describe("Aanmelden — typen vóór de pagina klaar is", () => {
+  test("vroeg getypte tekst blijft staan en wordt gebruikt bij aanmelden", async ({
+    page,
+    extern,
+  }) => {
+    await page.goto("/aanmelden", { waitUntil: "commit" });
+    await page.getByLabel("E-mailadres").fill("marie@example.com");
+    await page.getByLabel("Wachtwoord", { exact: true }).fill("verkeerd123");
+    const knop = page.getByRole("button", { name: "Aanmelden", exact: true });
+    await expect(knop).toBeEnabled();
+    await expect(page.getByLabel("E-mailadres")).toHaveValue("marie@example.com");
+    await expect(page.getByLabel("Wachtwoord", { exact: true })).toHaveValue("verkeerd123");
+    await knop.click();
+    await expect(page.getByRole("alert").filter({ hasText: "klopt niet" })).toBeVisible();
+    const aanvraag = (await nepLog()).filter((l) => l.path === "/auth/v1/token").at(-1);
+    expect(JSON.stringify(aanvraag?.body)).toContain("marie@example.com");
+    void extern;
+  });
+});

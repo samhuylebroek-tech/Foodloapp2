@@ -169,3 +169,37 @@ describe("verborgen noten blokkeren een voorstel (A-019)", () => {
     expect(ideeTitelToegelaten("Pasta pesto", { allergieen: ["noten"] })).toBe(false);
   });
 });
+
+describe("A-Z-test 21 dec 2026: harde dieetregels lekten", () => {
+  const mag = (i: string, dieet: "vegetarisch" | "veganistisch" | "pescotarisch") =>
+    magVoorstellen({ title: "Gerecht", ingredienten: [i] }, { allergieen: [], dieet });
+  it.each([
+    "worcestershiresaus",
+    "reuzel",
+    "ossenstaart",
+    "hertenkalf",
+    "surimi",
+    "merguez",
+    "escargots",
+    "kalfslever",
+    "foie gras",
+  ])("vegetarisch: %s niet voorstellen", (i) => {
+    expect(mag(i, "vegetarisch")).toBe(false);
+  });
+  it.each(["caseïne", "lactose", "wei-eiwit"])("veganistisch: %s niet voorstellen", (i) => {
+    expect(mag(i, "veganistisch")).toBe(false);
+  });
+  it.each(["reuzel", "ossenstaart", "merguez"])("pescotarisch: vlees %s niet voorstellen", (i) => {
+    expect(mag(i, "pescotarisch")).toBe(false);
+  });
+  it("pescotarisch: vis en garnalen mogen wel", () => {
+    expect(mag("zalm", "pescotarisch")).toBe(true);
+    expect(mag("garnalen", "pescotarisch")).toBe(true);
+  });
+  it.each(["geitenkaas", "reep chocolade", "hertshoornzout", "penne", "kwark"])(
+    "vegetarisch: %s blijft toegelaten (geen vals alarm)",
+    (i) => {
+      expect(mag(i, "vegetarisch")).toBe(true);
+    },
+  );
+});

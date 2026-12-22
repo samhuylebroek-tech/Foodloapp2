@@ -173,12 +173,12 @@ function MijnVoedingPagina() {
       void naarAccount(v, account.toestemming_op, false);
       return;
     }
-    if (opAccountMogelijk) {
-      setVraagToestemming(true);
-      return;
-    }
+    // Veiligheid eerst (A-Z-test 21 dec 2026): "Bewaren" bewaart altijd meteen op dit
+    // toestel. Wie de vraag over het account daarna niet beantwoordt (of wegklikt),
+    // verliest zijn allergieën dus niet meer.
     opToestel(v);
     toast.success("Bewaard op dit toestel");
+    if (opAccountMogelijk) setVraagToestemming(true);
   }
 
   /** Verschil toestel ↔ account: jij kiest (nooit stil overschrijven). */
@@ -333,11 +333,7 @@ function MijnVoedingPagina() {
                   </Button>
                   <Button
                     variant="zacht"
-                    onClick={() => {
-                      opToestel(v);
-                      setVraagToestemming(false);
-                      toast.success("Bewaard op dit toestel");
-                    }}
+                    onClick={() => setVraagToestemming(false)}
                     disabled={bezig}
                     className="w-full"
                   >

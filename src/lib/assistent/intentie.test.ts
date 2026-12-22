@@ -394,3 +394,14 @@ describe("M9 C-10: wat kost mijn week?", () => {
     expect(vraag("Wat eten we vandaag?")).not.toBe("week-kost");
   });
 });
+
+describe("A-Z-test 21 dec 2026: ingrediënt gaat voor 'snel'; 'iets snels' wordt begrepen", () => {
+  it.each([
+    ["Wat kan ik vanavond snel koken met kip?", { soort: "wat-met", ingredient: "kip" }],
+    ["Wat kan ik vandaag koken met pompoen?", { soort: "wat-met", ingredient: "pompoen" }],
+    ["iets snels voor vanavond", { soort: "weinig-tijd", datum: VANDAAG, minuten: 30 }],
+    ["ik heb morgen 15 minuten", { soort: "weinig-tijd", minuten: 15 }],
+  ])("%s", (zin, verwacht) => {
+    expect(opdracht(zin)).toMatchObject(verwacht);
+  });
+});

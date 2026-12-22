@@ -56,6 +56,49 @@ function VriendPage() {
     },
   });
 
+  // Bestaat er een verbinding met deze persoon (gedeeld in een van beide richtingen, of
+  // samen in een gezin)? Zonder verbinding: geen "Verbonden"-kop tonen (A-Z-test 21 dec 2026:
+  // een onbekend id toonde "Vriend — Verbonden").
+  const { data: verbonden, isError: verbindingFout } = useQuery({
+    queryKey: ["vriend-verbinding", id, user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      if (id === user!.id) return false;
+      const deel = (eigenaar: string, lid: string) =>
+        supabase
+          .from("shares")
+          .select("id")
+          .eq("owner_id", eigenaar)
+          .eq("member_id", lid)
+          .eq("status", "accepted");
+      // Gezin: alleen als die persoon in een van míjn gezinnen zit (zoals de vriendenlijst).
+      const mijnGezinnen = await supabase
+        .from("group_members")
+        .select("group_id")
+        .eq("user_id", user!.id)
+        .eq("status", "actief");
+      if (mijnGezinnen.error) throw mijnGezinnen.error;
+      const gezinIds = (mijnGezinnen.data ?? []).map((g) => g.group_id);
+      const [r1, r2, r3] = await Promise.all([
+        deel(user!.id, id),
+        deel(id, user!.id),
+        gezinIds.length
+          ? supabase
+              .from("group_members")
+              .select("user_id")
+              .eq("user_id", id)
+              .eq("status", "actief")
+              .in("group_id", gezinIds)
+          : Promise.resolve({ data: [], error: null }),
+      ]);
+      const fout = r1.error ?? r2.error ?? r3.error;
+      if (fout) throw fout;
+      const shares = [...(r1.data ?? []), ...(r2.data ?? [])];
+      const leden = r3.data;
+      return (shares?.length ?? 0) > 0 || (leden?.length ?? 0) > 0;
+    },
+  });
+
   // Wat deze persoon met mij deelt. De database bepaalt uiteindelijk wat ik zie;
   // dit is enkel om het netjes te tonen.
   const { data: recht } = useQuery({
@@ -203,6 +246,25 @@ function VriendPage() {
     { aan: recht?.boodschappen, label: "Boodschappenlijst" },
   ];
   const nietsGedeeld = recht && !recht.recepten && !recht.weekmenu && !recht.boodschappen;
+
+  if (verbonden === false && !verbindingFout) {
+    return (
+      <AppShell title="Vriend">
+        <div className="paneel space-y-3 p-6 text-center" data-testid="vriend-onbekend">
+          <h2 className="text-sectietitel">We vinden deze persoon niet bij je vrienden</h2>
+          <p className="mx-auto max-w-prose text-base text-muted-foreground">
+            Misschien deelt die persoon niets meer met jou, of is de link niet juist.
+          </p>
+          <Link
+            to="/vrienden"
+            className="mt-2 inline-flex min-h-12 items-center justify-center rounded-2xl bg-primary px-5 text-base font-semibold text-primary-foreground"
+          >
+            Naar je vrienden
+          </Link>
+        </div>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell title={naam}>

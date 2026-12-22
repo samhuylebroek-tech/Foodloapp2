@@ -126,6 +126,10 @@ export const ALLERGENEN: Regel[] = [
     woorden: ["ei", "eieren", "eigeel", "eiwit", "eidooier", "mayonaise", "mayo"],
     samengesteld: [
       "eiernoedel",
+      // A-Z-test 21 dec 2026: eierpasta en eiersalade werden niet herkend.
+      "eierpasta",
+      "eiersalade",
+      "eierkoek",
       "aioli",
       "hollandaise",
       "bearnaise",
@@ -328,7 +332,8 @@ export const ALLERGENEN: Regel[] = [
   {
     id: "sulfiet",
     naam: "Sulfiet",
-    woorden: ["wijn", "wijnazijn", "gedroogde abrikoos"],
+    // A-Z-test 21 dec 2026: ook het meervoud "gedroogde abrikozen".
+    woorden: ["wijn", "wijnazijn", "gedroogde abrikoos", "gedroogde abrikozen"],
     samengesteld: ["balsamico", "rozijn", "sherry", "cider", "^vermout", "gedroogd fruit"],
     niet: ["wijnsteen"],
   },
@@ -342,6 +347,9 @@ export const ALLERGENEN: Regel[] = [
       "inktvis",
       "calamar",
       "sint jakobsvrucht",
+      // A-Z-test 21 dec 2026: "sint-jakobsschelpen" werd niet herkend.
+      "jakobsschelp",
+      "jakobsvrucht",
       "coquille",
       "slak",
       "octopus",

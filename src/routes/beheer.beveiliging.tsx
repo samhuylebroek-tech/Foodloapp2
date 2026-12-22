@@ -18,6 +18,7 @@ import {
   verwijderWaarschuwing,
   type Factor,
 } from "@/lib/tweede-stap";
+import { datumNl } from "@/lib/datum-nl";
 
 export const Route = createFileRoute("/beheer/beveiliging")({ component: Beveiliging });
 
@@ -42,7 +43,10 @@ function Beveiliging() {
 
   const start = async () => {
     setBezig(true);
-    const { data, error } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: `Foodlo ${Date.now()}` });
+    const { data, error } = await supabase.auth.mfa.enroll({
+      factorType: "totp",
+      friendlyName: `Foodlo ${Date.now()}`,
+    });
     setBezig(false);
     if (error) {
       toast.error(mfaFoutTekst(error));
@@ -207,7 +211,7 @@ function Beveiliging() {
                     <td className="text-slate-400">{s.ip ?? "—"}</td>
                     <td className="max-w-[220px] truncate text-slate-400">{s.user_agent ?? "—"}</td>
                     <td className="whitespace-nowrap text-slate-400">
-                      {new Date(s.last_seen_at).toLocaleString("nl-BE")}
+                      {datumNl(s.last_seen_at, true)}
                     </td>
                   </tr>
                 ))}

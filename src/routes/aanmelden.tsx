@@ -1,5 +1,5 @@
 import { AFGEMELD_SLEUTEL } from "@/lib/privacy/sessie-bewaker";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -46,8 +46,8 @@ function AanmeldenPage() {
   const { session, loading } = useAuth();
   const navigate = useNavigate();
   const [mode, setMode] = useState<"login" | "signup">("login");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [emailState, setEmail] = useState("");
+  const [passwordState, setPassword] = useState("");
   const [voornaam, setVoornaam] = useState("");
   const [achternaam, setAchternaam] = useState("");
   const [busy, setBusy] = useState(false);
@@ -58,7 +58,16 @@ function AanmeldenPage() {
   // Tot de pagina interactief is, zou een tik het formulier herladen en de
   // getypte tekst wissen (trage telefoons). Daarom pas daarna inschakelen.
   const [klaar, setKlaar] = useState(false);
-  useEffect(() => setKlaar(true), []);
+  // E-mail en wachtwoord zijn ongecontroleerde velden: wat iemand typt vóór de pagina
+  // interactief is, blijft staan (een gecontroleerd veld werd bij het opstarten leeg
+  // gezet). Bij het opstarten nemen we de al getypte tekst over in de state.
+  const emailVeld = useRef<HTMLInputElement>(null);
+  const wachtwoordVeld = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (emailVeld.current?.value) setEmail(emailVeld.current.value);
+    if (wachtwoordVeld.current?.value) setPassword(wachtwoordVeld.current.value);
+    setKlaar(true);
+  }, []);
   // Na "Account verwijderen" (BUG-104): een melding overleeft de herlaadbeurt niet, dus
   // bevestigen we het hier via ?verwijderd=1.
   useEffect(() => {
@@ -85,6 +94,9 @@ function AanmeldenPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    // Rechtstreeks uit de velden: ook automatisch ingevulde waarden tellen mee.
+    const email = emailVeld.current?.value ?? emailState;
+    const password = wachtwoordVeld.current?.value ?? passwordState;
     setFout(null);
     setMelding(null);
     setBusy(true);
@@ -128,7 +140,7 @@ function AanmeldenPage() {
   async function stuurHerstelLink() {
     setFout(null);
     setMelding(null);
-    const adres = email.trim();
+    const adres = (emailVeld.current?.value ?? emailState).trim();
     if (!adres) {
       setFout(
         "Vul eerst je e-mailadres in. Dan sturen we je een link om een nieuw wachtwoord te kiezen.",
@@ -285,7 +297,8 @@ function AanmeldenPage() {
                 id="email"
                 type="email"
                 required
-                value={email}
+                ref={emailVeld}
+                defaultValue=""
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="naam@voorbeeld.be"
                 aria-invalid={fout ? true : undefined}
@@ -304,7 +317,8 @@ function AanmeldenPage() {
                   type={toonWachtwoord ? "text" : "password"}
                   required
                   minLength={6}
-                  value={password}
+                  ref={wachtwoordVeld}
+                  defaultValue=""
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   className="h-14 rounded-2xl bg-card py-0 pl-5 pr-16 text-base placeholder:text-muted-foreground"

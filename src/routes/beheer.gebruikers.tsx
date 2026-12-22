@@ -18,6 +18,7 @@ import { bewaarCsv } from "@/lib/csv-download";
 import { useAdmin } from "@/hooks/useAdmin";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { datumNl } from "@/lib/datum-nl";
 
 export const Route = createFileRoute("/beheer/gebruikers")({ component: Gebruikers });
 
@@ -32,7 +33,9 @@ function Gebruikers() {
   const creditFn = useServerFn(adminCreditsToekennen);
 
   const [zoek, setZoek] = useState("");
-  const [sorteer, setSorteer] = useState<"kost" | "activiteit" | "laag" | "ai" | "login" | "stil">("kost");
+  const [sorteer, setSorteer] = useState<"kost" | "activiteit" | "laag" | "ai" | "login" | "stil">(
+    "kost",
+  );
   const [segment, setSegment] = useState("");
   const tabelFn = useServerFn(adminGebruikersTabel);
   const csvFn = useServerFn(adminExportCsv);
@@ -68,7 +71,8 @@ function Gebruikers() {
   });
 
   const creditsAanpassen = useMutation({
-    mutationFn: (amount: number) => creditFn({ data: { user_id: gekozen!, amount, reden: creditReden } }),
+    mutationFn: (amount: number) =>
+      creditFn({ data: { user_id: gekozen!, amount, reden: creditReden } }),
     onSuccess: () => {
       toast.success("Credits aangepast");
       setCreditAantal("");
@@ -148,13 +152,17 @@ function Gebruikers() {
               {(tabel.data?.rijen ?? []).map((r) => (
                 <tr key={r.id} className="border-t border-white/5">
                   <td className="py-2">
-                    <Link to="/beheer/gebruiker/$id" params={{ id: r.id }} className="text-emerald-300 hover:underline">
+                    <Link
+                      to="/beheer/gebruiker/$id"
+                      params={{ id: r.id }}
+                      className="text-emerald-300 hover:underline"
+                    >
                       {r.naam}
                     </Link>
                   </td>
                   <td className="text-slate-300">{r.email ?? "—"}</td>
                   <td className="text-slate-400">
-                    {r.laatsteAanmelding ? new Date(r.laatsteAanmelding).toLocaleString("nl-BE") : "—"}
+                    {r.laatsteAanmelding ? datumNl(r.laatsteAanmelding, true) : "—"}
                   </td>
                   <td className="text-slate-400">{r.laatsteActiviteit ?? "—"}</td>
                   <td>{r.handelingen}</td>
@@ -215,10 +223,12 @@ function Gebruikers() {
                         {r.display_name || "(geen naam)"}
                       </button>
                     </td>
-                    <td className="text-slate-400">{new Date(r.created_at).toLocaleDateString("nl-BE")}</td>
+                    <td className="text-slate-400">{datumNl(r.created_at)}</td>
                     <td>
                       {r.blocked_at ? (
-                        <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-xs text-red-300">geblokkeerd</span>
+                        <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-xs text-red-300">
+                          geblokkeerd
+                        </span>
                       ) : (
                         <span className="text-xs text-slate-400">actief</span>
                       )}
@@ -231,7 +241,12 @@ function Gebruikers() {
           <div className="mt-3 flex items-center justify-between text-xs text-slate-400">
             <span>{lijst.data?.totaal ?? 0} gebruikers</span>
             <div className="flex gap-2">
-              <Button size="sm" variant="secondary" disabled={pagina === 0} onClick={() => setPagina((p) => p - 1)}>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={pagina === 0}
+                onClick={() => setPagina((p) => p - 1)}
+              >
                 Vorige
               </Button>
               <Button
@@ -254,19 +269,18 @@ function Gebruikers() {
           ) : (
             <div className="space-y-4 text-sm">
               <div>
-                <h2 className="text-base font-semibold">{detail.data.profiel?.display_name || "(geen naam)"}</h2>
+                <h2 className="text-base font-semibold">
+                  {detail.data.profiel?.display_name || "(geen naam)"}
+                </h2>
                 <p className="text-slate-400">{detail.data.email}</p>
                 <p className="text-xs text-slate-500">
                   Laatst aangemeld:{" "}
                   {detail.data.laatsteAanmelding
-                    ? new Date(detail.data.laatsteAanmelding).toLocaleString("nl-BE")
+                    ? datumNl(detail.data.laatsteAanmelding, true)
                     : "nooit"}
                 </p>
                 <p className="text-xs text-slate-500">
-                  Lid sinds{" "}
-                  {detail.data.aangemaakt
-                    ? new Date(detail.data.aangemaakt).toLocaleDateString("nl-BE")
-                    : "onbekend"}
+                  Lid sinds {detail.data.aangemaakt ? datumNl(detail.data.aangemaakt) : "onbekend"}
                   {" · "}
                   {detail.data.aanmeldingen != null
                     ? `${detail.data.aanmeldingen}× aangemeld`
@@ -287,19 +301,27 @@ function Gebruikers() {
                 <p className="mb-2 text-xs uppercase text-slate-400">Credits</p>
                 <div className="grid grid-cols-4 gap-2 text-center text-xs">
                   <div>
-                    <p className="text-lg font-semibold text-emerald-300">{detail.data.credits?.balance ?? 0}</p>
+                    <p className="text-lg font-semibold text-emerald-300">
+                      {detail.data.credits?.balance ?? 0}
+                    </p>
                     <p className="text-slate-400">saldo</p>
                   </div>
                   <div>
-                    <p className="text-lg font-semibold">{detail.data.credits?.gebruikt_totaal ?? 0}</p>
+                    <p className="text-lg font-semibold">
+                      {detail.data.credits?.gebruikt_totaal ?? 0}
+                    </p>
                     <p className="text-slate-400">gebruikt</p>
                   </div>
                   <div>
-                    <p className="text-lg font-semibold">{detail.data.credits?.gratis_totaal ?? 0}</p>
+                    <p className="text-lg font-semibold">
+                      {detail.data.credits?.gratis_totaal ?? 0}
+                    </p>
                     <p className="text-slate-400">gratis</p>
                   </div>
                   <div>
-                    <p className="text-lg font-semibold">{detail.data.credits?.gekocht_totaal ?? 0}</p>
+                    <p className="text-lg font-semibold">
+                      {detail.data.credits?.gekocht_totaal ?? 0}
+                    </p>
                     <p className="text-slate-400">gekocht</p>
                   </div>
                 </div>
@@ -315,7 +337,11 @@ function Gebruikers() {
                         className="border-white/10 bg-slate-950 text-slate-100"
                       />
                       <Button
-                        disabled={!creditAantal.trim() || Number.isNaN(Number(creditAantal)) || creditsAanpassen.isPending}
+                        disabled={
+                          !creditAantal.trim() ||
+                          Number.isNaN(Number(creditAantal)) ||
+                          creditsAanpassen.isPending
+                        }
                         onClick={() => creditsAanpassen.mutate(Math.trunc(Number(creditAantal)))}
                       >
                         Toepassen
@@ -342,7 +368,11 @@ function Gebruikers() {
                       <Button
                         size="sm"
                         variant="secondary"
-                        disabled={creditsAanpassen.isPending || !creditAantal.trim() || Number.isNaN(Number(creditAantal))}
+                        disabled={
+                          creditsAanpassen.isPending ||
+                          !creditAantal.trim() ||
+                          Number.isNaN(Number(creditAantal))
+                        }
                         onClick={() => {
                           const doel = Math.trunc(Number(creditAantal));
                           const nu = detail.data?.credits?.balance ?? 0;
@@ -378,7 +408,7 @@ function Gebruikers() {
                       {detail.data.boekingen.map((b) => (
                         <li key={b.id} className="flex justify-between gap-2">
                           <span className="truncate">
-                            {new Date(b.created_at).toLocaleDateString("nl-BE")} · {b.type}
+                            {datumNl(b.created_at)} · {b.type}
                             {b.feature ? ` (${b.feature})` : ""}
                           </span>
                           <span className={b.amount < 0 ? "text-red-300" : "text-emerald-300"}>
@@ -403,12 +433,11 @@ function Gebruikers() {
                         {a.event}
                         {a.path ? ` · ${a.path}` : ""}
                       </span>
-                      <span>{new Date(a.created_at).toLocaleString("nl-BE")}</span>
+                      <span>{datumNl(a.created_at, true)}</span>
                     </li>
                   ))}
                 </ul>
               </div>
-
 
               <div>
                 <p className="mb-1 text-xs uppercase text-slate-400">Recepten</p>
@@ -434,7 +463,9 @@ function Gebruikers() {
                     className="w-full"
                     onClick={() => blokkeer.mutate(!detail.data.profiel?.blocked_at)}
                   >
-                    {detail.data.profiel?.blocked_at ? "Blokkering opheffen" : "Gebruiker blokkeren"}
+                    {detail.data.profiel?.blocked_at
+                      ? "Blokkering opheffen"
+                      : "Gebruiker blokkeren"}
                   </Button>
                 </div>
               ) : null}
@@ -445,7 +476,9 @@ function Gebruikers() {
                   className="w-full"
                   onClick={async () => {
                     const bundel = await exportFn({ data: { id: gekozen } });
-                    const blob = new Blob([JSON.stringify(bundel, null, 2)], { type: "application/json" });
+                    const blob = new Blob([JSON.stringify(bundel, null, 2)], {
+                      type: "application/json",
+                    });
                     const url = URL.createObjectURL(blob);
                     const a = document.createElement("a");
                     a.href = url;

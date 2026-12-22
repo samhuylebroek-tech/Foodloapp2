@@ -104,3 +104,19 @@ test("detailpagina van een recept van een vreemde: duidelijke melding, geen inho
   await expect(page.getByText("Geheim recept van een vreemde")).toHaveCount(0);
   void extern;
 });
+
+// A-Z-test 21 dec 2026: een onbekend of ongeldig recept-id (oude of foute link) toonde na
+// enkele seconden "Dit lukte even niet … Opnieuw proberen" in plaats van "niet beschikbaar".
+for (const id of ["00000000-0000-4000-8000-000000000999", "bestaat-niet"]) {
+  test(`detailpagina van een onbekend recept (${id.slice(0, 8)}): meteen "niet beschikbaar", geen opnieuw proberen`, async ({
+    page,
+    extern,
+  }) => {
+    await page.goto(`/recepten/${id}`);
+    await expect(page.getByRole("heading", { name: "Dit recept is niet beschikbaar" })).toBeVisible(
+      { timeout: 5000 },
+    );
+    await expect(page.getByRole("button", { name: "Opnieuw proberen" })).toHaveCount(0);
+    void extern;
+  });
+}

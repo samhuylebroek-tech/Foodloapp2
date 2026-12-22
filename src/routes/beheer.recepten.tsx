@@ -8,6 +8,7 @@ import { AdminShell, Kaart } from "@/components/AdminShell";
 import { useAdmin } from "@/hooks/useAdmin";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { datumNl } from "@/lib/datum-nl";
 
 export const Route = createFileRoute("/beheer/recepten")({ component: ReceptenBeheer });
 
@@ -80,17 +81,21 @@ function ReceptenBeheer() {
             <tbody>
               {(lijst.data?.rijen ?? []).map((r: any) => (
                 <tr key={r.id} className="border-t border-white/5">
-                  <td className={`py-2 ${r.deleted_at ? "text-slate-500 line-through" : ""}`}>{r.title}</td>
+                  <td className={`py-2 ${r.deleted_at ? "text-slate-500 line-through" : ""}`}>
+                    {r.title}
+                  </td>
                   <td className="text-slate-400">{r.eigenaar}</td>
                   <td className="text-slate-400">{r.category}</td>
                   <td className="text-slate-400">{r.source_url ? "import" : "handmatig"}</td>
-                  <td className="text-slate-400">{new Date(r.created_at).toLocaleDateString("nl-BE")}</td>
+                  <td className="text-slate-400">{datumNl(r.created_at)}</td>
                   <td className="text-right">
                     {mag("recipes.manage") ? (
                       <Button
                         size="sm"
                         variant={r.deleted_at ? "secondary" : "destructive"}
-                        onClick={() => actie.mutate({ id: r.id, actie: r.deleted_at ? "herstel" : "verwijder" })}
+                        onClick={() =>
+                          actie.mutate({ id: r.id, actie: r.deleted_at ? "herstel" : "verwijder" })
+                        }
                       >
                         {r.deleted_at ? "Herstellen" : "Verwijderen"}
                       </Button>
@@ -105,7 +110,12 @@ function ReceptenBeheer() {
         <div className="mt-3 flex items-center justify-between text-xs text-slate-400">
           <span>{lijst.data?.totaal ?? 0} recepten</span>
           <div className="flex gap-2">
-            <Button size="sm" variant="secondary" disabled={pagina === 0} onClick={() => setPagina((p) => p - 1)}>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={pagina === 0}
+              onClick={() => setPagina((p) => p - 1)}
+            >
               Vorige
             </Button>
             <Button

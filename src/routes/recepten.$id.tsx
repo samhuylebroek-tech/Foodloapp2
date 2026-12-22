@@ -397,7 +397,7 @@ function ReceptPage() {
     retry: (keer, fout) => !nietBeschikbaar(fout) && keer < 2,
     queryFn: async () => {
       const [recipeRes, ingRes, bron, eigenaren] = await Promise.all([
-        supabase.from("recipes").select("*").eq("id", id).single(),
+        supabase.from("recipes").select("*").eq("id", id).maybeSingle(),
         supabase
           .from("recipe_ingredients")
           .select("*")
@@ -419,7 +419,12 @@ function ReceptPage() {
         });
         if (!mag) throw new ExclusiefRecept(bron.maker);
       }
+      // Ongeldig of onbekend recept-id (oude of foute link): "niet beschikbaar", niet
+      // "probeer opnieuw" (A-Z-test 21 dec 2026). 22P02 = geen geldig id voor de databank.
+      if (recipeRes.error && /PGRST116|22P02/.test(recipeRes.error.code ?? ""))
+        throw new Error("niet-zichtbaar");
       if (recipeRes.error) throw recipeRes.error;
+      if (!recipeRes.data) throw new Error("niet-zichtbaar");
       if (ingRes.error) throw ingRes.error;
       // Tweede laag naast RLS (BUG-105): een recept van een onbekende nooit tonen.
       // Module B: een openbaar gepubliceerd (en goedgekeurd) makerrecept mag iedereen zien.
@@ -622,7 +627,7 @@ function ReceptPage() {
           <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-secondary text-primary">
             <Lock className="size-8" aria-hidden />
           </span>
-          <h1 className="text-sectietitel">Dit recept is voor abonnees van {m.naam}</h1>
+          <h2 className="text-sectietitel">Dit recept is voor abonnees van {m.naam}</h2>
           <p className="mx-auto max-w-prose text-base text-muted-foreground">
             {m.naam} deelt dit recept alleen met abonnees. In testmodus kan je abonneren zonder dat
             er iets aangerekend wordt.
@@ -660,7 +665,7 @@ function ReceptPage() {
     return (
       <AppShell title="Recept">
         <div className="rounded-2xl border border-border bg-card p-6 text-center">
-          <h1 className="text-lg font-semibold">Dit recept is niet beschikbaar</h1>
+          <h2 className="text-lg font-semibold">Dit recept is niet beschikbaar</h2>
           <p className="mt-2 text-base text-muted-foreground">
             Het bestaat niet meer, of het is niet met jou gedeeld.
           </p>

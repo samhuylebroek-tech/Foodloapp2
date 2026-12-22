@@ -2,7 +2,20 @@ import { useMemo, useRef, useState } from "react";
 import { meldVerwijderd, verwijderReceptZacht } from "@/lib/recept-verwijderen";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, Check, Compass, Heart, Link2, Search, Clock, RotateCcw, Plus, Trash2, X, SlidersHorizontal } from "lucide-react";
+import {
+  BookOpen,
+  Check,
+  Compass,
+  Heart,
+  Link2,
+  Search,
+  Clock,
+  RotateCcw,
+  Plus,
+  Trash2,
+  X,
+  SlidersHorizontal,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { zichtbareEigenaren } from "@/lib/zichtbare-eigenaren";
 import { useAuth } from "@/hooks/useAuth";
@@ -11,6 +24,9 @@ import { KeukenWissel } from "@/components/KeukenWissel";
 import { MijnVerzamelingen } from "@/components/makers/MijnVerzamelingen";
 import { useVoorraadStand } from "@/hooks/useVoorraadStand";
 import { RecipePhoto } from "@/components/RecipePhoto";
+import { AllergieLabel } from "@/components/AllergieLabel";
+import { leesKennismaking } from "@/lib/kennismaking";
+import { allergieOordeel, type AllergieOordeel } from "@/lib/veiligheid";
 import { CollectieOmslag } from "@/components/ontdek/CollectieOmslag";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -145,10 +161,17 @@ function GerechtenPage() {
     qc.setQueryData(sleutel, { ...vorige, [recipeId]: n });
     const { error } =
       n === 0
-        ? await supabase.from("recipe_ratings").delete().eq("recipe_id", recipeId).eq("user_id", user.id)
+        ? await supabase
+            .from("recipe_ratings")
+            .delete()
+            .eq("recipe_id", recipeId)
+            .eq("user_id", user.id)
         : await supabase
             .from("recipe_ratings")
-            .upsert({ user_id: user.id, recipe_id: recipeId, stars: n }, { onConflict: "user_id,recipe_id" });
+            .upsert(
+              { user_id: user.id, recipe_id: recipeId, stars: n },
+              { onConflict: "user_id,recipe_id" },
+            );
     if (error) {
       qc.setQueryData(sleutel, vorige);
       toast.error(t("Score bewaren lukte niet"));
@@ -165,6 +188,26 @@ function GerechtenPage() {
       return data as { recipe_id: string; name: string }[];
     },
   });
+  // Allergieën (zoals op Ontdek, Vandaag en Week): dezelfde vaste regels op elke receptkaart.
+  const allergieen = leesKennismaking(user?.id).allergieen;
+  const allergieOordelen = useMemo(() => {
+    const kaart = new Map<string, AllergieOordeel>();
+    if (!allergieen.length) return kaart;
+    const namen = new Map<string, string[]>();
+    for (const i of alleIngredienten)
+      namen.set(i.recipe_id, [...(namen.get(i.recipe_id) ?? []), i.name]);
+    for (const r of recipes)
+      kaart.set(
+        r.id,
+        allergieOordeel(
+          { title: r.title, tags: r.tags ?? [], ingredienten: namen.get(r.id) ?? [] },
+          allergieen,
+        ),
+      );
+    return kaart;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recipes, alleIngredienten, allergieen.join("|")]);
+
   const vreemdeIds = useMemo(
     () => [...new Set(recipes.filter((r) => r.user_id !== user?.id).map((r) => r.user_id))],
     [recipes, user?.id],
@@ -280,7 +323,15 @@ function GerechtenPage() {
     (alleenFavorieten ? 1 : 0);
 
   // V2: collecties als visuele ingangen (afgeleid van bestaande gegevens, geen nieuwe tabel).
-  type Collectie = { id: string; titel: string; aantal: number; voorbeeld: Recipe | undefined; recepten: Recipe[]; actief: boolean; kies: () => void };
+  type Collectie = {
+    id: string;
+    titel: string;
+    aantal: number;
+    voorbeeld: Recipe | undefined;
+    recepten: Recipe[];
+    actief: boolean;
+    kies: () => void;
+  };
   const collecties: Collectie[] = useMemo(() => {
     const eigen = recipes;
     const uit: Collectie[] = [];
@@ -380,7 +431,9 @@ function GerechtenPage() {
                     params={{ id: c.id }}
                     className="flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-muted px-4 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <span className="min-w-0 truncate">Je was bezig met <strong>{c.title}</strong></span>
+                    <span className="min-w-0 truncate">
+                      Je was bezig met <strong>{c.title}</strong>
+                    </span>
                     <span className="shrink-0 font-semibold text-primary">Verdergaan</span>
                   </Link>
                 </li>
@@ -407,7 +460,9 @@ function GerechtenPage() {
 
         {collecties.length ? (
           <section aria-labelledby="collecties-titel">
-            <h2 id="collecties-titel" className="text-sectietitel">{t("Collecties")}</h2>
+            <h2 id="collecties-titel" className="text-sectietitel">
+              {t("Collecties")}
+            </h2>
             {/* Tik op een collectie om ze te tonen; nog eens tikken zet ze uit. */}
             {/* key: komt er vooraan een collectie bij (favorieten laden later), dan begint de rij
                 opnieuw vooraan; anders hield scroll-snap het oude element vast (rij 176 px opgeschoven). */}
@@ -432,9 +487,14 @@ function GerechtenPage() {
                       className="aspect-[4/5] w-full transition-transform duration-500 group-hover:scale-[1.04]"
                     />
                     {/* Donker verloop onderaan: witte tekst haalt voldoende contrast. */}
-                    <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" aria-hidden />
+                    <span
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent"
+                      aria-hidden
+                    />
                     <span className="absolute inset-x-0 bottom-0 p-3 text-white">
-                      <span className="block font-display text-xl font-semibold leading-tight">{t(c.titel)}</span>
+                      <span className="block font-display text-xl font-semibold leading-tight">
+                        {t(c.titel)}
+                      </span>
                       <span className="block text-[0.9rem] text-white/90">
                         {c.aantal} {t(c.aantal === 1 ? "recept" : "recepten")}
                         {c.actief ? ` · ${t("gekozen")}` : ""}
@@ -448,7 +508,11 @@ function GerechtenPage() {
         ) : null}
 
         <div className="space-y-2">
-          <div className="grid grid-cols-3 rounded-full bg-muted p-1" role="group" aria-label={t("Van wie")}>
+          <div
+            className="grid grid-cols-3 rounded-full bg-muted p-1"
+            role="group"
+            aria-label={t("Van wie")}
+          >
             {(
               [
                 ["alles", "Alles"],
@@ -480,75 +544,82 @@ function GerechtenPage() {
             >
               <Heart className={cn(alleenFavorieten && "fill-current")} /> {t("Favorieten")}
             </Button>
-            <Button variant={filtersOpen ? "default" : "outline"} onClick={() => setFiltersOpen(!filtersOpen)} aria-expanded={filtersOpen}>
-              <SlidersHorizontal /> {t("Filters")}{actieveFilters ? ` (${actieveFilters})` : ""}
+            <Button
+              variant={filtersOpen ? "default" : "outline"}
+              onClick={() => setFiltersOpen(!filtersOpen)}
+              aria-expanded={filtersOpen}
+            >
+              <SlidersHorizontal /> {t("Filters")}
+              {actieveFilters ? ` (${actieveFilters})` : ""}
             </Button>
           </div>
         </div>
 
-        {filtersOpen ? <div className="rounded-2xl bg-card p-3 shadow-sm ring-1 ring-border/60">
-          <div className="grid grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap">
-            <FilterSelect
-              label={t("Soort")}
-              value={categorie ?? "alles"}
-              onChange={(v) => setCategorie(v === "alles" ? null : v)}
-              options={[
-                { value: "alles", label: t("Alles") },
-                ...CATEGORIES.map((c) => ({ value: c, label: t(soortLabel(c)) })),
-              ]}
-            />
+        {filtersOpen ? (
+          <div className="rounded-2xl bg-card p-3 shadow-sm ring-1 ring-border/60">
+            <div className="grid grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap">
+              <FilterSelect
+                label={t("Soort")}
+                value={categorie ?? "alles"}
+                onChange={(v) => setCategorie(v === "alles" ? null : v)}
+                options={[
+                  { value: "alles", label: t("Alles") },
+                  ...CATEGORIES.map((c) => ({ value: c, label: t(soortLabel(c)) })),
+                ]}
+              />
 
-            <FilterSelect
-              label={t("Duurtijd")}
-              value={String(maxTijd)}
-              onChange={(v) => setMaxTijd(Number(v))}
-              options={[
-                { value: "0", label: t("Alles") },
-                ...TIJDEN.map((tijd) => ({ value: String(tijd.value), label: t(tijd.label) })),
-              ]}
-            />
+              <FilterSelect
+                label={t("Duurtijd")}
+                value={String(maxTijd)}
+                onChange={(v) => setMaxTijd(Number(v))}
+                options={[
+                  { value: "0", label: t("Alles") },
+                  ...TIJDEN.map((tijd) => ({ value: String(tijd.value), label: t(tijd.label) })),
+                ]}
+              />
 
-            <FilterSelect
-              label={t("Moeilijkheid")}
-              value={moeilijkheid ?? "alles"}
-              onChange={(v) => setMoeilijkheid(v === "alles" ? null : v)}
-              options={[
-                { value: "alles", label: t("Alles") },
-                ...DIFFICULTIES.map((d) => ({ value: d, label: t(d) })),
-              ]}
-            />
+              <FilterSelect
+                label={t("Moeilijkheid")}
+                value={moeilijkheid ?? "alles"}
+                onChange={(v) => setMoeilijkheid(v === "alles" ? null : v)}
+                options={[
+                  { value: "alles", label: t("Alles") },
+                  ...DIFFICULTIES.map((d) => ({ value: d, label: t(d) })),
+                ]}
+              />
 
-            <FilterSelect
-              label={t("Vlees, vis of veggie")}
-              value={dieet ?? "alles"}
-              onChange={(v) => setDieet(v === "alles" ? null : v)}
-              options={[
-                { value: "alles", label: t("Alles") },
-                ...DIETEN.map((d) => ({ value: d, label: t(d) })),
-              ]}
-            />
+              <FilterSelect
+                label={t("Vlees, vis of veggie")}
+                value={dieet ?? "alles"}
+                onChange={(v) => setDieet(v === "alles" ? null : v)}
+                options={[
+                  { value: "alles", label: t("Alles") },
+                  ...DIETEN.map((d) => ({ value: d, label: t(d) })),
+                ]}
+              />
 
-            <FilterSelect
-              label={t("Score")}
-              value={String(minSterren)}
-              onChange={(v) => setMinSterren(Number(v))}
-              options={[
-                { value: "0", label: t("Alles") },
-                { value: "5", label: "★★★★★" },
-                { value: "4", label: `★★★★ ${t("en meer")}` },
-                { value: "3", label: `★★★ ${t("en meer")}` },
-                { value: "2", label: `★★ ${t("en meer")}` },
-                { value: "1", label: `★ ${t("en meer")}` },
-              ]}
-            />
+              <FilterSelect
+                label={t("Score")}
+                value={String(minSterren)}
+                onChange={(v) => setMinSterren(Number(v))}
+                options={[
+                  { value: "0", label: t("Alles") },
+                  { value: "5", label: "★★★★★" },
+                  { value: "4", label: `★★★★ ${t("en meer")}` },
+                  { value: "3", label: `★★★ ${t("en meer")}` },
+                  { value: "2", label: `★★ ${t("en meer")}` },
+                  { value: "1", label: `★ ${t("en meer")}` },
+                ]}
+              />
 
-            {actieveFilters > 0 && (
-              <Button variant="ghost" onClick={wisFilters} className="text-primary">
-                <RotateCcw className="size-4" aria-hidden /> {t("Wissen")}
-              </Button>
-            )}
+              {actieveFilters > 0 && (
+                <Button variant="ghost" onClick={wisFilters} className="text-primary">
+                  <RotateCcw className="size-4" aria-hidden /> {t("Wissen")}
+                </Button>
+              )}
+            </div>
           </div>
-        </div> : null}
+        ) : null}
 
         <p className="text-base text-muted-foreground">
           {zichtbaar.length} {t(zichtbaar.length === 1 ? "recept" : "recepten")}
@@ -592,7 +663,12 @@ function GerechtenPage() {
             }
           />
         ) : zichtbaar.length === 0 ? (
-          <EmptyState icon={<Search className="size-7" />} title={t("Geen recepten gevonden")} description={t("Probeer een andere zoekterm of maak je filters leeg.")} action={<Button onClick={wisFilters}>{t("Filters wissen")}</Button>} />
+          <EmptyState
+            icon={<Search className="size-7" />}
+            title={t("Geen recepten gevonden")}
+            description={t("Probeer een andere zoekterm of maak je filters leeg.")}
+            action={<Button onClick={wisFilters}>{t("Filters wissen")}</Button>}
+          />
         ) : (
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] gap-4 lg:grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))]">
             {/* M7: kolommen in rem: bij 200 % één kaart per rij in plaats van "Stoof vle…" in een smalle kolom. */}
@@ -611,7 +687,10 @@ function GerechtenPage() {
                         {/* Favoriet als badge op het beeld: overlapt de titel nooit meer. */}
                         {favorites.includes(r.id) ? (
                           <span className="absolute right-2 top-2 flex size-9 items-center justify-center rounded-full bg-card/95 shadow-zacht">
-                            <Heart className="size-5 fill-terracotta text-terracotta" aria-label={t("Favoriet")} />
+                            <Heart
+                              className="size-5 fill-terracotta text-terracotta"
+                              aria-label={t("Favoriet")}
+                            />
                           </span>
                         ) : null}
                         {/* Alleen afwijkende soorten tonen; "hoofdgerecht" is de standaard en zou ruis zijn. */}
@@ -642,11 +721,15 @@ function GerechtenPage() {
                             {r.servings} {t(r.servings === 1 ? "persoon" : "personen")}
                           </span>
                         </p>
+                        <AllergieLabel oordeel={allergieOordelen.get(r.id) ?? null} />
                         <InHuis ontbreekt={voorraadStand.ontbreekt?.get(r.id)} />
                       </div>
                     </Link>
                     <div className="mt-auto px-1.5 pb-2">
-                      <SterrenSnel waarde={scores[r.id] ?? 0} onKies={(n) => bewaarScore(r.id, n)} />
+                      <SterrenSnel
+                        waarde={scores[r.id] ?? 0}
+                        onKies={(n) => bewaarScore(r.id, n)}
+                      />
                     </div>
                   </div>
                 </SwipeRij>
@@ -665,7 +748,9 @@ function GerechtenPage() {
             className="w-full max-w-md rounded-t-3xl bg-card p-5 sm:rounded-3xl"
           >
             <div className="flex items-start justify-between gap-3">
-              <h2 id="verwijder-titel" className="font-display text-xl">{t("Zeker verwijderen?")}</h2>
+              <h2 id="verwijder-titel" className="font-display text-xl">
+                {t("Zeker verwijderen?")}
+              </h2>
               <Button
                 variant="ghost"
                 onClick={() => setTeVerwijderen(null)}
@@ -676,7 +761,8 @@ function GerechtenPage() {
               </Button>
             </div>
             <p className="mt-2 text-base text-muted-foreground">
-              {t("Je verwijdert")} “{t(teVerwijderen.title)}”. {t("Het staat ook niet meer in je weekmenu.")}
+              {t("Je verwijdert")} “{t(teVerwijderen.title)}”.{" "}
+              {t("Het staat ook niet meer in je weekmenu.")}
             </p>
             <div className="mt-4 flex gap-2">
               <Button

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { adminImports } from "@/lib/admin.functions";
 import { AdminShell, Kaart } from "@/components/AdminShell";
+import { datumNl } from "@/lib/datum-nl";
 
 export const Route = createFileRoute("/beheer/imports")({ component: ImportBeheer });
 
@@ -41,10 +42,26 @@ function ImportBeheer() {
         <div className="space-y-4">
           <div className="grid gap-4 md:grid-cols-4">
             {[
-              { label: "Imports (30 dagen)", waarde: data.totaal, extra: `${data.vandaag} vandaag` },
-              { label: "Mislukt", waarde: data.mislukt, extra: `${data.gedeeltelijk} gedeeltelijk` },
-              { label: "Credits gebruikt", waarde: data.credits, extra: `${data.gratisPercentage}% zonder AI` },
-              { label: "Cache-trefkans", waarde: `${data.cachePercentage}%`, extra: "gratis herhaling" },
+              {
+                label: "Imports (30 dagen)",
+                waarde: data.totaal,
+                extra: `${data.vandaag} vandaag`,
+              },
+              {
+                label: "Mislukt",
+                waarde: data.mislukt,
+                extra: `${data.gedeeltelijk} gedeeltelijk`,
+              },
+              {
+                label: "Credits gebruikt",
+                waarde: data.credits,
+                extra: `${data.gratisPercentage}% zonder AI`,
+              },
+              {
+                label: "Cache-trefkans",
+                waarde: `${data.cachePercentage}%`,
+                extra: "gratis herhaling",
+              },
             ].map((k) => (
               <Kaart key={k.label}>
                 <p className="text-xs uppercase tracking-wide text-slate-400">{k.label}</p>
@@ -101,7 +118,7 @@ function ImportBeheer() {
                     {r.error_message ? ` · ${r.error_message}` : ""}
                   </span>
                   <span className="shrink-0 text-slate-500">
-                    {r.credits_used} credits · {new Date(r.created_at).toLocaleString("nl-BE")}
+                    {r.credits_used} credits · {datumNl(r.created_at, true)}
                   </span>
                 </li>
               ))}

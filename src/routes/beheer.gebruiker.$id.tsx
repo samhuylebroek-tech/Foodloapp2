@@ -8,20 +8,34 @@ import { AdminShell, Kaart, Kpi } from "@/components/AdminShell";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { GEBEURTENIS_LABEL } from "@/lib/meten";
+import { datumNl } from "@/lib/datum-nl";
 
 export const Route = createFileRoute("/beheer/gebruiker/$id")({ component: GebruikerDetail });
 
 const euro = (n: number) => `€ ${Number(n ?? 0).toFixed(4)}`;
 const stip = (iso?: string | null) =>
-  iso ? new Date(iso).toLocaleString("nl-BE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
+  iso
+    ? new Date(iso).toLocaleString("nl-BE", {
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "—";
 
 function GebruikerDetail() {
   const { id } = Route.useParams();
   const monFn = useServerFn(adminGebruikerMonitoring);
   const detFn = useServerFn(adminGebruikerDetail);
 
-  const mon = useQuery({ queryKey: ["admin-gebruiker-monitoring", id], queryFn: () => monFn({ data: { id } }) });
-  const det = useQuery({ queryKey: ["admin-gebruiker", id], queryFn: () => detFn({ data: { id } }) });
+  const mon = useQuery({
+    queryKey: ["admin-gebruiker-monitoring", id],
+    queryFn: () => monFn({ data: { id } }),
+  });
+  const det = useQuery({
+    queryKey: ["admin-gebruiker", id],
+    queryFn: () => detFn({ data: { id } }),
+  });
 
   const d: any = det.data ?? {};
   const m = mon.data;
@@ -42,16 +56,18 @@ function GebruikerDetail() {
       ) : (
         <Tabs defaultValue="overzicht" className="space-y-4">
           <TabsList className="flex flex-wrap bg-white/5">
-            {([
-              ["overzicht", "Overzicht"],
-              ["activiteit", "Activiteit"],
-              ["gebruik", "Gebruik"],
-              ["ai", "AI & credits"],
-              ["connecties", "Connecties"],
-              ["meldingen", "Meldingen"],
-              ["support", "Support"],
-              ["fouten", "Fouten"],
-            ] as [string, string][]).map(([w, l]) => (
+            {(
+              [
+                ["overzicht", "Overzicht"],
+                ["activiteit", "Activiteit"],
+                ["gebruik", "Gebruik"],
+                ["ai", "AI & credits"],
+                ["connecties", "Connecties"],
+                ["meldingen", "Meldingen"],
+                ["support", "Support"],
+                ["fouten", "Fouten"],
+              ] as [string, string][]
+            ).map(([w, l]) => (
               <TabsTrigger key={w} value={w}>
                 {l}
               </TabsTrigger>
@@ -61,20 +77,46 @@ function GebruikerDetail() {
           <TabsContent value="overzicht" className="space-y-4">
             <div className="flex flex-wrap gap-2">
               {(m.segmenten as Segment[]).map((s) => (
-                <span key={s} className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs text-emerald-300">
+                <span
+                  key={s}
+                  className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs text-emerald-300"
+                >
                   {SEGMENT_LABEL[s]}
                 </span>
               ))}
             </div>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <Kpi label="Laatst actief" waarde={stip(m.laatsteActiviteit)} extra={`aanmelding ${stip(d.laatsteAanmelding)}`} />
-              <Kpi label="Lid sinds" waarde={d.profiel?.created_at ? new Date(d.profiel.created_at).toLocaleDateString("nl-BE") : "—"} />
-              <Kpi label="Sessies (30 d)" waarde={m.sessies30} extra={`${m.sessies24} vandaag · ${m.sessies7} deze week`} />
+              <Kpi
+                label="Laatst actief"
+                waarde={stip(m.laatsteActiviteit)}
+                extra={`aanmelding ${stip(d.laatsteAanmelding)}`}
+              />
+              <Kpi
+                label="Lid sinds"
+                waarde={d.profiel?.created_at ? datumNl(d.profiel.created_at) : "—"}
+              />
+              <Kpi
+                label="Sessies (30 d)"
+                waarde={m.sessies30}
+                extra={`${m.sessies24} vandaag · ${m.sessies7} deze week`}
+              />
               <Kpi label="Handelingen (30 d)" waarde={m.dertig.handelingen} />
               <Kpi label="AI-oproepen (30 d)" waarde={m.dertig.ai} />
-              <Kpi label="Credits gebruikt (30 d)" waarde={m.dertig.credits} extra={`saldo ${m.credits?.balance ?? 0}`} />
-              <Kpi label="Kost (30 d)" waarde={euro(m.dertig.kost)} extra={`levenslang ${euro(m.lifetimeKost)}`} />
-              <Kpi label="Betaald" waarde={`€ ${m.omzetEur.toFixed(2)}`} extra={`${m.connecties} connecties`} />
+              <Kpi
+                label="Credits gebruikt (30 d)"
+                waarde={m.dertig.credits}
+                extra={`saldo ${m.credits?.balance ?? 0}`}
+              />
+              <Kpi
+                label="Kost (30 d)"
+                waarde={euro(m.dertig.kost)}
+                extra={`levenslang ${euro(m.lifetimeKost)}`}
+              />
+              <Kpi
+                label="Betaald"
+                waarde={`€ ${m.omzetEur.toFixed(2)}`}
+                extra={`${m.connecties} connecties`}
+              />
             </div>
             <Kaart>
               <p className="mb-3 text-sm font-medium">Activiteit per dag (30 dagen)</p>
@@ -97,7 +139,11 @@ function GebruikerDetail() {
                 {m.tijdlijn.map((t, i) => (
                   <div key={i} className="flex gap-3 border-b border-white/5 py-1.5">
                     <span className="w-32 shrink-0 text-slate-400">{stip(t.tijd)}</span>
-                    <span className={t.type === "fout" ? "text-red-300" : t.type === "ai" ? "text-amber-300" : ""}>
+                    <span
+                      className={
+                        t.type === "fout" ? "text-red-300" : t.type === "ai" ? "text-amber-300" : ""
+                      }
+                    >
                       {GEBEURTENIS_LABEL[t.titel as keyof typeof GEBEURTENIS_LABEL] ?? t.titel}
                       <span className="ml-2 text-xs text-slate-500">{t.detail}</span>
                     </span>
@@ -118,7 +164,11 @@ function GebruikerDetail() {
               <Kpi label="Ingeplande maaltijden" waarde={d.planning ?? 0} />
               <Kpi label="Boodschappenlijsten" waarde={d.lijsten ?? 0} />
               <Kpi label="Klantenkaarten" waarde={d.kaarten ?? 0} />
-              <Kpi label="Connecties" waarde={m.connecties} extra={`${m.openUitnodigingen} open uitnodigingen`} />
+              <Kpi
+                label="Connecties"
+                waarde={m.connecties}
+                extra={`${m.openUitnodigingen} open uitnodigingen`}
+              />
               <Kpi label="Gezinnen" waarde={m.gezinnen.length} />
               <Kpi label="Fouten (30 d)" waarde={m.dertig.fouten} />
             </div>
@@ -154,7 +204,8 @@ function GebruikerDetail() {
                 </tbody>
               </table>
               <p className="mt-3 text-xs text-slate-400">
-                Credits zijn de munt van de gebruiker. De kost in euro is wat de oproep ons werkelijk kost.
+                Credits zijn de munt van de gebruiker. De kost in euro is wat de oproep ons
+                werkelijk kost.
               </p>
             </Kaart>
           </TabsContent>
@@ -184,7 +235,9 @@ function GebruikerDetail() {
                     <span className="ml-auto text-xs text-slate-400">{n.status}</span>
                   </div>
                 ))}
-                {!m.meldingen.length ? <p className="text-slate-400">Nog geen meldingen verstuurd.</p> : null}
+                {!m.meldingen.length ? (
+                  <p className="text-slate-400">Nog geen meldingen verstuurd.</p>
+                ) : null}
               </div>
             </Kaart>
           </TabsContent>
@@ -214,10 +267,14 @@ function GebruikerDetail() {
                       {stip(f.created_at)} · {f.soort} · {f.feature} · {f.path}
                     </p>
                     <p className="text-red-200">{f.bericht}</p>
-                    {f.detail ? <pre className="mt-1 overflow-auto text-xs text-slate-400">{f.detail}</pre> : null}
+                    {f.detail ? (
+                      <pre className="mt-1 overflow-auto text-xs text-slate-400">{f.detail}</pre>
+                    ) : null}
                   </div>
                 ))}
-                {!m.fouten.length ? <p className="text-slate-400">Geen fouten geregistreerd.</p> : null}
+                {!m.fouten.length ? (
+                  <p className="text-slate-400">Geen fouten geregistreerd.</p>
+                ) : null}
               </div>
             </Kaart>
           </TabsContent>
