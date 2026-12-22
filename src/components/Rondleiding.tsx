@@ -73,7 +73,10 @@ export function Rondleiding() {
   // verder") in plaats van je terug te trekken. Gevonden in de A-Z-test van 21 dec 2026:
   // een open rondleiding stuurde elk adres terug naar het startscherm.
   const vorigeStap = useRef<number | null>(null);
-  const onderweg = useRef(false);
+  // Naar welk scherm de rondleiding zelf onderweg is (tot ze er is, of hooguit 5 s). Op
+  // aankomst beslissen, niet op het einde van de navigatie-belofte: die kan later afkomen dan
+  // de adreswijziging, en dan werd een terugknop in die tussentijd genegeerd (CI-run 22 dec).
+  const onderweg = useRef<{ naar: string; sinds: number } | null>(null);
   const doelRoute = stap?.route;
   useEffect(() => {
     if (!aan || !doelRoute) {
@@ -82,17 +85,20 @@ export function Rondleiding() {
     }
     // /rondleiding stuurt zelf door (met vervangen); niet ertussen navigeren, anders blijft
     // /rondleiding in de geschiedenis en start de terugknop de rondleiding opnieuw.
-    if (onderweg.current) return;
+    if (onderweg.current) {
+      const { naar, sinds } = onderweg.current;
+      if (pathname === naar || Date.now() - sinds > 5000) onderweg.current = null;
+      else return;
+      if (pathname === naar) return;
+    }
     if (pathname === "/rondleiding") return;
     const nieuweStap = vorigeStap.current !== i;
     const net_aan = vorigeStap.current === null;
     vorigeStap.current = i;
     if (pathname === doelRoute) return;
     if (nieuweStap && (!net_aan || gestartDezeSessie.current)) {
-      onderweg.current = true;
-      void Promise.resolve(navigate({ to: doelRoute })).finally(() => {
-        onderweg.current = false;
-      });
+      onderweg.current = { naar: doelRoute, sinds: Date.now() };
+      void navigate({ to: doelRoute });
       return;
     }
     pauzeerRondleiding(i);
