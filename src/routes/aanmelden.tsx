@@ -1,6 +1,6 @@
 import { AFGEMELD_SLEUTEL } from "@/lib/privacy/sessie-bewaker";
 import { useEffect, useRef, useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -378,6 +378,20 @@ function AanmeldenPage() {
               {busy ? <Loader2 className="size-5 animate-spin" /> : null}
               {mode === "login" ? "Aanmelden" : "Account maken"}
             </button>
+            {mode === "signup" ? (
+              // Audit 30 dec 2026: wie een account maakt, moet vooraf kunnen lezen wat er met zijn
+              // gegevens gebeurt (AVG art. 13; ook een eis van de app-winkels).
+              <p className="text-center text-base text-muted-foreground">
+                Lees vooraf{" "}
+                <Link
+                  to="/privacy"
+                  className="font-semibold text-primary underline underline-offset-4"
+                >
+                  hoe Foodlo met je gegevens omgaat
+                </Link>
+                .
+              </p>
+            ) : null}
           </form>
 
           <button

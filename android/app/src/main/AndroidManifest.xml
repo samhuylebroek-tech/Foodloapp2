@@ -22,6 +22,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Audit 30 dec 2026: links naar Foodlo (gedeeld recept, uitnodiging) openen in de app.
+                 Automatisch openen (Android 12+) werkt pas met public/.well-known/assetlinks.json
+                 en de vingerafdruk van de echte uploadsleutel: zie docs/foodlo/PUBLICEREN.md. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="app.foodloapp.com" />
+            </intent-filter>
+
         </activity>
 
         <provider
@@ -38,4 +48,9 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Audit 30 dec 2026: klantenkaart scannen en een foto nemen vanuit de app. Zonder dit
+         weigerde de WebView de camera stil (de scanner bleef zwart). Android vraagt het pas
+         wanneer je de scanner opent. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 </manifest>
