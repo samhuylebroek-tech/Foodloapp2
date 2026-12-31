@@ -33,7 +33,7 @@ function Kaart({ tut }: { tut: Tutorial }) {
           <Link
             to="/hulp/$slug"
             params={{ slug: tut.slug }}
-            className="underline-offset-4 hover:underline"
+            className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
           >
             {tut.titel}
           </Link>

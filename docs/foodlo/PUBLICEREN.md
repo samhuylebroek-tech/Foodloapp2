@@ -52,6 +52,20 @@ Doe dit alleen na een geslaagde stap 3 en met een verse back-up.
 - **Rooktest:** doorloop de checklist `PRODUCTIE-CHECKLIST.md` (P1–P20).
 - **Opvolging:** volg de eerste 14 dagen op volgens `LANCERINGSPLAN.md` §5.
 
+## Stap 8 — De gsm-app (na stap 6)
+De website werkt meteen op elke gsm: in de browser, en als app op het beginscherm via "Zet op beginscherm" (de uitleg staat op `/installeren`). Daarvoor is niets extra nodig.
+
+Wil je Foodlo ook in de **Google Play Store** zetten (Android):
+1. Op een computer met Android Studio: `npm install`, dan `npx cap sync android`, en open de map `android`.
+2. Maak een uploadsleutel en bouw een **app-bundel (.aab)** voor release. Verhoog `versionCode` in `android/app/build.gradle` bij elke nieuwe versie.
+3. Zodat links naar app.foodloapp.com meteen in de app openen: zet `public/.well-known/assetlinks.json` online met pakketnaam `com.foodloapp.app` en de SHA-256-vingerafdruk van je ondertekeningssleutel (Play Console › App-integriteit). Zonder dat bestand openen die links in de browser. Dat is veilig, maar minder handig.
+4. In de Play Console: vul het privacybeleid in (`https://app.foodloapp.com/privacy`), de gegevensveiligheid (account, recepten, allergieën als gezondheidsgegevens, camera alleen voor de kaartscanner) en een testaccount voor de beoordelaars.
+
+Wil je Foodlo in de **App Store** (iPhone):
+- Je hebt een Mac met Xcode en een Apple Developer-account nodig (€ 99 per jaar). Daarna `npx cap add ios` en `npx cap sync ios`. De map `ios` bestaat nog niet in de repository.
+- Zet in `ios/App/App/Info.plist` een uitleg voor de camera (`NSCameraUsageDescription`, bv. "Om je klantenkaart te scannen").
+- **Risico:** Apple weigert soms apps die vooral een website tonen (richtlijn 4.2). Foodlo heeft eigen extra's (scherm aan tijdens het koken, terugknop, offline-scherm, kaartscanner), maar de kans op een eerste weigering blijft. Begin daarom met de web-app en Android.
+
 ## Wat bewust nog uit staat
 - **Echte betalingen** blijven uit tot er juridisch, fiscaal en beveiligingsakkoord is.
 - **Echte bestellingen bij supermarkten** blijven uit. Er is alleen een testmandje en `BEVESTIGING_MOGELIJK = false`.
